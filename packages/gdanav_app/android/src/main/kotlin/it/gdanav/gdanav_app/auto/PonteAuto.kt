@@ -201,6 +201,13 @@ object PonteAuto {
      */
     @Volatile var strettezza = RigaDelViaggioAuto.LARGA
 
+    /**
+     * Lo schermo dell'auto è basso ([SchedaManovraAuto.basso]): la scheda
+     * della manovra si fa più piccola. Lo dice [RendererMappa] dalla
+     * superficie.
+     */
+    @Volatile var schermoBasso = false
+
     /** Le opzioni del percorso e la voce, per il menu. */
     @Volatile var opzioni: Map<String, Any?> = emptyMap()
 

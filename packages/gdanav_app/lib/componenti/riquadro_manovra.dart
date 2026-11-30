@@ -27,6 +27,15 @@ final dimensioneIndicazioni = ValueNotifier(DimensioneIndicazioni.automatica);
 /// Oltre questi metri dalla manovra il riquadro si fa piccolo...
 const compattoSopraM = 500.0;
 
+/// Sotto quest'altezza (in punti) lo schermo è basso: il telefono di
+/// traverso, o uno piccolo. È la stessa misura con cui la barra dell'arrivo
+/// si fa stretta di traverso (`SchermataGuida`).
+const altezzaBassa = 560.0;
+
+/// Lo schermo alto [altezza] punti è basso: il riquadro della manovra e il
+/// «Poi» si fanno più piccoli ([RiquadroManovra.basso]).
+bool schermoBasso(double altezza) => altezza < altezzaBassa;
+
 /// ...e sotto questi torna grande. In mezzo resta com'era: avvicinandosi a
 /// 480 m e poi (il GPS che balla, una curva) a 510, non deve sfarfallare.
 const grandeSottoM = 300.0;
@@ -56,6 +65,11 @@ bool riquadroCompatto({
 /// vicino è quello grande di sempre, col cartello dello svincolo e sotto il
 /// «Poi». Il passaggio fra i due è morbido, e immediato con «riduci
 /// animazioni». Le corsie, quando servono, restano sotto in tutti e due.
+///
+/// «Sui display piccoli in navigazione i due riquadri delle indicazioni sono
+/// troppo grandi, occupano tanto spazio»: sugli schermi bassi ([basso]) il
+/// riquadro grande ha la freccia più piccola, la via su una riga e meno
+/// margini, e il «Poi» è più sottile. Le cose dette sono le stesse.
 class RiquadroManovra extends StatefulWidget {
   const RiquadroManovra({
     super.key,
@@ -64,6 +78,7 @@ class RiquadroManovra extends StatefulWidget {
     this.dopo,
     this.ricalcolando = false,
     this.dimensione = DimensioneIndicazioni.automatica,
+    this.basso,
   });
 
   /// La prossima manovra; `null` prima di sapere il percorso.
@@ -79,6 +94,10 @@ class RiquadroManovra extends StatefulWidget {
   /// quella che era (i metri sono quelli del percorso di prima).
   final bool ricalcolando;
   final DimensioneIndicazioni dimensione;
+
+  /// Lo schermo è basso: tutto più stretto. `null`: lo dice l'altezza dello
+  /// schermo ([schermoBasso]).
+  final bool? basso;
 
   /// Il fondo del vetro: il blu-grigio scuro del riquadro di sempre, un po'
   /// trasparente. Scuro anche col tema chiaro: la freccia e la distanza
@@ -121,8 +140,9 @@ class _RiquadroManovraState extends State<RiquadroManovra> {
     // Lo stesso raggio grande e piccolo: cambiarlo a metà passaggio fa uno scatto.
     final raggio = BorderRadius.circular(20);
     final dopo = widget.dopo;
+    final basso = widget.basso ?? schermoBasso(MediaQuery.sizeOf(context).height);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      padding: basso ? const EdgeInsets.fromLTRB(10, 6, 10, 0) : const EdgeInsets.fromLTRB(12, 8, 12, 0),
       child: Column(
         children: [
           // Un fondo semitrasparente, senza sfocatura. «La freccia non è
@@ -163,8 +183,8 @@ class _RiquadroManovraState extends State<RiquadroManovra> {
                       ],
                     ),
                     child: compatto
-                        ? _Riga(key: const Key('riquadro-compatto'), manovra: m, distanza: _distanza())
-                        : _Grande(key: const Key('riquadro-grande'), manovra: m, distanza: _distanza()),
+                        ? _Riga(key: const Key('riquadro-compatto'), manovra: m, distanza: _distanza(), basso: basso)
+                        : _Grande(key: const Key('riquadro-grande'), manovra: m, distanza: _distanza(), basso: basso),
                   ),
                 ),
               ),
@@ -173,7 +193,7 @@ class _RiquadroManovraState extends State<RiquadroManovra> {
           // Le corsie, avvicinandosi allo svincolo: quale prendere.
           if (m != null && m.corsieUtili && widget.metri <= 2000)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: EdgeInsets.only(top: basso ? 4 : 6),
               child: CorsieSvincolo(corsie: m.corsie),
             ),
           AnimatedSwitcher(
@@ -184,7 +204,7 @@ class _RiquadroManovraState extends State<RiquadroManovra> {
               child: FadeTransition(opacity: animazione, child: figlio),
             ),
             child: switch (dopo) {
-              final d? when !compatto => _Poi(key: const Key('poi'), dopo: d),
+              final d? when !compatto => _Poi(key: const Key('poi'), dopo: d, basso: basso),
               _ => const SizedBox.shrink(key: Key('senza-poi')),
             },
           ),
@@ -245,19 +265,20 @@ class _Freccia extends StatelessWidget {
 
 /// Lontano dalla manovra: una riga sola, freccia piccola, distanza e via.
 class _Riga extends StatelessWidget {
-  const _Riga({super.key, required this.manovra, required this.distanza});
+  const _Riga({super.key, required this.manovra, required this.distanza, this.basso = false});
 
   final Manovra? manovra;
   final String distanza;
+  final bool basso;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+      padding: basso ? const EdgeInsets.fromLTRB(6, 6, 14, 6) : const EdgeInsets.fromLTRB(8, 8, 16, 8),
       child: Row(
         children: [
-          _Freccia(manovra: manovra, lato: 40, icona: 30, numero: t.labelSmall),
+          _Freccia(manovra: manovra, lato: basso ? 34 : 40, icona: basso ? 26 : 30, numero: t.labelSmall),
           const SizedBox(width: 12),
           Text(
             distanza,
@@ -280,23 +301,25 @@ class _Riga extends StatelessWidget {
 }
 
 /// Vicino alla manovra: la freccia grande, la distanza, la via su due righe
-/// e il cartello dello svincolo.
+/// e il cartello dello svincolo. Sullo schermo basso ([basso]) la freccia più
+/// piccola, la distanza meno alta e la via su una riga.
 class _Grande extends StatelessWidget {
-  const _Grande({super.key, required this.manovra, required this.distanza});
+  const _Grande({super.key, required this.manovra, required this.distanza, this.basso = false});
 
   final Manovra? manovra;
   final String distanza;
+  final bool basso;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final m = manovra;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 18, 16),
+      padding: basso ? const EdgeInsets.fromLTRB(12, 9, 14, 10) : const EdgeInsets.fromLTRB(16, 14, 18, 16),
       child: Row(
         children: [
-          _Freccia(manovra: m, lato: 68, icona: 54, numero: t.titleSmall),
-          const SizedBox(width: 14),
+          _Freccia(manovra: m, lato: basso ? 52 : 68, icona: basso ? 40 : 54, numero: t.titleSmall),
+          SizedBox(width: basso ? 12 : 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,17 +328,21 @@ class _Grande extends StatelessWidget {
                   distanza,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, shadows: _ombra),
+                  style: (basso ? t.headlineSmall : t.headlineMedium)?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    shadows: _ombra,
+                  ),
                 ),
                 Text(
                   _via(m),
-                  maxLines: 2,
+                  maxLines: basso ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: t.titleMedium?.copyWith(color: Colors.white.withValues(alpha: 0.94), shadows: _ombra),
                 ),
                 if (m != null && (m.verso.isNotEmpty || m.uscita.isNotEmpty))
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: EdgeInsets.only(top: basso ? 4 : 6),
                     child: CartelloSvincolo(manovra: m),
                   ),
               ],
@@ -327,11 +354,13 @@ class _Grande extends StatelessWidget {
   }
 }
 
-/// «Poi ↰ Via …», piccolo sotto il riquadro grande.
+/// «Poi ↰ Via …», piccolo sotto il riquadro grande; sullo schermo basso
+/// ([basso]) ancora più sottile.
 class _Poi extends StatelessWidget {
-  const _Poi({super.key, required this.dopo});
+  const _Poi({super.key, required this.dopo, this.basso = false});
 
   final Manovra dopo;
+  final bool basso;
 
   @override
   Widget build(BuildContext context) {
@@ -339,14 +368,16 @@ class _Poi extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(top: 6, left: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        margin: EdgeInsets.only(top: basso ? 4 : 6, left: 8),
+        padding: basso
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 3)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(color: const Color(0xFF3A4252), borderRadius: BorderRadius.circular(14)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Poi ', style: t.labelLarge?.copyWith(color: Colors.white70)),
-            SimboloManovra.di(dopo, size: 20),
+            Text('Poi ', style: (basso ? t.labelMedium : t.labelLarge)?.copyWith(color: Colors.white70)),
+            SimboloManovra.di(dopo, size: basso ? 18 : 20),
             if (dopo.strada.isNotEmpty)
               Flexible(
                 child: ConstrainedBox(
@@ -357,7 +388,7 @@ class _Poi extends StatelessWidget {
                       dopo.strada,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: t.labelLarge?.copyWith(color: Colors.white),
+                      style: (basso ? t.labelMedium : t.labelLarge)?.copyWith(color: Colors.white),
                     ),
                   ),
                 ),

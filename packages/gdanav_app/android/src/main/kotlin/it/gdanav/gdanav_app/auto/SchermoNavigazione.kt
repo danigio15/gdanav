@@ -9,6 +9,7 @@ import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.NavigationManager
@@ -21,6 +22,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import it.gdanav.gdanav_app.R
+import it.gdanav.gdanav_app.auto.ComandiRapidiAuto.Tasto
 import it.gdanav.gdanav_app.musica.AvvioMusica
 import it.gdanav.gdanav_app.musica.LettoreDiCasa
 import it.gdanav.gdanav_app.musica.LettoreTelefono
@@ -28,9 +30,10 @@ import it.gdanav.gdanav_app.musica.LettoreTelefono
 /**
  * Lo schermo dell'auto: la mappa di GdANav sotto (con velocità, limite, dati
  * dell'auto e il lettore musicale), sopra la prossima manovra con corsie,
- * svincolo e arrivo nelle schede di Android Auto. In alto Cerca, Menu e
- * Fine; a lato sposta, + e −, 2D/3D e Centra. In guida il viaggio va anche
- * al cruscotto dell'auto e nella notifica di navigazione.
+ * svincolo e arrivo nelle schede di Android Auto. In alto Cerca e Menu (in
+ * guida Segnala, l'audio, Menu e Fine); a lato sposta, + e −, 2D/3D e
+ * Centra ([ComandiRapidiAuto]). In guida il viaggio va anche al cruscotto
+ * dell'auto e nella notifica di navigazione.
  */
 class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
     private val renderer = RendererMappa(carContext)
@@ -62,6 +65,8 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
         // La strada proposta coi tasti in alto, quando il suo avviso non può
         // uscire.
         PonteAuto.stradaNeiTasti,
+        // In guida il tasto dell'audio mostra com'è adesso.
+        if (PonteAuto.guida != null) audioAdesso() else null,
     )
 
     private var disegnata: Any? = null
@@ -456,31 +461,22 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
     private fun musicaInAlto() = LettoreTelefono.conTasti && !MusicaInAuto.nelLettore
 
     /**
-     * In alto, al più quattro tasti: Cerca, la casa (dentro GdAHome) e Menu
-     * (in guida la lente, la casa, il menu e Fine); appena passata una
-     * segnalazione, «C'è ancora?» Sì / No.
+     * In alto, al più quattro tasti: Cerca, la casa (dentro GdAHome) e Menu;
+     * in guida Segnala e l'audio, la casa, il menu e Fine. Appena passata una
+     * segnalazione, «C'è ancora?» Sì / No. Quali e dove lo decide
+     * [ComandiRapidiAuto], coi conti provati a parte: qui se ne fanno i tasti.
      *
-     * La musica si comanda dal lettore sulla mappa, e qui non c'è: i tasti
-     * sono quelli di prima della musica. Solo sulle auto che non mandano i
-     * tocchi (prima dell'API 5, o con la sola manopola), e finché su
-     * quest'auto non se n'è visto uno, ⏯ sta qui per primo
-     * ([musicaInAlto]).
+     * La musica si comanda dal lettore sulla mappa, e qui non c'è. Solo sulle
+     * auto che non mandano i tocchi (prima dell'API 5, o con la sola
+     * manopola), e finché su quest'auto non se n'è visto uno, ⏯ sta qui per
+     * primo ([musicaInAlto]); ⏭ solo se un'app ha un lettore aperto e c'è
+     * posto. Senza un brano, ▶ col nome dell'app che fa partire («▶ Spotify»,
+     * [AvvioMusica]; «Avvio…» mentre parte).
      *
      * La casa di GdAHome resta **sempre** qui, mai nel Menu: lì il percorso
      * dei suoi schermi si allunga di un passo e passa il limite dei cinque
-     * che Android Auto concede (l'app verrebbe chiusa). Con la musica in
-     * alto:
-     *
-     * - con la casa: a mappa libera ⏯, «Cerca», casa, «Menu»; in guida ⏯,
-     *   casa, menu, «Fine». Per ⏭ non c'è posto;
-     * - senza la casa: a mappa libera ⏯, ⏭, «Cerca», «Menu»; in guida ⏯, ⏭,
-     *   menu, «Fine»;
-     * - in guida la lente sta nel Menu, in alto ([SchermoMenu]);
-     * - ⏭ solo se un'app ha un lettore aperto: senza, ▶ col nome dell'app
-     *   che fa partire («▶ Spotify», [AvvioMusica]; «Avvio…» mentre parte).
-     *
-     * Con la musica spenta, senza il permesso o coi comandi nel lettore
-     * sulla mappa, tutto come prima della musica.
+     * che Android Auto concede (l'app verrebbe chiusa). In guida la lente sta
+     * nel Menu, in alto ([SchermoMenu]).
      */
     private fun azioni(): ActionStrip {
         val striscia = ActionStrip.Builder()
@@ -503,44 +499,97 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
             return striscia.build()
         }
         val guida = PonteAuto.guida != null
-        val conMusica = musicaInAlto()
-        if (conMusica) tastiMusica(striscia, avanti = GdanavInAuto.casa == null)
-        if (guida) {
-            // In guida c'è poco spazio: solo la lente, e con la musica
-            // nemmeno quella (sta in alto nel Menu).
-            if (!conMusica) striscia.addAction(tasto(R.drawable.auto_cerca) { screenManager.push(SchermoCerca(carContext)) })
-            casa(striscia)
-            striscia.addAction(tasto(R.drawable.auto_menu) { screenManager.push(SchermoMenu(carContext, renderer)) })
-            striscia.addAction(Action.Builder().setTitle("Fine").setOnClickListener { PonteAuto.fermaDallAuto() }.build())
-        } else {
-            // Da fermi, come Google Maps: «Cerca» e «Menu» ben leggibili.
-            striscia.addAction(
-                Action.Builder()
-                    .setTitle("Cerca")
-                    .setIcon(icona(R.drawable.auto_cerca))
-                    .setOnClickListener { screenManager.push(SchermoCerca(carContext)) }
-                    .build(),
-            )
-            casa(striscia)
-            striscia.addAction(
-                Action.Builder()
-                    .setTitle("Menu")
-                    .setIcon(icona(R.drawable.auto_menu))
-                    .setOnClickListener { screenManager.push(SchermoMenu(carContext, renderer)) }
-                    .build(),
-            )
+        for (t in disposizione().inAlto) {
+            when (t) {
+                Tasto.MUSICA -> striscia.addAction(playPausa())
+                Tasto.AVANTI -> striscia.addAction(successivo())
+                // Da fermi, come Google Maps: «Cerca» e «Menu» ben leggibili.
+                Tasto.CERCA -> striscia.addAction(
+                    Action.Builder()
+                        .setTitle("Cerca")
+                        .setIcon(icona(R.drawable.auto_cerca))
+                        .setOnClickListener { screenManager.push(SchermoCerca(carContext)) }
+                        .build(),
+                )
+                Tasto.CASA -> GdanavInAuto.casa?.let { casa ->
+                    striscia.addAction(tasto(R.drawable.auto_casa) { screenManager.push(casa(carContext)) })
+                }
+                Tasto.SEGNALA -> striscia.addAction(tastoSegnala())
+                Tasto.AUDIO -> striscia.addAction(tastoAudio())
+                // In guida c'è poco spazio: il menu col solo disegno.
+                Tasto.MENU -> striscia.addAction(
+                    if (guida) {
+                        tasto(R.drawable.auto_menu) { screenManager.push(SchermoMenu(carContext, renderer)) }
+                    } else {
+                        Action.Builder()
+                            .setTitle("Menu")
+                            .setIcon(icona(R.drawable.auto_menu))
+                            .setOnClickListener { screenManager.push(SchermoMenu(carContext, renderer)) }
+                            .build()
+                    },
+                )
+                Tasto.FINE -> striscia.addAction(
+                    Action.Builder().setTitle("Fine").setOnClickListener { PonteAuto.fermaDallAuto() }.build(),
+                )
+                else -> {}
+            }
         }
         return striscia.build()
     }
 
+    /** Quali tasti, e dove: vedi [ComandiRapidiAuto]. */
+    private fun disposizione() = ComandiRapidiAuto.disponi(
+        guida = PonteAuto.guida != null,
+        musica = musicaInAlto(),
+        avanti = LettoreTelefono.brano != null,
+        casa = GdanavInAuto.casa != null,
+        sposta = carContext.carAppApiLevel >= 2,
+        libera = renderer.libera,
+    )
+
     /**
-     * ⏯ (pausa se suona, play se no) e, con [avanti] e un lettore aperto, ⏭.
-     * Dalle auto con l'API 5 restano in vista anche quando Android Auto, dopo
-     * qualche secondo senza tocchi, nasconde gli altri tasti: per mettere in
-     * pausa basta un tocco.
+     * «Segnala»: subito la scelta (polizia, incidente, traffico…), la stessa
+     * del Menu ([SchermoSegnala]); tocco su una e la segnalazione parte da
+     * dove si è, e si torna alla mappa.
      */
-    private fun tastiMusica(striscia: ActionStrip.Builder, avanti: Boolean) {
-        val fissi = carContext.carAppApiLevel >= 5
+    private fun tastoSegnala() = Action.Builder()
+        .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.auto_segnala)).setTint(CarColor.YELLOW).build())
+        .setOnClickListener { screenManager.push(SchermoSegnala(carContext)) }
+        .build()
+
+    /**
+     * L'audio della guida, come il tasto del telefono: il disegno dice com'è
+     * adesso (l'altoparlante: voce e avvisi; il megafono: solo avvisi;
+     * l'altoparlante barrato: muto), un tocco passa a quello dopo. Il
+     * telefono lo cambia e lo rimanda (`opzioni`): il tasto si ridisegna da
+     * sé ([firma]). Tre stati col solo disegno non si distinguono di
+     * sfuggita: un messaggio breve dice quello scelto.
+     */
+    private fun tastoAudio(): Action {
+        val adesso = audioAdesso()
+        val disegno = when (adesso) {
+            "avvisi" -> R.drawable.auto_avvisi
+            "silenzio" -> R.drawable.auto_muto
+            else -> R.drawable.auto_voce
+        }
+        return tasto(disegno) {
+            PonteAuto.alternaVoce()
+            try {
+                CarToast.makeText(carContext, ComandiRapidiAuto.frase(ComandiRapidiAuto.audioDopo(adesso)), CarToast.LENGTH_SHORT).show()
+            } catch (_: Exception) {}
+        }
+    }
+
+    /** Il modo dell'audio che il telefono ha detto: «tutto», «avvisi» o «silenzio». */
+    private fun audioAdesso(): String =
+        PonteAuto.opzioni["audio"] as? String ?: if (PonteAuto.opzioni["muto"] == true) "silenzio" else "tutto"
+
+    /**
+     * ⏯: pausa se suona, play se no. Dalle auto con l'API 5 resta in vista
+     * anche quando Android Auto, dopo qualche secondo senza tocchi, nasconde
+     * gli altri tasti: per mettere in pausa basta un tocco.
+     */
+    private fun playPausa(): Action {
         val suona = LettoreTelefono.brano?.suona == true
         val playPausa = Action.Builder()
             .setIcon(icona(if (suona) R.drawable.auto_pausa else R.drawable.auto_play))
@@ -550,49 +599,49 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
             val nome = if (LettoreTelefono.inAvvio) "Avvio…" else LettoreTelefono.prossima?.nome
             if (nome != null) playPausa.setTitle(nome)
         }
-        if (fissi) playPausa.setFlags(Action.FLAG_IS_PERSISTENT)
-        striscia.addAction(playPausa.build())
-        if (avanti && LettoreTelefono.brano != null) {
-            val successivo = Action.Builder()
-                .setIcon(icona(R.drawable.auto_avanti))
-                .setOnClickListener { LettoreTelefono.comando("successivo") }
-            if (fissi) successivo.setFlags(Action.FLAG_IS_PERSISTENT)
-            striscia.addAction(successivo.build())
-        }
+        if (carContext.carAppApiLevel >= 5) playPausa.setFlags(Action.FLAG_IS_PERSISTENT)
+        return playPausa.build()
+    }
+
+    /** ⏭, fisso come ⏯. */
+    private fun successivo(): Action {
+        val successivo = Action.Builder()
+            .setIcon(icona(R.drawable.auto_avanti))
+            .setOnClickListener { LettoreTelefono.comando("successivo") }
+        if (carContext.carAppApiLevel >= 5) successivo.setFlags(Action.FLAG_IS_PERSISTENT)
+        return successivo.build()
     }
 
     /**
-     * La casa, se chi porta GdANav dentro ne ha una (GdAHome): un tasto col
-     * solo disegno. Al massimo quattro tasti, e con Cerca, Menu e Fine ci sta.
+     * A lato della mappa: sposta, + e −, e la vista (o Centra se la si è
+     * spostata). In guida, se in alto non c'è posto, l'audio al posto della
+     * vista ([ComandiRapidiAuto]).
      */
-    private fun casa(striscia: ActionStrip.Builder) {
-        GdanavInAuto.casa?.let { casa ->
-            striscia.addAction(tasto(R.drawable.auto_casa) { screenManager.push(casa(carContext)) })
-        }
-    }
-
-    /** A lato della mappa: sposta, + e −, e la vista (o Centra se la si è spostata). */
     private fun azioniMappa(): ActionStrip {
         val striscia = ActionStrip.Builder()
-        if (carContext.carAppApiLevel >= 2) striscia.addAction(Action.PAN)
-        striscia.addAction(tasto(R.drawable.auto_piu) { renderer.zoom(1.0) })
-        striscia.addAction(tasto(R.drawable.auto_meno) { renderer.zoom(-1.0) })
-        if (renderer.libera) {
-            striscia.addAction(tasto(R.drawable.auto_centra) { renderer.segui() })
-        } else {
-            striscia.addAction(
+        for (t in disposizione().sullaMappa) {
+            when (t) {
+                Tasto.SPOSTA -> striscia.addAction(Action.PAN)
+                Tasto.PIU -> striscia.addAction(tasto(R.drawable.auto_piu) { renderer.zoom(1.0) })
+                Tasto.MENO -> striscia.addAction(tasto(R.drawable.auto_meno) { renderer.zoom(-1.0) })
+                Tasto.CENTRA -> striscia.addAction(tasto(R.drawable.auto_centra) { renderer.segui() })
                 // Il tasto mostra la vista dopo: 3D → immersiva → 2D → 3D.
-                tasto(
-                    when (renderer.vista.dopo) {
-                        Vista.PIATTA -> R.drawable.auto_2d
-                        Vista.INCLINATA -> R.drawable.auto_3d
-                        Vista.IMMERSIVA -> R.drawable.auto_immersiva
+                Tasto.VISTA -> striscia.addAction(
+                    tasto(
+                        when (renderer.vista.dopo) {
+                            Vista.PIATTA -> R.drawable.auto_2d
+                            Vista.INCLINATA -> R.drawable.auto_3d
+                            Vista.IMMERSIVA -> R.drawable.auto_immersiva
+                        },
+                    ) {
+                        renderer.alternaVista()
+                        invalidate()
                     },
-                ) {
-                    renderer.alternaVista()
-                    invalidate()
-                },
-            )
+                )
+                Tasto.AUDIO -> striscia.addAction(tastoAudio())
+                Tasto.SEGNALA -> striscia.addAction(tastoSegnala())
+                else -> {}
+            }
         }
         return striscia.build()
     }

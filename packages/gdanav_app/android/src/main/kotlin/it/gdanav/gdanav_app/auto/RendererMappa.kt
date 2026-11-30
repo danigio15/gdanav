@@ -372,8 +372,13 @@ class RendererMappa(
         if (soloMappa) return
         val stabile = areaStabile?.let { dentroLaSuperficie(it).width() }
         val prima = PonteAuto.strettezza
+        val bassoPrima = PonteAuto.schermoBasso
         PonteAuto.strettezza = RigaDelViaggioAuto.strettezza(larghezza, altezza, densita, stabile)
-        if (PonteAuto.strettezza != prima && PonteAuto.guida != null) alCambio()
+        // Lo schermo basso: la scheda della manovra si fa più piccola
+        // ([SchedaManovraAuto]).
+        PonteAuto.schermoBasso = SchedaManovraAuto.basso(altezza, densita)
+        val cambiata = PonteAuto.strettezza != prima || PonteAuto.schermoBasso != bassoPrima
+        if (cambiata && PonteAuto.guida != null) alCambio()
     }
 
     /** Un punto toccato sulla mappa: proprietà, latitudine, longitudine. */

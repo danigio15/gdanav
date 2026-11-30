@@ -795,9 +795,9 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
         if (ArbitroAvvisi.unAvvisoInVista) {
             ostacoli += Riq(stabile.left.toFloat(), 0f, stabile.left + dp(COLONNA_AVVISO_DP), height.toFloat())
         }
-        val spazio = DisposizioneMusica.Spazio(
+        fun spazio(sotto: Float) = DisposizioneMusica.Spazio(
             sinistra = a.left + margine,
-            alto = max(sottoIlCartello ?: 0f, fermo) + margine,
+            alto = max(sottoIlCartello ?: 0f, sotto) + margine,
             destra = min(a.right, stabile.right) - margine,
             basso = a.bottom - margine,
             centroX = (stabile.left + stabile.right) / 2f,
@@ -820,13 +820,20 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
         } else {
             null
         }
-        val d = DisposizioneMusica.disponi(
-            spazio,
+        fun disponi(sotto: Float) = DisposizioneMusica.disponi(
+            spazio(sotto),
             conBrano = b != null,
             ridotto = MusicaInAuto.ridotto,
             comandabile = MusicaInAuto.coiTasti,
             etichettaDp = avvio?.etichetta?.let { disegnoMusica.largaEtichetta(it) / densita } ?: 0f,
         )
+        // Sotto i tasti in alto come sono adesso, e come se ci fossero
+        // sempre (l'area stabile li conta anche nascosti): se il lettore ha i
+        // tasti lo decide il secondo, che non cambia quando Android Auto li
+        // nasconde o li rimette ([DisposizioneMusica.scegli]).
+        val sempre = max(a.top, stabile.top).toFloat()
+        val conTastiFissi = disponi(sempre)
+        val d = DisposizioneMusica.scegli(disponi(fermo), conTastiFissi)
         disposta = d
         if (d != null) {
             val durata = b?.durataMs ?: 0L
@@ -839,8 +846,9 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
             }
         }
         // Se il lettore coi tasti non ha posto, i tasti tornano in alto (e
-        // viceversa): lo schermo si rifà.
-        val coiTasti = d?.coiTasti == true
+        // viceversa): lo schermo si rifà. Mai solo perché i tasti in alto
+        // sono spariti o tornati: vedi [DisposizioneMusica.scegli].
+        val coiTasti = conTastiFissi?.coiTasti == true
         if (MusicaInAuto.inVista != coiTasti) {
             MusicaInAuto.inVista = coiTasti
             PonteAuto.rinfresca()
