@@ -213,4 +213,77 @@ void main() {
     expect(avvisi.tutor, isNull);
     await tester.runAsync(guida.ferma);
   });
+
+  /* Dal campo, in autostrada: «i Tutor li chiama autovelox fissi e non tiene
+   * la media». I portali segnati da soli (senza l'altro capo) non sono
+   * autovelox: il tratto lo fa il percorso, e la media si tiene. */
+  testWidgets('i portali del Tutor da soli: niente «autovelox», il tratto col percorso, la media, la fine', (
+    tester,
+  ) async {
+    preparaPiattaforma(portachiavi: impostazioniComplete);
+    final autovelox = ArchivioAutovelox.leggi(
+      ArchivioAutovelox.scrivi(
+        const [],
+        portali: [
+          (strada[5].lat, strada[5].lon + 0.00005, 110, null, RuoloPortale.qualsiasi),
+          (strada[10].lat, strada[10].lon, null, null, RuoloPortale.qualsiasi),
+        ],
+      ),
+    );
+    final a = await ambiente(tester, km: 20, autovelox: autovelox);
+    a.auto.manuale.imposta(90);
+    await tester.runAsync(() => a.viaggio.vaiA(const Luogo(nome: 'Nord', posizione: Punto(42.18, 12))));
+    final punti = (a.viaggio.stato as ViaggioPronto).viaggio.percorso.punti;
+    a.posizione.avvia();
+    a.segnalazioni.avvia();
+    a.gps.add(Lettura(punti[0]));
+    await aspetta(tester, 60);
+    expect(a.segnalazioni.portaliTutor, hasLength(2));
+    expect(a.segnalazioni.vicine.where((s) => s.tipo == TipoSegnalazione.autovelox), isEmpty);
+
+    var ora = DateTime(2026, 10, 14, 10);
+    final posizioni = StreamController<Punto>.broadcast();
+    addTearDown(posizioni.close);
+    final voce = VoceFinta();
+    final guida = GestoreGuida(
+      viaggio: a.viaggio,
+      auto: a.auto,
+      posizioni: () => posizioni.stream,
+      voce: voce,
+      avvisi: ScelteAvvisi(),
+      orologio: () => ora,
+    );
+    addTearDown(guida.dispose);
+    final avvisi = AvvisiStrada.di(guida, a.segnalazioni);
+    guida.avvia();
+    Future<void> qui(double lat) async {
+      posizioni.add(Punto(lat, punti[0].lon));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    }
+
+    // Si parte già dentro (un ricalcolo, o si è entrati in autostrada lì):
+    // «Inizio Tutor», una volta.
+    var lat = punti[5].lat + 0.0005;
+    for (var i = 0; i < 25; i++) {
+      await qui(lat);
+      ora = ora.add(const Duration(seconds: 1));
+      lat += 33 / 111320;
+    }
+    expect(voce.frasi.where((f) => f.startsWith('Autovelox')), isEmpty);
+    expect(avvisi.davanti, isNull);
+    expect(voce.frasi.where((f) => f == 'Inizio Tutor, limite 110.'), hasLength(1));
+    final dentro = avvisi.tutor! as DentroTutor;
+    expect(dentro.mediaKmh, closeTo(119, 3));
+    expect(dentro.sopra(AvvisiStrada.oltreKmh), isTrue);
+
+    // Poco prima della fine: com'è la media, per fare in tempo.
+    ora = ora.add(const Duration(minutes: 2));
+    await qui(punti[10].lat - 0.012);
+    expect(voce.frasi.where((f) => f.startsWith('Fine Tutor tra')), hasLength(1));
+    ora = ora.add(const Duration(seconds: 40));
+    await qui(punti[10].lat + 0.001);
+    expect(avvisi.tutor, isNull);
+    expect(voce.frasi.where((f) => f.startsWith('Fine Tutor, media')), hasLength(1));
+    await tester.runAsync(guida.ferma);
+  });
 }
