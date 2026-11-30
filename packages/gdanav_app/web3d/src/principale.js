@@ -13,7 +13,26 @@ import { chiave as chiaveTessera, codaDi, daChiave, mercPerMetro, latDaMerc, lon
 import { codeOrdinate, decodifica } from './messaggi.js';
 import { AggancioStrada, SOGLIA_M } from './aggancio.js';
 import { angoloVerso, Moto, Raccordo, smorza, svolteDi } from './moto.js';
-import { alzataDeiNastri, direzioneDisegnata, fasciaDelPercorso, IndiceSegmenti, Linea, lungoLaLinea, nastro, Origine, Profilo, profiloDi, quote, quoteSullaFascia, riempiQuote, sensiDiMarcia, spostamenti } from './percorso.js';
+import {
+  alzataDeiNastri,
+  direzioneDisegnata,
+  fasciaDelPercorso,
+  IndiceSegmenti,
+  Linea,
+  lungoLaLinea,
+  nastro,
+  OLTRE_L_USCITA_M,
+  Origine,
+  Profilo,
+  profiloDi,
+  quote,
+  quoteSullaFascia,
+  riempiQuote,
+  sensiDiMarcia,
+  spostamenti,
+  tieniLaFrecciaDellaRotonda,
+  uscitaDallaRotonda,
+} from './percorso.js';
 import { BIT_OMBRA, BIT_OMBRA_PONTE, Scena } from './scena.js';
 import { dallaScorta, nellaScorta } from './scorte.js';
 import { SORGENTE_OLTRE, STRATO_3D, ZOOM_3D, adattaStile, filtroNomi } from './stile3d.js';
@@ -315,25 +334,31 @@ const GESTORI = {
       // ripartono da capo, e il filtro della posizione con loro.
       const quale = `${m.punti.length}:${m.punti[0]}:${m.punti[1]}:${m.punti[m.punti.length - 2]}`;
       if (quale !== S.qualePercorso) moto.nuovoPercorso();
+      // Un altro percorso: la freccia della rotonda tenuta non vale più (i
+      // metri sono altri), e la manovra che aspettava si prende subito.
+      const nuovo = quale !== S.qualePercorso;
+      const aspettava = nuovo ? S.manovraDopo : null;
+      if (nuovo) {
+        S.manovraIntera = null;
+        S.manovraDopo = null;
+      }
       S.qualePercorso = quale;
       S.percorso = { lonlat: m.punti, metri: m.metri ?? null, linea: lineaDi(m.punti, m.metri), code: codeOrdinate(m.code), suStrada: m.suStrada ?? [], profilo: null, da: null, a: 0 };
       moto.svolte = svolteDi(S.percorso.linea);
+      if (aspettava) prendiManovra(aspettava);
     }
     S.sporco.profilo = true;
     sveglia();
   },
   manovra(m) {
-    S.manovra = m.da === null ? null : [m.da, m.a];
-    // Le corsie giuste per la manovra, se chi fa il percorso le sa (da
-    // sinistra, come le corsie di TomTom): nella vista «Corsie» vincono
-    // sulle frecce dipinte. [dove]: i metri della manovra (se no, la fine del
-    // tratto della freccia, meno i suoi 45 metri dopo).
-    const prima = JSON.stringify(S.suggerimenti);
-    S.suggerimenti = m.da !== null && Array.isArray(m.corsie) && m.corsie.length ? [{ s: m.dove ?? m.a - 45, giuste: m.corsie.map((c) => c === true || c?.giusta === true) }] : [];
-    if (S.corsie && JSON.stringify(S.suggerimenti) !== prima) S.sporco.profilo = true;
-    // Solo la freccia: il profilo del percorso è quello di prima.
-    S.sporco.freccia = true;
-    sveglia();
+    // La freccia di una rotonda resta finché non se ne è usciti (vedi
+    // `tieniLaFrecciaDellaRotonda`): la manovra nuova aspetta.
+    if (tieniLaFrecciaDellaRotonda(S.manovraIntera, m.da === null ? null : m, S.auto?.s)) {
+      S.manovraDopo = m;
+      return;
+    }
+    S.manovraDopo = null;
+    prendiManovra(m);
   },
   risparmio(m) {
     S.risparmio = m.punti === null ? null : { lonlat: m.punti, linea: lineaDi(m.punti) };
@@ -1054,6 +1079,31 @@ function sonda() {
   const esito = valutaPrestazioni(S.intervalli.slice(30));
   S.sondato = true;
   if (esito) manda('prestazioni', { ...esito, triangoli: scena.triangoli, tessere: S.costruite.size });
+}
+
+/**
+ * La manovra [m] (il messaggio `manovra`), presa: la freccia e le corsie
+ * giuste. Una rotonda ([m.rotonda]: i metri dell'entrata) ha la freccia
+ * fino a poco oltre l'uscita (vedi `uscitaDallaRotonda`).
+ */
+function prendiManovra(m) {
+  let a = m.a;
+  if (m.da !== null && Number.isFinite(m.rotonda) && S.percorso?.linea) {
+    const uscita = uscitaDallaRotonda(S.percorso.linea, m.rotonda);
+    if (uscita !== null) a = Math.max(a, Math.min(S.percorso.linea.lunghezza, uscita + OLTRE_L_USCITA_M));
+  }
+  S.manovra = m.da === null ? null : [m.da, a];
+  S.manovraIntera = m.da === null ? null : { da: m.da, a, rotonda: m.rotonda };
+  // Le corsie giuste per la manovra, se chi fa il percorso le sa (da
+  // sinistra, come le corsie di TomTom): nella vista «Corsie» vincono
+  // sulle frecce dipinte. [dove]: i metri della manovra (se no, la fine del
+  // tratto della freccia, meno i suoi 45 metri dopo).
+  const prima = JSON.stringify(S.suggerimenti);
+  S.suggerimenti = m.da !== null && Array.isArray(m.corsie) && m.corsie.length ? [{ s: m.dove ?? m.a - 45, giuste: m.corsie.map((c) => c === true || c?.giusta === true) }] : [];
+  if (S.corsie && JSON.stringify(S.suggerimenti) !== prima) S.sporco.profilo = true;
+  // Solo la freccia: il profilo del percorso è quello di prima.
+  S.sporco.freccia = true;
+  sveglia();
 }
 
 // ─── Le tessere ──────────────────────────────────────────────────────────
@@ -2431,6 +2481,12 @@ function muovi(adesso, dt) {
     // Il fantasma comincia oltre il muso dell'auto (lunga nove metri, in scala).
     scena.uniformiFantasma.uInizio.value = s + 6;
     if (S.manovra && S.frecciaDa !== undefined && s + 6 > S.frecciaDa + 4) aggiornaFreccia();
+    // Usciti dalla rotonda: la manovra arrivata intanto.
+    if (S.manovraDopo && !tieniLaFrecciaDellaRotonda(S.manovraIntera, S.manovraDopo.da === null ? null : S.manovraDopo, s)) {
+      const dopo = S.manovraDopo;
+      S.manovraDopo = null;
+      prendiManovra(dopo);
+    }
   } else {
     x = pos.x;
     y = pos.y;

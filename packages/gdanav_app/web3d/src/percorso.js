@@ -1822,3 +1822,78 @@ export function alzataDeiNastri(zoom) {
   if (!(zoom < 17)) return 0;
   return Math.min(3, 0.62 * (2 ** (17 - zoom) - 1));
 }
+
+/*
+ * La freccia bianca di una rotonda.
+ *
+ * «Le indicazioni bianche sulla strada, in caso di rotonda, scompaiono
+ * troppo presto, prima di essere usciti dalla rotonda stessa. Sulle svolte
+ * invece sembra ok.» La freccia è quella della prossima manovra, e l'app
+ * passa alla manovra dopo appena l'auto supera il punto della manovra: per
+ * una svolta è l'incrocio, per una rotonda è l'entrata. E il tratto della
+ * freccia finiva quarantacinque metri dopo l'entrata, prima dell'uscita
+ * nelle rotonde grandi o uscendo a sinistra. Adesso la freccia di una
+ * rotonda arriva oltre l'uscita ([uscitaDallaRotonda]) e resta finché
+ * l'auto non è uscita ([tieniLaFrecciaDellaRotonda]).
+ */
+
+/** Fin dove dopo l'entrata si cerca l'uscita di una rotonda (m). */
+export const ROTONDA_AL_PIU_M = 200;
+/** Quanto oltre l'uscita arriva la freccia (m): la punta sulla strada dopo. */
+export const OLTRE_L_USCITA_M = 20;
+
+/**
+ * Dove il percorso ([linea]) esce dalla rotonda in cui entra a [entrata]
+ * metri: il primo punto dopo aver girato almeno quaranta gradi dove poi va
+ * dritto per venti metri (nell'anello gira sempre). `null` se non lo trova
+ * entro [ROTONDA_AL_PIU_M].
+ */
+export function uscitaDallaRotonda(linea, entrata, passo = 2) {
+  const fine = Math.min(linea.lunghezza, entrata + ROTONDA_AL_PIU_M);
+  const verso = (s) => {
+    const [ax, ay] = linea.a(s - passo / 2);
+    const [bx, by] = linea.a(s + passo / 2);
+    return Math.hypot(bx - ax, by - ay) > 1e-6 ? Math.atan2(by - ay, bx - ax) : null;
+  };
+  // I versi ogni [passo] metri, senza salti di giro.
+  const ss = [];
+  const vv = [];
+  for (let s = Math.max(passo / 2, entrata - 10); s <= fine - passo / 2; s += passo) {
+    const v = verso(s);
+    if (v === null) continue;
+    if (vv.length) {
+      const d = v - vv[vv.length - 1];
+      vv.push(vv[vv.length - 1] + Math.atan2(Math.sin(d), Math.cos(d)));
+    } else vv.push(v);
+    ss.push(s);
+  }
+  const dritto = Math.round(20 / passo);
+  let girato = 0;
+  for (let k = 1; k + dritto < vv.length; k++) {
+    girato += Math.abs(vv[k] - vv[k - 1]);
+    if (ss[k] < entrata || girato < (40 * Math.PI) / 180) continue;
+    let fermo = true;
+    for (let j = k + 1; j <= k + dritto; j++) {
+      if (Math.abs(vv[j] - vv[k]) > (10 * Math.PI) / 180) {
+        fermo = false;
+        break;
+      }
+    }
+    if (fermo) return ss[k];
+  }
+  return null;
+}
+
+/**
+ * Se, arrivata la manovra [nuova] (il messaggio `manovra`), si tiene ancora
+ * la freccia della rotonda [attuale] (`{a, rotonda}`: dove finisce e
+ * l'entrata) con l'auto a [s] metri: finché la sua freccia ha ancora un
+ * pezzo davanti all'auto (vedi `aggiornaFreccia`: dai sei metri davanti
+ * all'auto a sette prima della fine, almeno tre).
+ */
+export function tieniLaFrecciaDellaRotonda(attuale, nuova, s) {
+  if (!attuale || !Number.isFinite(attuale.rotonda) || !Number.isFinite(s)) return false;
+  // La stessa manovra mandata di nuovo: si prende.
+  if (nuova && nuova.da === attuale.da && nuova.rotonda === attuale.rotonda) return false;
+  return s >= attuale.da && s + 6 < attuale.a - 7 - 3;
+}

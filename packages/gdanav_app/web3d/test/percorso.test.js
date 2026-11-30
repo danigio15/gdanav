@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { IndiceSegmenti, Linea, Origine, Profilo, alzataDeiNastri, direzioneDisegnata, fermiSuStrada, lungoLaLinea, nastro, pezziDelNastro, profiloDi, quote, riempiQuote, sensiDiMarcia } from '../src/percorso.js';
+import { IndiceSegmenti, Linea, Origine, Profilo, alzataDeiNastri, direzioneDisegnata, fermiSuStrada, lungoLaLinea, nastro, pezziDelNastro, profiloDi, quote, riempiQuote, sensiDiMarcia, OLTRE_L_USCITA_M, tieniLaFrecciaDellaRotonda, uscitaDallaRotonda } from '../src/percorso.js';
 
 /** Segmenti finti: [x0,y0,z0,x1,y1,z1,w,codice]. */
 function indice(segmenti) {
@@ -704,4 +704,29 @@ test('senza denti di sega: il punto fuori fila torna in fila, le curve e i cambi
   assert.deepEqual(togliDenti(svolta), svolta);
   const corsia = Array.from({ length: 30 }, (_, k) => [k * 2, 3.5 / (1 + Math.exp(-(k - 15) / 2))]);
   assert.deepEqual(togliDenti(corsia), corsia);
+});
+
+test('la freccia di una rotonda arriva oltre l\'uscita, e resta finché non se ne è usciti', () => {
+  // Da sud verso la rotonda (centro 0,0, raggio 20 m), in senso antiorario
+  // per tre quarti di giro, e fuori verso ovest: l'entrata a 80 m, l'uscita
+  // a 80 + 20 · 3π/2 ≈ 174 m.
+  const xy = [0, -100, 0, -60];
+  for (let k = 0; k <= 54; k++) {
+    const t = -Math.PI / 2 + (k / 54) * 1.5 * Math.PI;
+    xy.push(20 * Math.cos(t), 20 * Math.sin(t));
+  }
+  xy.push(-60, 0, -200, 0);
+  const linea = new Linea(xy);
+  const u = uscitaDallaRotonda(linea, 80);
+  assert.ok(u !== null && u > 168 && u < 186, `l'uscita a ${u}`);
+  // Una strada dritta non ha uscite.
+  assert.equal(uscitaDallaRotonda(new Linea([0, 0, 0, 400]), 100), null);
+  // La freccia (dalla fine del pezzo prima a oltre l'uscita) resta nella rotonda.
+  const attuale = { da: 20, a: u + OLTRE_L_USCITA_M, rotonda: 80 };
+  assert.ok(tieniLaFrecciaDellaRotonda(attuale, null, 85), 'appena entrati, con l\'app già alla manovra dopo');
+  assert.ok(tieniLaFrecciaDellaRotonda(attuale, { da: 600, a: 700 }, 150));
+  assert.ok(!tieniLaFrecciaDellaRotonda(attuale, null, u + 5), 'usciti');
+  assert.ok(!tieniLaFrecciaDellaRotonda(attuale, { da: 20, a: 125, rotonda: 80 }, 100), 'la stessa, mandata di nuovo');
+  // Una svolta (senza rotonda) non si tiene: lì l'app ha già ragione.
+  assert.ok(!tieniLaFrecciaDellaRotonda({ da: 20, a: 125 }, null, 85));
 });

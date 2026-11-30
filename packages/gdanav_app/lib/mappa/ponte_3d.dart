@@ -123,9 +123,15 @@ Map<String, Object?> msgManovra(Viaggio? v, Manovra? m) {
   final dove = corsie.isEmpty || punti.length < 2
       ? null
       : (Linea(punti).cumulate[m!.inizio.clamp(0, punti.length - 1)] * 10).roundToDouble() / 10;
+  // Una rotonda: dove si entra. La pagina tiene la freccia fin oltre
+  // l'uscita, anche quando qui si passa alla manovra dopo (all'entrata).
+  final rotonda = t == null || m == null || m.tipo != 26 || punti.length < 2
+      ? null
+      : (Linea(punti).cumulate[m.inizio.clamp(0, punti.length - 1)] * 10).roundToDouble() / 10;
   return _m('manovra', {
     'da': t?.$1,
     'a': t?.$2,
+    'rotonda': ?rotonda,
     if (dove != null && corsie.any((c) => c.giusta)) ...{
       'corsie': [for (final c in corsie) c.giusta],
       'dove': dove,
