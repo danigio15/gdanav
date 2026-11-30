@@ -1058,7 +1058,7 @@ function sonda() {
 
 // ─── Le tessere ──────────────────────────────────────────────────────────
 
-const lavoratore = (() => {
+function nuovoLavoratore() {
   try {
     const w = new Worker(URL.createObjectURL(new Blob([codiceLavoratore], { type: 'text/javascript' })));
     w.onmessage = (e) => allaTessera(e.data);
@@ -1071,7 +1071,63 @@ const lavoratore = (() => {
     annota('lavoratore non partito', e);
     return null;
   }
-})();
+}
+let lavoratore = nuovoLavoratore();
+
+/*
+ * Un lavoro che non risponde più: il lavoratore è morto senza dirlo (il
+ * telefono gli ha tolto la memoria, sull'auto capita) o la risposta si è
+ * persa. Prima la pianificazione aspettava per sempre, e da lì in avanti
+ * nessuna tessera nuova: guidando, sotto l'auto restava la mappa piatta.
+ * Dopo [LAVORO_PERSO_MS] si ferma il lavoratore e se ne fa un altro.
+ */
+const LAVORO_PERSO_MS = 20000;
+/* Una tessera che il lavoratore non è riuscito a fare si segna fatta, vuota
+ * (per non rifarla di continuo), e si riprova dopo [RIPROVA_TESSERA_MS], al
+ * più [TENTATIVI_TESSERA] volte: prima restava vuota per sempre, finché non
+ * la si buttava andando lontano. */
+const RIPROVA_TESSERA_MS = 15000;
+const TENTATIVI_TESSERA = 3;
+
+function lavoroPerso() {
+  const l = S.lavoro;
+  if (!l || !l.id || performance.now() - l.da < LAVORO_PERSO_MS) return false;
+  annota('lavoro perso', l.chiave, Math.round(performance.now() - l.da) + 'ms');
+  try {
+    lavoratore?.terminate();
+  } catch (_) {
+    /* già fermo */
+  }
+  lavoratore = nuovoLavoratore();
+  S.lavoro = null;
+  // La tessera si riprova come una fallita.
+  segnaFallita(l.chiave);
+  return true;
+}
+
+function segnaFallita(k) {
+  const prima = S.costruite.get(k);
+  const tentativi = (prima?.tentativi ?? 0) + 1;
+  // Una già costruita (da rifare) resta com'era.
+  if (prima && prima.triangoli > 0) {
+    prima.rifare = false;
+    prima.fallita = { quando: performance.now(), tentativi };
+    return;
+  }
+  S.costruite.set(k, { chiave: k, ...postoTessera(k), dettaglio: 'pieno', triangoli: 0, vicine: new Set(vicineDi(k)), tentativi, fallita: { quando: performance.now(), tentativi } });
+}
+
+/** Le tessere fallite da riprovare: si rifanno (vedi [RIPROVA_TESSERA_MS]). */
+function riprovaFallite() {
+  const ora = performance.now();
+  for (const c of S.costruite.values()) {
+    const f = c.fallita;
+    if (!f || f.tentativi >= TENTATIVI_TESSERA || ora - f.quando < RIPROVA_TESSERA_MS) continue;
+    c.fallita = null;
+    c.tentativi = f.tentativi;
+    c.rifare = true;
+  }
+}
 
 function cacheOpenmaptiles() {
   const st = S.mappa?.style;
@@ -1159,8 +1215,13 @@ function pianifica() {
   }
   const qui = doveGuardo();
   if (!qui) return;
+  lavoroPerso();
+  riprovaFallite();
   const disponibili = [...S.grezze.keys()].map((k) => ({ chiave: k, ...postoTessera(k) }));
-  const piano = pianoTessere(disponibili, S.costruite, qui[0], qui[1]);
+  // Seguendo l'auto, prima le tessere davanti a lei (vedi `pianoTessere`).
+  const conAuto = S.auto && qui[0] === S.auto.x && qui[1] === S.auto.y && Number.isFinite(S.auto.dir);
+  const verso = conAuto ? [Math.cos(S.auto.dir), Math.sin(S.auto.dir)] : null;
+  const piano = pianoTessere(disponibili, S.costruite, qui[0], qui[1], BUDGET, verso);
   for (const k of piano.butta) {
     scena.togliTessera(k);
     indice.togli(k);
@@ -1445,8 +1506,8 @@ function allaTessera({ id, tessera, errore, stimate }) {
   if (!lavoro || lavoro.stantio === 'scarta') return pianificaPresto();
   if (errore) {
     annota('tessera', lavoro.chiave, errore);
-    // Non si riprova subito: si segna come fatta, vuota, ridotta.
-    S.costruite.set(lavoro.chiave, { chiave: lavoro.chiave, ...postoTessera(lavoro.chiave), dettaglio: 'pieno', triangoli: 0, vicine: new Set(vicineDi(lavoro.chiave)) });
+    // Non si riprova subito: si segna come fatta, vuota (vedi [segnaFallita]).
+    segnaFallita(lavoro.chiave);
     return pianificaPresto();
   }
   const posto = postoTessera(tessera.chiave);
@@ -2359,7 +2420,7 @@ function muovi(adesso, dt) {
     const [cx1, cy1] = p.linea.a(s + 1 + 2 * avanti);
     const versoCamera = Math.hypot(cx1 - cx0, cy1 - cy0) > 0.5 ? Math.atan2(cy1 - cy0, cx1 - cx0) : dir;
     rottaCamera = 90 - (versoCamera * 180) / Math.PI;
-    S.auto = { x, y, z, s };
+    S.auto = { x, y, z, s, dir };
     if (scena.mat.percorso) scena.uniformiPercorso.uInizio.value = s + 1.5;
     // La strada fatta arriva fino all'auto, da dove finisce la traccia.
     scena.uniformiFattoVicino.uInizio.value = doveFinisceIlFatto(p, s) - 6;
@@ -2387,7 +2448,7 @@ function muovi(adesso, dt) {
     z = smorza(prima, voluta, dt, 300);
     scena.mettiAuto(x, y, z, dir, 0);
     rottaCamera = pos.rotta;
-    S.auto = { x, y, z, s: null };
+    S.auto = { x, y, z, s: null, dir };
   }
   copertaDaUnPonte(x, y, z, dir);
   aggiornaIo();
