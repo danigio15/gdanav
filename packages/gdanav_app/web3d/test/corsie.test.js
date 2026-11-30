@@ -385,6 +385,9 @@ test('le corsie che cambiano davvero restano: a un bivio, o su un pezzo lungo', 
   // Un pezzo lungo con due corsie fra due da tre: i dati.
   const d = preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 3000, { lanes: '2' }), pezzo(3, 3000, 4500, { lanes: '3' })] });
   assert.equal(quante(d)[2], 2);
+  // Un pezzo corto con le frecce di ogni sua corsia: segnato con cura, resta com'è.
+  const f = preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 1650, { lanes: '2', 'turn:lanes': 'through|slight_right' }), pezzo(3, 1650, 3000, { lanes: '3' })] });
+  assert.equal(quante(f)[2], 2);
   // Prima e dopo diverse (tre e quattro): un pezzo senza tag non sa quale, resta com'è.
   const e = preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 1750), pezzo(3, 1750, 3000, { lanes: '4' })] });
   assert.equal(quante(e)[2], 2);

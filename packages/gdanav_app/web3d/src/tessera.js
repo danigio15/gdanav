@@ -3062,8 +3062,37 @@ function corsieDellaTessera(corsie, sys, linee, visibili, meta) {
         cambiata = true;
       }
     }
-    if (cambiata) limitaPendenza(v.h, v.xy);
+    if (cambiata) {
+      limitaPendenza(v.h, v.xy);
+      v.abbassata = true;
+    }
   });
+  /* E chi il tetto non l'ha (un ponte, una galleria) scende a incontrare, ai
+   * suoi capi, la via abbassata a cui si attacca: una rotonda a terra sopra
+   * una galleria, con la rampa che esce dalla galleria e ci entra dopo pochi
+   * metri, lasciava la bocca della galleria un metro sopra la rampa (uno
+   * scalino nell'asfalto). */
+  const kq = (q) => Math.round(q[0] * 100) + ',' + Math.round(q[1] * 100);
+  const abbassate = new Map();
+  for (const v of strade) {
+    if (!v.abbassata) continue;
+    v.xy.forEach((q, k) => abbassate.set(kq(q), Math.min(abbassate.get(kq(q)) ?? Infinity, v.h[k])));
+  }
+  if (abbassate.size) {
+    for (const v of strade) {
+      if (v.abbassata || !(v.ponte || v.livello > 0 || v.galleria)) continue;
+      const fissi = v.h.map(() => false);
+      let cambiata = false;
+      for (const k of [0, v.xy.length - 1]) {
+        const giu = abbassate.get(kq(v.xy[k]));
+        if (giu === undefined || v.h[k] <= giu + 0.05) continue;
+        v.h[k] = giu;
+        fissi[k] = true;
+        cambiata = true;
+      }
+      if (cambiata) limitaPendenza(v.h, v.xy, fissi);
+    }
+  }
   // Il tetto lungo le vie, in una griglia: per le strade della mappa.
   const GT = new Map();
   [...strade.map((v, i) => [v.xyVia, tetti[i], v.ponte || v.livello > 0 || v.galleria]), ...altre.map((a, j) => [a.xy, tetti[strade.length + j], a.ponte || a.livello > 0 || a.galleria])].forEach(([xy, tetto, libera]) => {
@@ -3104,7 +3133,7 @@ function corsieDellaTessera(corsie, sys, linee, visibili, meta) {
   for (let i = 0; i < strade.length; i++) {
     const v = strade[i];
     const via = sfoltisciQuote(v.xy, v.h, v.nuovi);
-    const { nuovi, ...resto } = v;
+    const { nuovi, abbassata, ...resto } = v;
     strade[i] = { ...resto, xy: via.xy, h: via.h };
   }
   const nodi = (corsie.nodi ?? []).map((n) => ({ ...n, xy: sys.daLonLat(n.g[0], n.g[1]) })).filter((n) => vicina(n.xy));

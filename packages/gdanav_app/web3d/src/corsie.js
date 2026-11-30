@@ -744,7 +744,8 @@ export const CORSIE_CORTO_M = 600;
  *  - una via senza `lanes` prende le corsie di quelle attorno (prima e dopo
  *    uguali, o l'unica che c'è), anche lungo una fila di vie senza;
  *  - una via più corta di [CORSIE_CORTO_M] con meno corsie delle due attorno,
- *    che ne hanno tante uguali, ne ha quante loro.
+ *    che ne hanno tante uguali, ne ha quante loro (se non ha anche le frecce
+ *    di ogni corsia, `turn:lanes`: allora chi l'ha segnata ci ha guardato).
  * Dove c'è un bivio le corsie restano quelle dei dati: lì cambiano davvero.
  */
 export function corsieUniformi(strade, tutte = []) {
@@ -767,7 +768,10 @@ export function corsieUniformi(strade, tutte = []) {
   for (const s of tutte) if (CLASSI_CORSIE.has(s.hw)) perId.set(s.id, s);
   const dati = strade.map((v) => {
     const g = perId.get(v.id);
-    return { conTag: !!g && (intero(g.lanes) !== null || intero(g['lanes:forward']) !== null), lungo: lunghezzaLL(v.ll) };
+    // Con le frecce di ogni corsia, tante quante le corsie: chi l'ha segnata
+    // ci ha guardato bene (una corsia che finisce davvero), e resta com'è.
+    const frecce = g ? frecceCorsie(g['turn:lanes'] ?? g['turn:lanes:forward']) : null;
+    return { conTag: !!g && (intero(g.lanes) !== null || intero(g['lanes:forward']) !== null), curata: !!frecce && frecce.length === v.avanti, lungo: lunghezzaLL(v.ll) };
   });
   // La via che continua [i] dal suo capo ([fine]: quello in fondo), se è una sola.
   const continua = (i, fine) => {
@@ -802,7 +806,7 @@ export function corsieUniformi(strade, tutte = []) {
   }
   // Le vie corte con meno corsie fra due uguali.
   strade.forEach((v, i) => {
-    if (!dati[i].conTag || dati[i].lungo >= CORSIE_CORTO_M) return;
+    if (!dati[i].conTag || dati[i].curata || dati[i].lungo >= CORSIE_CORTO_M) return;
     const p = continua(i, false);
     const d = continua(i, true);
     if (p === null || d === null || corsie[p] !== corsie[d] || corsie[p] <= corsie[i]) return;
