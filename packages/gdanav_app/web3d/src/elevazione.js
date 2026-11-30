@@ -457,6 +457,8 @@ export function segnaRotonde(nodi, feats) {
     }
     return rMax <= ROTONDA_RAGGIO_MAX && rMax > 3 && rMin >= 0.55 * rMax;
   };
+  // Se la strada da [a] a [b] (due nodi di fila dell'anello) è un ponte.
+  const pezzoDiPonte = (a, b) => nodi[a].adj.some((e) => e.to === b && feats[e.f].livello > 0);
   let trovate = 0;
   // Si parte dai nodi dove la strada gira (in mezzo a un rettilineo no):
   // il giro, dalla parte dove gira.
@@ -493,8 +495,13 @@ export function segnaRotonde(nodi, feats) {
       if (Math.abs(t) < 0.05 || Math.abs(t) > sMax) continue;
       const anello = cerca(a, f.nodi[k + 1], Math.sign(t));
       if (!anello) continue;
-      // Con un pezzo di ponte suo (un nodo in comune con un ponte) la rotonda è in quota.
-      if (anello.some((i) => nodi[i].feats.some((fi) => feats[fi].livello > 0))) {
+      /* Con un pezzo di ponte suo la rotonda è in quota: un pezzo dell'anello,
+       * non un braccio. «Su un'altra rotonda me l'ha data come se fosse
+       * sopraelevata ma non lo era»: il cavalcavia del braccio cominciava
+       * proprio su un nodo dell'anello (nelle tessere il pezzo a terra fra la
+       * spalla e la rotonda a volte non c'è), e bastava un nodo in comune con
+       * un ponte: tutta la rotonda saliva alla quota del cavalcavia. */
+      if (anello.some((i, k) => pezzoDiPonte(i, anello[(k + 1) % anello.length]))) {
         // Ed è tutta in piano, alla quota del suo ponte (vedi `altezze`).
         for (const i of anello) nodi[i].anelloInQuota = anello;
         continue;
@@ -793,10 +800,12 @@ export function altezze(nodi, feats) {
   };
   const aTerra = nodi.map((n, i) => {
     if (sottopasso[i]) return true;
+    // Una rotonda a terra sta a terra, anche dove le si attacca un ponte (il
+    // ponte comincia lì, e sale dal braccio).
+    if (n.rotonda) return true;
     // Un nodo di un ponte non sta a terra (dove nei dati un ponte comincia
     // proprio dove si stacca una rampa, il ponte partiva da zero).
     if (n.feats.some((fi) => feats[fi].ponte)) return false;
-    if (n.rotonda) return true;
     if (n.adj.length < 3 || !n.feats.some((fi) => feats[fi].rampa)) return false;
     if (!n.feats.some((fi) => principale(feats[fi]) && !feats[fi].ponte)) return false;
     return !ponteVicino(i);

@@ -210,6 +210,26 @@ test('una rotonda a terra vicino a un cavalcavia resta a terra; la salita è nel
   for (const n of g.nodi.filter((q) => q.x < -20 && Math.abs(q.y) < 0.5)) assert.equal(n.h, 0);
 });
 
+test('una rotonda a terra col cavalcavia attaccato all\'anello resta a terra («sopraelevata ma non lo era»)', () => {
+  // Il ponte del braccio comincia proprio sull'anello (nelle tessere il pezzo
+  // a terra fra la spalla e la rotonda a volte non c'è): un nodo in comune
+  // col ponte non fa dell'anello un ponte.
+  const strade = [
+    { p: { class: 'primary', brunnel: 'bridge', layer: 1 }, g: [[18, 0], [300, 0]] },
+    { p: { class: 'primary' }, g: [[300, 0], [700, 0]] },
+    anello(0, 0, 18),
+    { p: { class: 'secondary' }, g: [[-18, 0], [-120, 0]] },
+    { p: { class: 'secondary' }, g: [[0, 18], [0, 120]] },
+    { p: { class: 'secondary' }, g: [[0, -18], [0, -120]] },
+  ];
+  const g = grafoStrade(strade, metri);
+  const sullAnello = g.nodi.filter((n) => Math.abs(Math.hypot(n.x, n.y) - 18) < 0.5);
+  assert.ok(sullAnello.length >= 16);
+  for (const n of sullAnello) assert.ok(n.h < 0.05, `l'anello a terra (${n.x.toFixed(0)},${n.y.toFixed(0)}: ${n.h.toFixed(2)} m)`);
+  // Il ponte sale dalla rotonda, e in mezzo è in quota.
+  assert.ok(quotaA(g, 160) > ALTEZZA_LIVELLO - 0.5, `il ponte in quota (${quotaA(g, 160)})`);
+});
+
 test('una rotonda con un pezzo di ponte suo resta in quota', () => {
   // L'anello passa sopra una strada: metà è ponte.
   const sopra = { class: 'secondary', brunnel: 'bridge', layer: 1 };

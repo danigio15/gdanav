@@ -3043,7 +3043,8 @@ function corsieDellaTessera(corsie, sys, linee, visibili, meta) {
    * il ponte lo vede) la teneva in alto: sul bordo uno scalino di due metri
    * nell'asfalto, e la fascia del percorso sospesa sopra. */
   const tetti = tettoDelleRampe([
-    ...strade.map((v) => ({ xy: v.xyVia, alto: v.ponte || v.livello > 0, quote: quoteSullaVia(v) })),
+    // (Le rotonde che non sono ponti, a terra: vedi `tettoDelleRampe`.)
+    ...strade.map((v) => ({ xy: v.xyVia, alto: v.ponte || v.livello > 0, quote: quoteSullaVia(v), terra: v.anello && !v.galleria })),
     ...altre.map((a) => ({ xy: a.xy, alto: a.ponte || a.livello > 0 })),
     ...lontane,
   ]);
@@ -3323,6 +3324,10 @@ export const RAMPA_PIANO_M = 40;
  * a cui si attacca, nodo per nodo (le vie si toccano dove hanno un punto in
  * comune): alla sua quota per [RAMPA_PIANO_M] metri (fra due ponti vicini la
  * strada resta in alto), poi giù del [PENDENZA]. Lontano dai ponti, zero.
+ * Le vie [terra] (una rotonda che non è un ponte) stanno a terra in tutti i
+ * loro punti, anche dove le si attacca un ponte, e la salita da lì non passa:
+ * «su un'altra rotonda me l'ha data come se fosse sopraelevata ma non lo
+ * era», col cavalcavia del braccio che finiva proprio sull'anello.
  * Restituisce per ogni via il tetto in ognuno dei suoi punti.
  */
 export function tettoDelleRampe(vie) {
@@ -3342,6 +3347,10 @@ export function tettoDelleRampe(vie) {
     return i;
   };
   const suoi = vie.map((v) => v.xy.map(nodo));
+  const aTerra = new Set();
+  vie.forEach((v, j) => {
+    if (v.terra && !v.alto) for (const i of suoi[j]) aTerra.add(i);
+  });
   vie.forEach((v, j) => {
     const n = suoi[j];
     for (let k = 1; k < n.length; k++) {
@@ -3350,7 +3359,9 @@ export function tettoDelleRampe(vie) {
       lati[n[k]].push([n[k - 1], d]);
     }
     if (!v.alto) return;
-    n.forEach((i, k) => (valore[i] = Math.max(valore[i], (v.quote?.[k] ?? ALTEZZA_LIVELLO) + PENDENZA * RAMPA_PIANO_M)));
+    n.forEach((i, k) => {
+      if (!aTerra.has(i)) valore[i] = Math.max(valore[i], (v.quote?.[k] ?? ALTEZZA_LIVELLO) + PENDENZA * RAMPA_PIANO_M);
+    });
   });
   // Dal più alto in giù (Dijkstra, col massimo al posto del minimo).
   const mucchio = [];
@@ -3389,7 +3400,7 @@ export function tettoDelleRampe(vie) {
     if (v < valore[i]) continue;
     for (const [j, d] of lati[i]) {
       const w = v - PENDENZA * d;
-      if (w > valore[j] && w > 0) {
+      if (w > valore[j] && w > 0 && !aTerra.has(j)) {
         valore[j] = w;
         spingi([w, j]);
       }

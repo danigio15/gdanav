@@ -526,6 +526,23 @@ test('il tetto delle rampe: in alto solo attaccati a un ponte, scendendo come un
   assert.ok(ts.every((t) => t === 0), 'chi passa sotto senza toccare il ponte resta a terra');
 });
 
+test('il tetto delle rampe: una rotonda attaccata a un ponte resta a terra, e la salita non passa da lei', () => {
+  // Il cavalcavia (otto metri) finisce proprio sull'anello, a (0, 0).
+  const ponte = { xy: linea([100, 0], [0, 0]), alto: true, quote: linea([100, 0], [0, 0]).map(() => 8) };
+  const giro = Array.from({ length: 17 }, (_, k) => [-18 + 18 * Math.cos((2 * Math.PI * k) / 16), 18 * Math.sin((2 * Math.PI * k) / 16)]);
+  const rotonda = { xy: giro, alto: false, terra: true };
+  // Un braccio dall'altra parte dell'anello, e una rampa attaccata al ponte più in là.
+  const braccio = { xy: linea([-36, 0], [-136, 0]), alto: false };
+  const rampa = { xy: linea([100, 0], [200, 0]), alto: false };
+  const [, tr, tb, ta] = tettoDelleRampe([ponte, rotonda, braccio, rampa]);
+  assert.ok(tr.every((t) => t === 0), `la rotonda a terra (${Math.max(...tr).toFixed(2)})`);
+  assert.ok(tb.every((t) => t === 0), 'oltre la rotonda, a terra');
+  assert.ok(ta[0] > 8, 'la rampa attaccata al ponte sale ancora');
+  // Senza [terra] l'anello saliva col ponte.
+  const [, prima] = tettoDelleRampe([ponte, { ...rotonda, terra: false }]);
+  assert.ok(prima[0] > 8);
+});
+
 test('le strade della mappa senza una via vera: i pezzi lunghi no, quelli corti sì, non di traverso', () => {
   const vie = vieDelRelay([linea([-200, 0], [200, 0])]);
   // Lungo la via: c'è.
