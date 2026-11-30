@@ -93,7 +93,8 @@ export const CORSIE = {
   ombra: 0.1,
   ombraPonte: 0.14,
   nomi: '#6B7380',
-  percorso: '#22C55E',
+  // Un verde acceso, che sull'asfalto scuro si legge (vedi la fascia in scena.js).
+  percorso: '#2BD66A',
   percorsoBordo: '#15803D',
 };
 
