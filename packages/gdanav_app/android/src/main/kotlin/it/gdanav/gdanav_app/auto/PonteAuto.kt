@@ -139,6 +139,11 @@ object PonteAuto {
         val sostaNome: String? = null,
         val sostaKm: Double? = null,
         val sostaBatteria: Double? = null,
+        /**
+         * In autostrada, senza una sosta di ricarica davanti: la prossima
+         * area di servizio, già scritta («Area di servizio Colle Est · 12 km · ⛽ ⚡ ☕»).
+         */
+        val areaTesto: String? = null,
         val meteoTemperatura: Double? = null,
         val meteoEmoji: String? = null,
         val meteoDove: String? = null,
@@ -453,6 +458,7 @@ object PonteAuto {
                 sostaNome = call.argument<String>("sosta_nome"),
                 sostaKm = numero(call, "sosta_km"),
                 sostaBatteria = numero(call, "sosta_batteria"),
+                areaTesto = call.argument<String>("area_testo"),
                 meteoTemperatura = numero(call, "meteo_temperatura"),
                 meteoEmoji = call.argument<String>("meteo_emoji"),
                 meteoDove = call.argument<String>("meteo_dove"),

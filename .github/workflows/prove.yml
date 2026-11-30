@@ -343,9 +343,9 @@ jobs:
   # Le colonnine per l'archivio dentro l'app, dagli estratti completi di
   # OpenStreetMap (Geofabrik) filtrati con osmium — niente Overpass, che è
   # spesso sovraccarico — più i posti della Piattaforma Unica Nazionale nel
-  # CSV di onData (CC BY 4.0). Solo quando il commit lo chiede con
-  # «[colonnine]»; il JSON va nella release «anteprima», da mettere in
-  # packages/gdanav_app/assets, e accanto colonnine-rapide.json.gz per il
+  # CSV di onData (CC BY 4.0). Con loro gli autovelox e le aree di servizio.
+  # Solo quando il commit lo chiede con «[colonnine]»; i JSON vanno nella
+  # release «anteprima», da mettere in packages/gdanav_app/assets, e accanto colonnine-rapide.json.gz per il
   # ponte di Home Assistant (la repo è pubblica: lo scarica senza chiavi).
   colonnine-dati:
     if: contains(github.event.head_commit.message, '[colonnine]')
@@ -376,6 +376,13 @@ jobs:
             # guardano), coi loro membri: in OPL, una riga per oggetto.
             osmium tags-filter $nome.osm.pbf n/highway=speed_camera r/type=enforcement -o $nome-av.osm.pbf
             osmium cat $nome-av.osm.pbf -f opl -o $nome.autovelox.opl
+            # Le aree di servizio e di sosta, con quello che può starci dentro
+            # (distributori, colonnine, bar, ristoranti, bagni, market).
+            osmium tags-filter $nome.osm.pbf nwr/highway=services,rest_area \
+              nwr/amenity=fuel,charging_station,cafe,bar,restaurant,fast_food,food_court,toilets \
+              nwr/shop=convenience,supermarket -o $nome-aree.osm.pbf
+            osmium export $nome-aree.osm.pbf -f geojsonseq --add-unique-id=type_id \
+              --geometry-types=point,polygon -o $nome.aree.geojsonseq
             echo "$nome: $(wc -l < $nome.colonnine.geojsonseq) colonnine, $(grep -c '^r' $nome.autovelox.opl || true) controlli"
             rm $nome.osm.pbf
           done
@@ -403,6 +410,8 @@ jobs:
           dart run tool/colonnine_pun.dart colonnine.json ${{ runner.temp }}/pun.csv colonnine.json | tee -a $GITHUB_STEP_SUMMARY
       - run: dart run tool/autovelox_osm.dart autovelox.json ${{ runner.temp }}/*.autovelox.opl
         working-directory: packages/gdanav_core
+      - run: dart run tool/aree_osm.dart aree.json ${{ runner.temp }}/*.aree.geojsonseq
+        working-directory: packages/gdanav_core
       # Le sole rapide (una presa da 50 kW in su, con tutte le loro prese),
       # compresse: il ponte di Home Assistant le scarica una volta a settimana
       # per le soste di ricarica del pianificatore nella plancia.
@@ -414,7 +423,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view anteprima > /dev/null 2>&1 || gh release create anteprima --prerelease --title "GdANav · anteprima" --notes "anteprima"
-          gh release upload anteprima colonnine.json autovelox.json colonnine-rapide.json.gz --clobber
+          gh release upload anteprima colonnine.json autovelox.json aree.json colonnine-rapide.json.gz --clobber
 
   # Le ZTL e le aree pedonali per l'archivio dentro l'app, dall'estratto
   # d'Italia di OpenStreetMap (Geofabrik) filtrato con osmium, coi paesi per

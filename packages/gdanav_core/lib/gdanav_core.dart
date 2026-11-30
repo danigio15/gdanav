@@ -1,6 +1,7 @@
 /// Il motore di GdANav, condiviso fra l'app (Android e iOS) e le prove.
 library;
 
+export 'src/aree/aree_servizio.dart';
 export 'src/colonnine/colonnina.dart';
 export 'src/colonnine/lungo_percorso.dart';
 export 'src/colonnine/prezzi.dart';
