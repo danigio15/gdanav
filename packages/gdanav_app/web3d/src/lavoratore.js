@@ -4,7 +4,7 @@
 
 import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
-import { corsieStimate, preparaStimate } from './stima.js';
+import { corsieDalleVere, corsieStimate, preparaStimate } from './stima.js';
 import { bufferDellaTessera, costruisciTessera } from './tessera.js';
 
 /** Le tessere già decodificate (le vicine servono a più lavori). */
@@ -25,7 +25,7 @@ function decodifica(chiave, dati) {
 }
 
 self.onmessage = (e) => {
-  const { id, z, x, y, tessere, dettaglio, edifici, corsie, vistaCorsie, stimaCorsie } = e.data;
+  const { id, z, x, y, tessere, dettaglio, edifici, corsie, vistaCorsie, stimaCorsie, vereAccanto } = e.data;
   try {
     const livelli = {};
     for (const [off, { chiave, dati }] of Object.entries(tessere)) livelli[off] = decodifica(chiave, dati);
@@ -42,6 +42,8 @@ self.onmessage = (e) => {
     let stimate = null;
     if (vistaCorsie === true && stimaCorsie === true && !corsie?.strade?.length) {
       const dati = corsieStimate({ z, x, y, livelli });
+      // Le corsie delle autostrade dalle vie vere accanto, se ci sono (vedi `corsieDalleVere`).
+      corsieDalleVere(dati.strade, vereAccanto);
       datiCorsie = dati.strade.length ? preparaStimate(dati) : null;
       // I pezzi di questa tessera, per la pagina (il percorso sulla corsia).
       const qui = `${z}/${x}/${y}`;

@@ -6,7 +6,7 @@ import { normalizza, tessereConCorsieVere } from '../src/corsie.js';
 import { ESTENSIONE, latDaMerc, lonDaMerc } from '../src/geo.js';
 import { decodifica } from '../src/messaggi.js';
 import { trattini, trattiniAdattati } from '../src/segnaletica.js';
-import { classeStimata, corsieStimate, idStimato, preparaStimate, tagStimati } from '../src/stima.js';
+import { classeStimata, corsieDalleVere, corsieStimate, idStimato, preparaStimate, tagStimati } from '../src/stima.js';
 import { costruisciTessera, stimaTriangoli } from '../src/tessera.js';
 import { byteTessera, cavalcavia, strato } from './finte.js';
 
@@ -279,4 +279,40 @@ test('il lavoratore: nella vista «Corsie» senza corsie vere le stima; nel 3D a
   // La tessera di mezzo deve essere quella vera: il pezzo è fatto da quella.
   assert.equal(ESTENSIONE, 4096);
   delete globalThis.self;
+});
+
+test('le autostrade stimate prendono le corsie della carreggiata vera accanto («da tre a due e poi tre»)', () => {
+  // Coordinate inventate attorno a (0, 0): un metro ~ 0,000009 gradi.
+  const M = 1 / 111195;
+  // Un punto ogni otto metri, come quelle di `corsieStimate`.
+  const fitta = (g) => {
+    const out = [g[0]];
+    for (let i = 1; i < g.length; i++) {
+      const n = Math.ceil(Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]) / 8);
+      for (let k = 1; k <= n; k++) out.push([g[i - 1][0] + ((g[i][0] - g[i - 1][0]) * k) / n, g[i - 1][1] + ((g[i][1] - g[i - 1][1]) * k) / n]);
+    }
+    return out;
+  };
+  const stimata = (id, oneway, g) => ({ id, hw: 'motorway', oneway, g: fitta(g).flatMap(([x, y]) => [x * M, y * M]) });
+  const strade = [
+    stimata(-1, 'yes', [[0, 0], [400, 2], [800, 0]]),
+    // L'altra carreggiata, al contrario, venti metri più in là: niente vie vere lì.
+    stimata(-2, 'yes', [[800, 20], [0, 20]]),
+    // Una via vera accanto, ma solo per un pezzetto: non basta.
+    stimata(-3, 'yes', [[800, 0], [1600, 0]]),
+  ];
+  const vere = [
+    // La carreggiata vera (tre corsie) da ovest fino a 900 m, a tre metri.
+    { hw: 'motorway', avanti: 3, ll: [-500 * M, 3 * M, 900 * M, 3 * M] },
+    // Una rampa accanto non conta.
+    { hw: 'motorway_link', avanti: 1, ll: [0, 6 * M, 800 * M, 6 * M] },
+  ];
+  corsieDalleVere(strade, vere);
+  assert.equal(strade[0].lanes, '3');
+  assert.equal(strade[1].lanes, undefined, 'nel verso opposto non è la sua carreggiata');
+  assert.equal(strade[2].lanes, undefined, 'coperta solo per un ottavo');
+  // Senza vie vere, niente cambia.
+  const sole = [stimata(-1, 'yes', [[0, 0], [800, 0]])];
+  corsieDalleVere(sole, null);
+  assert.equal(sole[0].lanes, undefined);
 });

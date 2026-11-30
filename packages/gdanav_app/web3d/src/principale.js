@@ -1334,7 +1334,10 @@ function chiedi(k, dettaglio) {
   if (edifici) trasferiti.push(edifici);
   // Nella vista «Corsie», senza le corsie vere della tessera le stima il lavoratore (vedi `stima.js`).
   const stima = S.corsie && !S.corsieTessere.has(k);
-  lavoratore.postMessage({ id, z, x, y, tessere, dettaglio, edifici, corsie: S.corsie && !stima ? corsiePerTessera(z, x, y) : null, vistaCorsie: S.corsie, stimaCorsie: stima }, trasferiti);
+  // E le carreggiate vere delle autostrade che ci passano (dalle tessere
+  // vicine): le stimate prendono le loro corsie (vedi `corsieDalleVere`).
+  const vereAccanto = stima ? (corsiePerTessera(z, x, y)?.strade ?? []).filter((v) => v.senso === 1 && (v.hw === 'motorway' || v.hw === 'trunk')).map((v) => ({ hw: v.hw, avanti: v.avanti, ll: v.llVia })) : null;
+  lavoratore.postMessage({ id, z, x, y, tessere, dettaglio, edifici, corsie: S.corsie && !stima ? corsiePerTessera(z, x, y) : null, vistaCorsie: S.corsie, stimaCorsie: stima, vereAccanto }, trasferiti);
 }
 
 /*

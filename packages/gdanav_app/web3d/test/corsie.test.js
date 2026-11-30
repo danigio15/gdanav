@@ -14,6 +14,7 @@ import {
   larghezzaCorsia,
   liscia,
   normalizza,
+  preparaCorsie,
   raccordi,
   riempi,
   riquadroCorsie,
@@ -358,4 +359,33 @@ test('a doppio senso la banchina è la stessa dei due sensi unici in cui la stra
   assert.equal(superstrada.margini[0], carreggiata.margini[1]);
   // Le strade di città restano com'erano.
   assert.deepEqual(normalizza({ id: 5, hw: 'tertiary', g: [0, 0, 100, 0] }).margini, [0.35, 0.35]);
+});
+
+// Una carreggiata dritta verso est, su un piano inventato attorno a (0, 0):
+// un grado di longitudine all'equatore sono 111 km, un metro ~ 0,000009.
+const M = 1 / 111195;
+const pezzo = (id, da, a, tag = {}) => ({ id, hw: 'motorway', oneway: 'yes', g: [da * M, 0, ((da + a) / 2) * M, 0, a * M, 0], ...tag });
+const quante = (c) => Object.fromEntries(c.strade.map((v) => [v.id, v.avanti]));
+
+test('le corsie restano quelle lungo la carreggiata: un pezzo corto con meno corsie fra due uguali («da tre a due e poi tre»)', () => {
+  const c = preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 1750, { lanes: '2', bridge: 'yes' }), pezzo(3, 1750, 3000, { lanes: '3' })] });
+  assert.deepEqual(quante(c), { 1: 3, 2: 3, 3: 3 });
+  // Senza `lanes` (le due della classe), anche una fila di pezzi.
+  const d = preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 2500), pezzo(4, 2500, 3500), pezzo(3, 3500, 5000, { lanes: '3' })] });
+  assert.deepEqual(quante(d), { 1: 3, 2: 3, 4: 3, 3: 3 });
+  // Un pezzo senza tag in fondo prende quelle dell'unico prima.
+  assert.deepEqual(quante(preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 2500)] })), { 1: 3, 2: 3 });
+});
+
+test('le corsie che cambiano davvero restano: a un bivio, o su un pezzo lungo', () => {
+  // All'uscita (una rampa che parte dal capo) la carreggiata dopo ne ha due.
+  const uscita = { id: 9, hw: 'motorway_link', oneway: 'yes', g: [1500 * M, 0, 1600 * M, -30 * M] };
+  const c = preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 1750, { lanes: '2' }), pezzo(3, 1750, 3000, { lanes: '3' }), uscita] });
+  assert.equal(quante(c)[2], 2);
+  // Un pezzo lungo con due corsie fra due da tre: i dati.
+  const d = preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 3000, { lanes: '2' }), pezzo(3, 3000, 4500, { lanes: '3' })] });
+  assert.equal(quante(d)[2], 2);
+  // Prima e dopo diverse (tre e quattro): un pezzo senza tag non sa quale, resta com'è.
+  const e = preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 1750), pezzo(3, 1750, 3000, { lanes: '4' })] });
+  assert.equal(quante(e)[2], 2);
 });
