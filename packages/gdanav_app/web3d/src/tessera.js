@@ -55,6 +55,10 @@ export const PERIODO_STRADA = 12;
 export const PIANO = 3.2;
 export const CAMPATA = 3.4;
 
+/** Un edificio con almeno tanta impronta (m²) sull'asfalto di una strada principale non si fa. */
+export const EDIFICIO_SULLA_STRADA_M2 = 60;
+/** Quanto dentro il bordo dell'asfalto (m) un punto sta sulla carreggiata, per gli edifici. */
+export const DENTRO_LA_CARREGGIATA_M = 1;
 /** Quanto resta libero sotto la pensilina di un casello, sopra la strada. */
 const LUCE_PENSILINA = 5.4;
 /** E quanto è spesso il suo tetto. */
@@ -1332,6 +1336,89 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
     }
     return false;
   };
+  /* Gli edifici sulla carreggiata.
+   *
+   * «In autostrada ad un certo punto mi ha dato una costruzione in mezzo alle
+   * corsie.» Le impronte degli edifici (soprattutto quelle ricavate dalle foto
+   * dal satellite) a volte cadono sulla strada: una tettoia, un casello, un
+   * pezzo di area di servizio messo male, o un edificio che la strada nuova
+   * ha sostituito. La pensilina qui sopra la prende solo se la strada le
+   * passa sotto per il mezzo; un edificio sulle corsie di lato restava un
+   * palazzo sull'asfalto. Adesso un edificio a terra che per un quarto (o per
+   * più di [EDIFICIO_SULLA_STRADA_M2] tre metri dentro il bordo) sta
+   * sull'asfalto di un'autostrada, di
+   * una superstrada o di una strada principale a terra (della mappa, o nella
+   * vista «Corsie» delle sue corsie) non si fa: lì c'è la strada. Il bordo
+   * dell'asfalto ([DENTRO_LA_CARREGGIATA_M]) non conta: le case lungo la
+   * strada, disegnate un poco larghe, restano. */
+  const GC = 25;
+  const carreggiate = new Map();
+  linee.forEach((pts, i) => {
+    const f = visibili[i];
+    if (f.galleria || f.cls === 'rail' || !(f.cls === 'motorway' || f.cls === 'trunk' || f.cls === 'primary' || f.pedaggio)) return;
+    const hw = f.w / 2;
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1];
+      const c = pts[k];
+      if (a[2] > 2.5 && c[2] > 2.5) continue;
+      for (let cx = Math.floor((Math.min(a[0], c[0]) - hw) / GC); cx <= Math.floor((Math.max(a[0], c[0]) + hw) / GC); cx++) {
+        for (let cy = Math.floor((Math.min(a[1], c[1]) - hw) / GC); cy <= Math.floor((Math.max(a[1], c[1]) + hw) / GC); cy++) {
+          const key = cx + ',' + cy;
+          if (!carreggiate.has(key)) carreggiate.set(key, []);
+          carreggiate.get(key).push([a, c, hw]);
+        }
+      }
+    }
+  });
+  const sullaCarreggiataQui = (px, py, dentro) => {
+    for (const [a, c, hw] of carreggiate.get(Math.floor(px / GC) + ',' + Math.floor(py / GC)) || []) {
+      if (distanzaSegmento(px, py, a[0], a[1], c[0], c[1]) < hw - dentro) return true;
+    }
+    return conCorsie?.carreggiataQui(px, py, dentro) ?? false;
+  };
+  const sullaCarreggiata = (anelli) => {
+    if (!carreggiate.size && !conCorsie) return false;
+    let minx = 1e9;
+    let miny = 1e9;
+    let maxx = -1e9;
+    let maxy = -1e9;
+    for (const [px, py] of anelli[0]) {
+      minx = Math.min(minx, px);
+      maxx = Math.max(maxx, px);
+      miny = Math.min(miny, py);
+      maxy = Math.max(maxy, py);
+    }
+    // Lontano da ogni carreggiata (le celle attorno vuote), niente conti.
+    if (!conCorsie) {
+      let vicina = false;
+      for (let cx = Math.floor(minx / GC); cx <= Math.floor(maxx / GC) && !vicina; cx++) {
+        for (let cy = Math.floor(miny / GC); cy <= Math.floor(maxy / GC); cy++) {
+          if (carreggiate.has(cx + ',' + cy)) {
+            vicina = true;
+            break;
+          }
+        }
+      }
+      if (!vicina) return false;
+    }
+    // Punti fitti dentro l'impronta (al più un centinaio): quanti sull'asfalto.
+    const passo = Math.max(1.5, Math.sqrt(((maxx - minx) * (maxy - miny)) / 100));
+    let dentro = 0;
+    let sopra = 0;
+    let inMezzo = 0;
+    for (let px = minx + passo / 2; px < maxx; px += passo) {
+      for (let py = miny + passo / 2; py < maxy; py += passo) {
+        if (!puntoDentroPoligono(px, py, anelli)) continue;
+        dentro++;
+        if (!sullaCarreggiataQui(px, py, DENTRO_LA_CARREGGIATA_M)) continue;
+        sopra++;
+        if (sullaCarreggiataQui(px, py, 3)) inMezzo++;
+      }
+    }
+    // Un grande edificio disegnato un paio di metri sul bordo resta: conta
+    // solo quanto ne sta in mezzo alle corsie.
+    return dentro > 0 && (sopra >= dentro / 4 || inMezzo * passo * passo >= EDIFICIO_SULLA_STRADA_M2);
+  };
   const STILI = STILI_FACCIATA;
   const facciate = Object.fromEntries(STILI.map((s) => [s, new Costruttore({ uv: true, colori: true })]));
   const tetti = new Costruttore({ colori: true });
@@ -1425,6 +1512,8 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
       edificiFatti++;
       continue;
     }
+    // Sulle corsie, a terra: lì c'è la strada (vedi [sullaCarreggiata]).
+    if (b.mh < 3 && sullaCarreggiata(b.anelli.map((a) => a.pts))) continue;
     const ventre = sottoIlPonte(b.anelli.map((a) => a.pts));
     const h = Math.min(b.h, ventre - 0.6);
     const m0 = b.mh;
@@ -3118,6 +3207,19 @@ function corsieDellaTessera(corsie, sys, linee, visibili, meta) {
     }
     return altrove;
   };
+  /** Sull'asfalto di un'autostrada, di una superstrada o di una strada principale con le corsie (a terra, più di un metro dentro il bordo). */
+  const carreggiataQui = (px, py, dentro = DENTRO_LA_CARREGGIATA_M) => {
+    for (const [a, b, mezza, c] of coperte.get(Math.floor(px / G) + ',' + Math.floor(py / G)) ?? []) {
+      if (c !== 'motorway' && c !== 'trunk' && c !== 'primary') continue;
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const l2 = dx * dx + dy * dy || 1e-9;
+      const u = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / l2));
+      if (a[2] + (b[2] - a[2]) * u > 2.5) continue;
+      if (Math.hypot(a[0] + dx * u - px, a[1] + dy * u - py) < mezza - dentro) return true;
+    }
+    return false;
+  };
   /** Ben dentro l'asfalto di una via con le corsie (più di [dentro] metri dal bordo), alla quota [h]. */
   const inMezzoAllAsfalto = (px, py, h, dentro = 1.5) => {
     for (const [a, b, mezza] of coperte.get(Math.floor(px / G) + ',' + Math.floor(py / G)) ?? []) {
@@ -3174,7 +3276,7 @@ function corsieDellaTessera(corsie, sys, linee, visibili, meta) {
   const bordiQui = (px, py, h, tx, ty, hs, hd) => bordiSullAsfalto((x, y, z) => sullAsfaltoLungo(x, y, z, tx, ty), px, py, tx, ty, hs, hd, h);
   // Mai sull'asfalto (un nodo messo male, o la strada disegnata più larga).
   const alberi = puntiAlberi.filter((q) => nellaTessera(q) && !sullAsfalto(q[0], q[1])).map((q) => [q[0], q[1], 0.6 + mescola(Math.round(q[0] * 7), Math.round(q[1] * 7)) * 0.25]);
-  return { strade, nodi, copre, doppia, sullAsfalto, inMezzoAllAsfalto, asfaltoQui, alberi, tettoQui, quotaCorsie, bordiQui };
+  return { strade, nodi, copre, doppia, sullAsfalto, inMezzoAllAsfalto, asfaltoQui, carreggiataQui, alberi, tettoQui, quotaCorsie, bordiQui };
 }
 
 /** La classe della mappa (OpenMapTiles) di una via di OpenStreetMap. */

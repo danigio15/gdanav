@@ -664,3 +664,35 @@ test('le opere di un ponte stanno sul bordo dell’asfalto delle corsie, non su 
   const nord = bordiSullAsfalto((x) => x >= -6 && x <= 2, 0, 0, 0, 1, 5, 5);
   assert.ok(Math.abs(nord[0] - 6) < 0.03 && Math.abs(nord[1] - 2) < 0.03, `verso nord: ${nord}`);
 });
+
+test('un edificio sulle corsie di un\'autostrada non si fa; quelli accanto sì («una costruzione in mezzo alle corsie»)', () => {
+  const quadro = (x0, y0, x1, y1) => [[[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]]];
+  // Una carreggiata (11,5 m) da ovest a est in mezzo alla tessera; ~0,45 m per pixel.
+  const edifici = [
+    // Sulle corsie di destra: il mezzo della strada resta fuori (non una pensilina).
+    { tipo: 3, p: { render_height: 6 }, g: quadro(1000, 2050, 1100, 2066) },
+    // Accanto alla strada, appena oltre il bordo.
+    { tipo: 3, p: { render_height: 9 }, g: quadro(1500, 2064, 1600, 2110) },
+    // Un capannone grande disegnato un metro sull'asfalto.
+    { tipo: 3, p: { render_height: 10 }, g: quadro(2500, 2058, 2900, 2400) },
+    // Lontano.
+    { tipo: 3, p: { render_height: 12 }, g: quadro(300, 300, 400, 400) },
+  ];
+  const livelli = { '0,0': { transportation: strato([{ p: { class: 'motorway', oneway: 1 }, g: [[[0, 2048], [4096, 2048]]] }]), building: strato(edifici) } };
+  const t = costruisciTessera({ z: 14, x: X, y: Y, livelli });
+  assert.equal(t.conti.edificiFatti, 3);
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - (2 * (Y + 0.5)) / 2 ** 14)));
+  const k = (40075016.686 * Math.cos(lat)) / 2 ** 14 / 4096;
+  // Nessun muro sulle corsie, fra 1000 e 1100.
+  for (const g of Object.values(t.facciate)) {
+    if (!g) continue;
+    for (let i = 0; i < g.posizioni.length; i += 3) {
+      const px = g.posizioni[i] / k + 2048;
+      const py = -g.posizioni[i + 1] / k + 2048;
+      assert.ok(!(px > 990 && px < 1110 && py > 2040 && py < 2075), `un muro sulle corsie a ${px.toFixed(0)}, ${py.toFixed(0)}`);
+    }
+  }
+  // Senza la strada lo stesso edificio si fa.
+  const solo = costruisciTessera({ z: 14, x: X, y: Y, livelli: { '0,0': { building: strato(edifici.slice(0, 1)) } } });
+  assert.equal(solo.conti.edificiFatti, 1);
+});
