@@ -85,6 +85,15 @@ double diQuantoSiGira(double da, double a) => ((a - da + 540) % 360) - 180;
 /// storte non sono tutte dalla stessa parte e quelle giuste si sommano.
 double versoDiLa(double da, double a, double quanto) => (da + diQuantoSiGira(da, a) * quanto + 360) % 360;
 
+/// Se [p] sta a destra di chi va da [a] a [b] (in piano: per le distanze
+/// di una strada basta).
+bool aDestraDi(Punto a, Punto b, Punto p) {
+  final k = math.cos(_rad(a.lat));
+  final sx = (b.lon - a.lon) * k, sy = b.lat - a.lat;
+  final px = (p.lon - a.lon) * k, py = p.lat - a.lat;
+  return sx * py - sy * px < 0;
+}
+
 /// Decodifica una polyline codificata: precisione 6 per Valhalla, 5 per
 /// Google e Open Charge Map.
 List<Punto> decodificaPolyline(String codificata, {int precisione = 6}) {

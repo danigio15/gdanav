@@ -11,7 +11,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('i file del pacchetto si trovano', () async {
-    for (final nome in ['colonnine.json', 'autovelox.json', 'foto_auto.json', 'ztl.json']) {
+    for (final nome in ['colonnine.json', 'autovelox.json', 'aree.json', 'foto_auto.json', 'ztl.json']) {
       expect(await rootBundle.loadString('$radiceRisorse/$nome'), isNotEmpty, reason: nome);
     }
     expect((await rootBundle.load(logoGdanav)).lengthInBytes, greaterThan(0));

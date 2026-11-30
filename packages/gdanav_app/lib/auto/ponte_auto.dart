@@ -45,6 +45,7 @@ import 'persone_in_auto.dart';
 import 'richiesta_navigazione.dart';
 import '../stato/gestore_vicini.dart';
 import '../stato/gestore_ztl.dart';
+import '../stato/prossima_area.dart';
 
 /// Tiene aggiornato lo schermo di Android Auto: stile, percorso, colonnine,
 /// segnalazioni, segnaposto e prossima manovra, e il cruscotto (batteria,
@@ -121,6 +122,10 @@ class PonteAuto {
   AvvisiStrada? _avvisi;
   AvvisiZtl? _avvisiZtl;
 
+  /// La prossima area di servizio, in autostrada: nella barra sopra il
+  /// tachimetro, dove sta la sosta di ricarica (che, se c'è, vince).
+  ProssimaArea? _area;
+
   void avvia() {
     _canale.setMethodCallHandler(_dallAuto);
     _stili();
@@ -155,6 +160,7 @@ class PonteAuto {
       z.addListener(_zoneDaCapo);
       _avvisiZtl = AvvisiZtl.di(guida, z)..addListener(_avviso);
     }
+    _area = ProssimaArea.di(guida)..addListener(_cruscotto);
     guida.risparmio?.addListener(_strada);
     _viaggio();
     _luoghi();
@@ -656,6 +662,7 @@ class PonteAuto {
     _avvisi?.removeListener(_avviso);
     ztl?.removeListener(_zoneDaCapo);
     _avvisiZtl?.removeListener(_avviso);
+    _area?.removeListener(_cruscotto);
     guida.risparmio?.removeListener(_strada);
     _persone?.ferma();
     _persone = null;
@@ -1502,6 +1509,10 @@ class PonteAuto {
         'sosta_km': (sosta.colonnina.distanzaM - (a?.percorsiM ?? 0)) / 1000,
         'sosta_batteria': sosta.batteriaArrivo,
       },
+      // Senza una sosta di ricarica davanti, in autostrada, la prossima area
+      // di servizio: «Area di servizio Colle Est · 12 km · ⛽ ⚡ ☕».
+      if (sosta == null && p != null)
+        if (_area?.prossima case final area?) 'area_testo': rigaArea(area.area, _area!.metri),
       if (previsione != null) ...{
         'meteo_temperatura': previsione.temperaturaC,
         'meteo_emoji': previsione.cielo.emoji,

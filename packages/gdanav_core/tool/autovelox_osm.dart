@@ -12,6 +12,14 @@
 /// «T-red»), all'apparecchio o al punto controllato. `osmium tags-filter` si porta dietro i membri
 /// delle relazioni, coi loro punti.
 ///
+/// I Tutor delle autostrade, però, in OpenStreetMap sono quasi tutti portali
+/// da soli: un `highway=speed_camera` con `enforcement=average_speed` (o
+/// `speed_camera=average_speed`, o «Tutor» nel nome), senza relazione. Prima
+/// finivano fra gli autovelox fissi («i Tutor li chiama autovelox fissi e
+/// non tiene la media»); adesso vanno fra i portali (`p`), e il tratto lo fa
+/// l'app col percorso. Così anche i capi di una relazione a cui manca l'altro
+/// capo.
+///
 /// Si leggono anche gli estratti in `.geojsonseq` della versione di prima
 /// (solo i punti, senza relazioni).
 ///
@@ -45,9 +53,38 @@ double? direzione(Object? v) {
   return i < 0 ? null : i * 22.5;
 }
 
+/// Se un autovelox è un portale del Tutor (la velocità media): dai tag che
+/// si usano davvero, anche quelli non da manuale, e dal nome.
+bool eTutor(Map<String, String> tag) {
+  bool media(String? v) => v != null && RegExp(r'average|section|media', caseSensitive: false).hasMatch(v);
+  for (final chiave in const ['enforcement', 'speed_camera', 'speed_camera:type', 'camera:type', 'type']) {
+    if (media(tag[chiave])) return true;
+  }
+  if (tag['average_speed'] == 'yes' || tag['section_control'] == 'yes') return true;
+  final testi = [
+    for (final c in const ['name', 'description', 'note', 'operator', 'ref', 'brand']) tag[c]
+  ].nonNulls.join(' ');
+  return RegExp(
+    r'\btutor\b|\bsicve\b|vergilius|velocit[aà] media|average.speed|section.control|abschnittskontrolle|trajectcontrole|tron[cç]on',
+    caseSensitive: false,
+  ).hasMatch(testi);
+}
+
+/// Dal nome, se il portale è d'ingresso o d'uscita: «Tutor inizio», «fine
+/// Tutor», «start», «end».
+RuoloPortale ruoloDalNome(Map<String, String> tag) {
+  final testo = [
+    for (final c in const ['name', 'description', 'note']) tag[c]
+  ].nonNulls.join(' ').toLowerCase();
+  if (RegExp(r'\b(inizio|ingresso|entrata|start|begin|entry|anfang)\b').hasMatch(testo)) return RuoloPortale.inizio;
+  if (RegExp(r'\b(fine|uscita|end|exit|ende)\b').hasMatch(testo)) return RuoloPortale.fine;
+  return RuoloPortale.qualsiasi;
+}
+
 typedef Autovelox = (double, double, int?, double?);
 typedef Tutor = (double, double, double, double, int?);
 typedef Semaforo = (double, double, double?);
+typedef Portale = (double, double, int?, double?, RuoloPortale);
 
 /// Quello che serve di un estratto OPL: i punti, le strade (come elenco di
 /// punti) e le relazioni dei controlli.
@@ -107,11 +144,20 @@ class EstrattoOsm {
         ps.map((p) => p.lon).reduce((a, b) => a + b) / ps.length);
   }
 
-  /// Gli autovelox, i Tutor e i semafori con la foto.
-  (List<Autovelox>, List<Tutor>, List<Semaforo>) risolvi() {
+  /// I capi di una strada (il primo e l'ultimo punto), nel suo verso: le
+  /// carreggiate delle autostrade vanno nel verso in cui si va.
+  (Punto, Punto)? capiDellaStrada(int id) {
+    final ps = [for (final n in strade[id] ?? const <int>[]) punti[n]?.$1].nonNulls.toList();
+    return ps.length < 2 ? null : (ps.first, ps.last);
+  }
+
+  /// Gli autovelox, i Tutor, i semafori con la foto e i portali dei Tutor
+  /// senza l'altro capo.
+  (List<Autovelox>, List<Tutor>, List<Semaforo>, List<Portale>) risolvi() {
     final autovelox = <Autovelox>[];
     final tutor = <Tutor>[];
     final semafori = <Semaforo>[];
+    final portali = <Portale>[];
     // I punti già detti da una relazione: non si ripetono da soli.
     final usati = <int>{};
     for (final (tag, membri) in relazioni) {
@@ -130,9 +176,29 @@ class EstrattoOsm {
           [for (final id in dispositivi) limite(punti[id]?.$2['maxspeed'])].nonNulls.firstOrNull;
       if (quale == 'average_speed') {
         final posti = [for (final id in dispositivi) punti[id]?.$1].nonNulls.toList();
-        final da = primo('from') ?? posti.firstOrNull, a = primo('to') ?? (posti.length > 1 ? posti.last : null);
+        // Il tratto controllato come strada (`force`, o `section`): i suoi
+        // capi, se mancano `from` e `to`.
+        final strada = [
+          for (final (t, id, r) in membri)
+            if (t == 'w' && (r == 'force' || r == 'section')) capiDellaStrada(id),
+        ].nonNulls.toList();
+        final daRuolo = primo('from') ?? strada.firstOrNull?.$1, aRuolo = primo('to') ?? strada.lastOrNull?.$2;
+        final da = daRuolo ?? posti.firstOrNull, a = aRuolo ?? (posti.length > 1 ? posti.last : null);
         usati.addAll(dispositivi);
-        if (da == null || a == null) continue;
+        if (da == null || a == null) {
+          // Un capo solo: un portale, e l'altro lo trova il percorso.
+          final limite = limiteDi();
+          if (daRuolo != null) {
+            portali.add((daRuolo.lat, daRuolo.lon, limite, null, RuoloPortale.inizio));
+          } else if (aRuolo != null) {
+            portali.add((aRuolo.lat, aRuolo.lon, limite, null, RuoloPortale.fine));
+          } else {
+            for (final p in posti) {
+              portali.add((p.lat, p.lon, limite, null, RuoloPortale.qualsiasi));
+            }
+          }
+          continue;
+        }
         final lungo = distanzaM(da, a);
         if (lungo < 300 || lungo > 80000) continue;
         tutor.add((da.lat, da.lon, a.lat, a.lon, limiteDi()));
@@ -167,10 +233,24 @@ class EstrattoOsm {
     }
     for (final MapEntry(key: id, value: (p, tag)) in punti.entries) {
       if (tag['highway'] != 'speed_camera' || usati.contains(id)) continue;
-      autovelox.add((p.lat, p.lon, limite(tag['maxspeed']), direzione(tag['direction'])));
+      if (eTutor(tag)) {
+        portali.add((p.lat, p.lon, limite(tag['maxspeed']), direzione(tag['direction']), ruoloDalNome(tag)));
+      } else {
+        autovelox.add((p.lat, p.lon, limite(tag['maxspeed']), direzione(tag['direction'])));
+      }
     }
-    return (autovelox, tutor, semafori);
+    // Un autovelox sotto un capo del Tutor è il portale segnato due volte:
+    // non è un autovelox fisso.
+    final capi = <Punto>[
+      for (final t in tutor) ...[Punto(t.$1, t.$2), Punto(t.$3, t.$4)],
+      for (final p in portali) Punto(p.$1, p.$2),
+    ];
+    autovelox.removeWhere((a) => capi.any((c) => distanzaM(c, Punto(a.$1, a.$2)) < sottoIlPortaleM));
+    return (autovelox, tutor, semafori, portali);
   }
+
+  /// Un autovelox più vicino di così a un capo del Tutor è il portale.
+  static const sottoIlPortaleM = 40.0;
 }
 
 /// Un autovelox dell'estratto `.geojsonseq` della versione di prima.
@@ -199,6 +279,7 @@ Future<void> main(List<String> argomenti) async {
   final autovelox = <Autovelox>[];
   final tutor = <Tutor>[];
   final semafori = <Semaforo>[];
+  final portali = <Portale>[];
   for (final percorso in argomenti.skip(1)) {
     final righe = File(percorso).openRead().transform(utf8.decoder).transform(const LineSplitter());
     if (percorso.endsWith('.opl')) {
@@ -206,10 +287,11 @@ Future<void> main(List<String> argomenti) async {
       await for (final riga in righe) {
         estratto.leggi(riga);
       }
-      final (a, t, s) = estratto.risolvi();
+      final (a, t, s, p) = estratto.risolvi();
       autovelox.addAll(a);
       tutor.addAll(t);
       semafori.addAll(s);
+      portali.addAll(p);
     } else {
       await for (final riga in righe) {
         if (daGeojson(riga) case final a?) autovelox.add(a);
@@ -227,12 +309,17 @@ Future<void> main(List<String> argomenti) async {
     for (final s in semafori)
       if (vistiSemafori.add('${s.$1.toStringAsFixed(5)},${s.$2.toStringAsFixed(5)}')) s,
   ];
-  final testo = ArchivioAutovelox.scrivi(tutti, tutor: tratti, semafori: tuttiISemafori);
+  final vistiPortali = <String>{};
+  final tuttiIPortali = [
+    for (final p in portali)
+      if (vistiPortali.add('${p.$1.toStringAsFixed(5)},${p.$2.toStringAsFixed(5)}')) p,
+  ];
+  final testo = ArchivioAutovelox.scrivi(tutti, tutor: tratti, semafori: tuttiISemafori, portali: tuttiIPortali);
   await File(argomenti.first).writeAsString(testo);
   final conLimite = tutti.where((a) => a.$3 != null).length;
   final conDirezione = tutti.where((a) => a.$4 != null).length;
   stdout.writeln('::notice title=Autovelox::${tutti.length} fissi, $conLimite col limite, '
-      '$conDirezione con la direzione, ${tratti.length} Tutor, ${tuttiISemafori.length} semafori con la foto, '
+      '$conDirezione con la direzione, ${tratti.length} Tutor, ${tuttiIPortali.length} portali di Tutor, ${tuttiISemafori.length} semafori con la foto, '
       '${testo.length ~/ 1024} kB');
   if (tutti.length < 100) {
     stdout.writeln('::error title=Autovelox::troppo pochi, qualcosa non va');

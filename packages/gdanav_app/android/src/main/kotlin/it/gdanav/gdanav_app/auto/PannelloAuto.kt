@@ -344,13 +344,14 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
     /**
      * La barra dei dati, sottile, in basso a sinistra sopra il tachimetro:
      * batteria (icona e %), km che restano, batteria alla meta, meteo; sopra,
-     * piccola, la prossima sosta. Con la termica solo il meteo. Restituisce
+     * piccola, la prossima sosta (o, in autostrada, la prossima area di
+     * servizio). Con la termica solo il meteo. Restituisce
      * dove sta, se c'è.
      */
     private fun barra(canvas: Canvas, a: Rect, tachimetro: RectF?, c: PonteAuto.Cruscotto): RectF? {
         val b = c.batteria
         val meteo = c.meteoTemperatura
-        if (b == null && meteo == null && c.sostaNome == null && c.pedaggio == null) return null
+        if (b == null && meteo == null && c.sostaNome == null && c.areaTesto == null && c.pedaggio == null) return null
         val margine = dp(10f)
         val forte = font(20f)
         val piccolo = font(13f, grassetto = false, colore = muto)
@@ -428,13 +429,15 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
             }
         }
         val larghezzaRiga = larghezzaDi(pezzi.size, pezzi.sumOf { it.first.toDouble() }.toFloat())
+        // La sosta di ricarica; in autostrada, senza sosta, la prossima area
+        // di servizio.
         val sosta = c.sostaNome?.let { nome ->
             listOfNotNull(
                 "⚡ $nome",
                 c.sostaKm?.let { "${it.roundToInt()} km" },
                 c.sostaBatteria?.let { "arrivi col ${it.roundToInt()}%" },
             ).joinToString(" · ")
-        }
+        } ?: c.areaTesto
         // Larga quanto la riga (e il pedaggio sopra, se c'è), mai più dello
         // spazio libero; la sosta, se è più lunga, si accorcia.
         val sopraPaint = font(14f, colore = ambra)
