@@ -17,7 +17,6 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import it.gdanav.gdanav_app.R
-import it.gdanav.gdanav_app.musica.LettoreTelefono
 import it.gdanav.gdanav_app.musica.MusicaDiCasa
 
 /**
@@ -136,11 +135,10 @@ abstract class SchermoAggiornato(carContext: CarContext) : Screen(carContext), D
  * preferiti e recenti, colonnine vicine, segnala, impostazioni. Sei righe:
  * è il minimo che ogni auto mostra, e le righe oltre il limite dell'auto
  * spariscono dal fondo («Impostazioni», «Segnala»). Perciò qui non se ne
- * aggiungono mai: sulle auto dove la musica si comanda coi tasti in alto, in
- * guida la lente, che lascia il posto a ⏯ fra i tasti sulla mappa, sta
- * accanto al titolo, non in una riga in più; e la casa di GdAHome resta
- * sempre fra i tasti sulla mappa. Dove la musica si comanda dal lettore
- * sulla mappa il Menu è quello di sempre.
+ * aggiungono mai: in guida la lente, che lascia il posto a Segnala e
+ * all'audio fra i tasti sulla mappa (`ComandiRapidiAuto`), sta accanto al
+ * titolo, non in una riga in più; e la casa di GdAHome resta sempre fra i
+ * tasti sulla mappa. Senza guida il Menu è quello di sempre.
  *
  * Dentro GdAHome la musica di casa (le radio e le playlist della plancia) ha
  * il suo tasto in alto, accanto al titolo: «Musica di casa». Un elenco ne
@@ -159,12 +157,10 @@ class SchermoMenu(carContext: CarContext, private val renderer: RendererMappa) :
     )
 
     /**
-     * In guida, con la musica fra i tasti in alto, la lente non sta fra i
-     * tasti sulla mappa (c'è ⏯, `SchermoNavigazione.azioni`): sta qui, in alto.
-     * Coi comandi nel lettore sulla mappa ([MusicaInAuto.nelLettore]) no: la
-     * lente è al suo posto.
+     * In guida la lente non sta fra i tasti sulla mappa (lì ci sono Segnala e
+     * l'audio, `ComandiRapidiAuto`): sta qui, in alto.
      */
-    private fun lenteQui() = LettoreTelefono.conTasti && !MusicaInAuto.nelLettore && PonteAuto.guida != null
+    private fun lenteQui() = PonteAuto.guida != null
 
     override fun schermata(): Template {
         val casa = PonteAuto.casa()

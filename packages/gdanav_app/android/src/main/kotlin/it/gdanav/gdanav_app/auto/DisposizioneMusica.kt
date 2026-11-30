@@ -178,7 +178,28 @@ object DisposizioneMusica {
         return null
     }
 
-    /** Su cosa è caduto il tocco in ([x], [y]), pixel della superficie. */
+    /**
+     * Quale lettore disegnare, fra [mobile] (disposto sotto i tasti in alto
+     * come sono adesso: quando Android Auto li nasconde, più su) e [fermo]
+     * (disposto come se i tasti ci fossero sempre: sotto l'area stabile).
+     *
+     * Dal campo: «quando non è a tutto schermo e non sei in navigazione, se
+     * tocchi lo schermo non compaiono più le icone dei comandi (zoom, cerca,
+     * menu ecc)». A mezzo schermo, senza guida (sotto c'è la barra dei dati
+     * dell'auto, alta), il lettore coi tasti ci stava solo coi tasti in alto
+     * nascosti. Allora i tasti in alto spariti facevano entrare il lettore,
+     * e ⏯ usciva dalla striscia in alto; al tocco i tasti tornavano, il
+     * lettore non ci stava più, ⏯ tornava fra loro: a ogni tocco la striscia
+     * cambiava sotto il dito e il modello si rifaceva due volte, e i tasti
+     * non si rivedevano. Adesso se il lettore ha i tasti, e quindi dove sta
+     * ⏯, lo decide solo [fermo], che non cambia coi tasti in alto: [mobile]
+     * si disegna solo se ha i tasti quando li ha anche [fermo] (e allora sale
+     * nel posto lasciato libero, come prima); se no si disegna [fermo], o
+     * niente, e ⏯ resta fisso in alto.
+     */
+    fun scegli(mobile: Disposta?, fermo: Disposta?): Disposta? =
+        if (mobile != null && mobile.coiTasti == (fermo?.coiTasti == true)) mobile else fermo
+
     /**
      * Il bordo alto del lettore mentre l'area libera cambia: [mostrato] quello
      * dell'ultimo disegno ([Float.NaN] al primo), [meta] quello dell'area di
@@ -197,6 +218,7 @@ object DisposizioneMusica {
     /** In quanti millisecondi il lettore fa metà della salita. */
     const val SALITA_MEZZA_MS = 70f
 
+    /** Su cosa è caduto il tocco in ([x], [y]), pixel della superficie. */
     fun tocco(d: Disposta?, x: Float, y: Float): Zona {
         d ?: return Zona.FUORI
         for ((zona, dove) in d.zone) if (dove.contiene(x, y)) return zona

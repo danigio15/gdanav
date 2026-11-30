@@ -262,5 +262,27 @@ fun main() {
     uguale("in un secondo è arrivato in cima", su, 20f)
     uguale("un fotogramma lunghissimo non fa saltare oltre", altoVerso(138f, 20f, 10_000L) >= 20f, true)
 
+    // --- i tasti in alto che spariscono non cambiano dov'è ⏯ -------------
+    // «Quando non è a tutto schermo e non sei in navigazione, se tocchi lo
+    // schermo non compaiono più le icone»: a mezzo schermo, con la barra dei
+    // dati alta, il lettore coi tasti ci sta solo coi tasti in alto nascosti.
+    val stretto = schermo(380f, alto = 300f, ostacoli = listOf(barraAlta))
+    val coiTastiNascosti = disponi(stretto.copy(alto = 20f * k))
+    val coiTastiInAlto = disponi(stretto)
+    vero("mezzo schermo, tasti nascosti: il lettore ci starebbe", coiTastiNascosti?.coiTasti == true)
+    uguale("mezzo schermo, tasti in alto: non ci sta", coiTastiInAlto, null)
+    uguale("mezzo schermo: lo decide l'area stabile, niente lettore (⏯ resta in alto)", DisposizioneMusica.scegli(coiTastiNascosti, coiTastiInAlto), null)
+    // Schermo largo: ci sta in tutti e due i modi, e sale coi tasti nascosti.
+    val pieno = schermo(1333f)
+    val salito = disponi(pieno.copy(alto = 20f * k))
+    uguale("largo: sale nel posto lasciato libero", DisposizioneMusica.scegli(salito, disponi(pieno)), salito)
+    // Sulle auto senza tocchi (il solo brano, senza tasti) sale lo stesso.
+    val soloBrano = disponi(pieno.copy(alto = 20f * k), comandabile = false)
+    uguale("senza tocchi: sale lo stesso", DisposizioneMusica.scegli(soloBrano, disponi(pieno, comandabile = false)), soloBrano)
+    // Coi tasti nascosti ci sta solo senza tasti: si disegna quello fermo.
+    val fermoCoiTasti = disponi(pieno)
+    uguale("mobile senza tasti, fermo coi tasti: il fermo", DisposizioneMusica.scegli(soloBrano, fermoCoiTasti), fermoCoiTasti)
+    uguale("niente da nessuna parte", DisposizioneMusica.scegli(null, null), null)
+
     println("DisposizioneMusica: $prove conti, tutti giusti")
 }

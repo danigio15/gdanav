@@ -491,8 +491,8 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                       meteo: widget.meteo,
                       guida: g,
                       onFine: _fine,
-                      compatto: MediaQuery.sizeOf(context).height < 560,
-                      ridotto: MediaQuery.sizeOf(context).height < 560 && _svincolo(g) != null,
+                      compatto: schermoBasso(MediaQuery.sizeOf(context).height),
+                      ridotto: schermoBasso(MediaQuery.sizeOf(context).height) && _svincolo(g) != null,
                     ),
                   );
                 }

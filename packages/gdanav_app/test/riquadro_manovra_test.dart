@@ -206,6 +206,59 @@ void main() {
     expect(find.text('Ricalcolo…'), findsOneWidget);
   });
 
+  group('schermo basso: i due riquadri più piccoli', () {
+    test('basso sotto i 560 punti, come la barra di traverso', () {
+      expect(schermoBasso(390), isTrue);
+      expect(schermoBasso(559), isTrue);
+      expect(schermoBasso(560), isFalse);
+      expect(schermoBasso(844), isFalse);
+    });
+
+    Future<(double, double, Text)> misura(WidgetTester tester, {required bool basso}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: temaGdanav(Brightness.light),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: RiquadroManovra(manovra: svincolo, metri: 150, dopo: poi, basso: basso),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final riquadro = tester.getSize(find.byKey(const Key('riquadro-manovra'))).height;
+      final conPoi = tester.getBottomLeft(find.byKey(const Key('poi'))).dy;
+      return (riquadro, conPoi, tester.widget<Text>(find.text(svincolo.strada)));
+    }
+
+    testWidgets('a parità di manovra, il riquadro grande e il «Poi» rubano meno mappa', (tester) async {
+      final (alto, tuttoAlto, viaAlta) = await misura(tester, basso: false);
+      final (basso, tuttoBasso, viaBassa) = await misura(tester, basso: true);
+      expect(basso, lessThan(alto - 20), reason: 'riquadro: $basso contro $alto');
+      expect(tuttoBasso, lessThan(tuttoAlto - 28), reason: 'con il «Poi»: $tuttoBasso contro $tuttoAlto');
+      expect((viaAlta.maxLines, viaBassa.maxLines), (2, 1));
+      // Le stesse cose dette: distanza, cartello e «Poi».
+      expect(find.text('150 m'), findsOneWidget);
+      expect(find.byKey(const Key('poi')), findsOneWidget);
+    });
+
+    testWidgets('senza dirlo lo decide l\'altezza dello schermo', (tester) async {
+      tester.view
+        ..physicalSize = const Size(844, 390) * 3
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(prova(manovra: svincolo, metri: 150, dopo: poi));
+      await tester.pumpAndSettle();
+      final diTraverso = tester.getSize(find.byKey(const Key('riquadro-manovra'))).height;
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      await tester.pumpWidget(prova(manovra: svincolo, metri: 150, dopo: poi));
+      await tester.pumpAndSettle();
+      final dritto = tester.getSize(find.byKey(const Key('riquadro-manovra'))).height;
+      expect(diTraverso, lessThan(dritto), reason: '$diTraverso contro $dritto');
+    });
+  });
+
   // Larghezza × altezza in punti.
   const schermi = <String, Size>{
     'iPhone piccolo (320×568)': Size(320, 568),
