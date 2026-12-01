@@ -752,7 +752,8 @@ void main() {
  * sull'asfalto blu notte, da mappa piatta. Adesso la metà della carreggiata
  * col colore della coda, trasparente quanto basta per leggere le righe e
  * le frecce dipinte, con una riga chiara lungo i due lati (dentro le righe
- * bianche) e i capi sfumati. [vUv.y]: i metri dal capo più vicino.
+ * bianche) e i capi sfumati. [vUv.y]: i metri dal capo più vicino (più
+ * mille dove la tinta continua nella via dopo: lì non sfuma).
  * 1 rallenta, 2-3 fermo, 4 strada chiusa, 5 lavori: questi due a tratti
  * col bianco, come una transenna.
  */

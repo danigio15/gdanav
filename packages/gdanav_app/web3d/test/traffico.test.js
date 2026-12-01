@@ -134,6 +134,65 @@ test('dove due vie si continuano capo con capo (la stessa strada spezzata) la ti
   dentroLAsfalto(indice, tinte);
 });
 
+test('una strada dritta con una laterale a T: la tinta continua senza stacco; la laterale si ferma prima', () => {
+  const traverso = (indice) => mezzaVia(indice.strade.find((w) => w.id === 3));
+  for (const spezzata of [false, true]) {
+    // La strada da ovest a est, intera o spezzata sul nodo come in
+    // OpenStreetMap; la laterale arriva da sud e ci finisce.
+    const indice = indiceDi([
+      ...(spezzata
+        ? [
+            { id: 1, hw: 'secondary', g: [-300, 0, 0, 0] },
+            { id: 2, hw: 'secondary', g: [0, 0, 300, 0] },
+          ]
+        : [{ id: 1, hw: 'secondary', g: [-300, 0, 0, 0, 300, 0] }]),
+      { id: 3, hw: 'residential', g: [0, -300, 0, 0] },
+    ]);
+    const linee = [
+      { punti: tomtom([[-250, 0], [250, 0]], [2, 6], 1), livello: 2 },
+      { punti: tomtom([[250, 0], [-250, 0]], [-3, -5], 2), livello: 1 },
+      { punti: tomtom([[0, -250], [0, 0], [0, 9]], [5, 0], 3), livello: 1 },
+    ];
+    const tinte = trafficoSulleVie(linee, indice);
+    dentroLAsfalto(indice, tinte);
+    for (const av of [true, false]) {
+      const xs = tinte.filter((t) => t.via !== 3 && t.av === av).flatMap((t) => t.punti.map(([x]) => x));
+      // Senza buchi: fra un punto e l'altro, lungo la strada, al più il passo.
+      xs.sort((p, q) => p - q);
+      let buco = 0;
+      for (let k = 1; k < xs.length; k++) if (xs[k] > -60 && xs[k - 1] < 60) buco = Math.max(buco, xs[k] - xs[k - 1]);
+      assert.ok(buco < 2.6, `${spezzata ? 'spezzata' : 'intera'}, verso ${av ? 'est' : 'ovest'}: un buco di ${buco.toFixed(1)} m alla laterale`);
+      assert.ok(xs[0] < -200 && xs.at(-1) > 200, 'da un capo all\'altro');
+    }
+    // Spezzata: i due capi sul nodo continuano l'uno nell'altro (lì la tinta non sfuma); gli altri no.
+    if (spezzata) {
+      for (const t of tinte.filter((q) => q.via !== 3)) {
+        const alNodo = (q) => Math.abs(q[0]) < 1;
+        assert.deepEqual(t.continua, [alNodo(t.punti[0]), alNodo(t.punti.at(-1))], `via ${t.via}`);
+      }
+    }
+    // La laterale (verso nord, a destra la metà a est) si ferma prima dell'asfalto della strada.
+    const laterale = tinte.filter((t) => t.via === 3);
+    assert.ok(laterale.length >= 1);
+    const fine = Math.max(...laterale.flatMap((t) => t.punti.map(([, y]) => y)));
+    assert.ok(fine <= -mezzaVia(indice.strade[0]) - 0.9 && fine > -mezzaVia(indice.strade[0]) - 3, `la laterale arriva a y = ${fine.toFixed(2)}`);
+    assert.ok(traverso(indice) > 0);
+  }
+  // Due laterali una di fronte all'altra (un incrocio vero), o una strada che
+  // piega di più di 25° dove la laterale si stacca: lì la tinta si ferma.
+  const croce = indiceDi([
+    { id: 1, hw: 'secondary', g: [-300, 0, 0, 0, 300, 0] },
+    { id: 3, hw: 'residential', g: [0, -300, 0, 0] },
+    { id: 4, hw: 'residential', g: [0, 0, 0, 300] },
+  ]);
+  assert.equal(incroci(croce, 0).length, 1);
+  const piega = indiceDi([
+    { id: 1, hw: 'secondary', g: [-300, 0, 0, 0, 200, 150] },
+    { id: 3, hw: 'residential', g: [0, -300, 0, 0] },
+  ]);
+  assert.equal(incroci(piega, 0).length, 1);
+});
+
 test('un senso unico: la tinta in mezzo, larga quanto le corsie meno il margine; contromano niente', () => {
   const indice = indiceDi([{ id: 1, hw: 'primary', oneway: 'yes', lanes: '2', g: [-300, 0, 300, 0] }]);
   const tinte = trafficoSulleVie([{ punti: tomtom([[-250, 0], [250, 0]], [0, 6]), livello: 3 }], indice);

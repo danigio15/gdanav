@@ -2028,15 +2028,16 @@ function codeDelPercorso(p) {
  */
 function trafficoSulleCorsie(linee) {
   const tinte = S.indiceCorsie ? trafficoSulleVie(linee, S.indiceCorsie, { percorso: S.percorso?.trattiCorsie ?? null }) : [];
-  const nastri = tinte.map(({ punti, largo, code }) => {
+  const nastri = tinte.map(({ punti, largo, code, continua }) => {
     const linea = new Linea(punti.flat());
     const L = linea.lunghezza;
     const campioni = [];
     for (let s = 0; s <= L + 1e-6; s += PASSO_TINTA_M) campioni.push(linea.a(Math.min(s, L)).slice(0, 2));
     const prof = new Profilo(0, PASSO_TINTA_M, riempiQuote(quote(campioni, indice)));
     const n = nastro(linea, prof, 0, L, largo, TINTA_SOPRA, { passo: PASSO_TINTA_M, code });
-    // Per lo shader i metri dal capo più vicino: i due capi sfumano.
-    for (let k = 1; k < n.uv.length; k += 2) n.uv[k] = Math.min(n.uv[k], L - n.uv[k]);
+    // Per lo shader i metri dal capo più vicino: i capi sfumano, tranne
+    // quelli che continuano nella via dopo.
+    for (let k = 1; k < n.uv.length; k += 2) n.uv[k] = Math.min(n.uv[k] + (continua[0] ? 1000 : 0), L - n.uv[k] + (continua[1] ? 1000 : 0));
     return n;
   });
   scena.impostaNastro('traffico', unisciNastri(nastri), 'trafficoCorsia', 3);

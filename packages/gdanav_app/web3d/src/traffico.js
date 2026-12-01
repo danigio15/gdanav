@@ -15,10 +15,11 @@
 // giusto, e la scelta migliore lungo tutta la linea ([lineaSulleVie]); poi
 // la tinta si disegna lungo la via stessa ([tinta]), nella metà della
 // carreggiata del suo senso (sui sensi unici in mezzo), larga quanto le
-// corsie di quel senso meno un margine. Agli incroci e sugli anelli delle
-// rotonde, dove una via ne incontra altre, la tinta si ferma prima
-// dell'asfalto di quelle ([incroci]): lì la linea di TomTom non dice a quale
-// ramo appartiene la coda, e meglio interrompere che disegnare fuori strada.
+// corsie di quel senso meno un margine. Agli incroci veri e sugli anelli
+// delle rotonde la tinta si ferma prima dell'asfalto delle altre vie
+// ([incroci]): lì la linea di TomTom non dice a quale ramo appartiene la
+// coda, e meglio interrompere che disegnare fuori strada. Dove la strada
+// prosegue dritta e se ne stacca solo una laterale, continua.
 // Dove sotto non c'è nessuna via, niente.
 //
 // Parti pure (niente three.js, niente pagina): le usa `principale.js`, che
@@ -159,19 +160,60 @@ export function lineaSulleVie(punti, indice, passo = PASSO_TRAFFICO_M) {
         s1 = Math.max(s1, scelte[q].t.s);
       }
       // Mezzo passo oltre i capi: ogni punto vale per i metri attorno a lui.
-      pezzi.push({ i: c.i, av: c.av, s0: Math.max(0, s0 - passo / 2), s1: Math.min(v.sxy.at(-1), s1 + passo / 2) });
+      // Un passo intero dove la linea passa a un'altra via: il nodo fra le
+      // due sta fra un punto e l'altro, e la tinta ci deve arrivare.
+      const oltre0 = k > 0 && scelte[k - 1].i >= 0 ? passo : passo / 2;
+      const oltre1 = m < n && scelte[m].i >= 0 ? passo : passo / 2;
+      pezzi.push({ i: c.i, av: c.av, s0: Math.max(0, s0 - oltre0), s1: Math.min(v.sxy.at(-1), s1 + oltre1) });
     }
     k = m;
   }
   return pezzi;
 }
 
+/** Fin dove dal nodo si guarda per sapere dove va un ramo (m): i nodi fitti di una curva non contano. */
+const RAMO_M = 10;
+/** Una via prosegue dritta oltre il nodo se piega al più di tanto (radianti, circa 25°). */
+const DRITTO_RAD = (25 * Math.PI) / 180;
+/** Una laterale sta da una parte della strada se se ne stacca di almeno tanto (seno, circa 12°). */
+const DI_LATO_SEN = 0.2;
+
 /**
- * Dove la via [i] di [indice] incontra altre vie: i tratti `[da, a]` (metri
- * lungo la via) in cui la tinta non va. Ogni nodo che la via ha in comune con
- * un'altra, fino a [PRIMA_DELL_INCROCIO_M] oltre l'asfalto di quella (la più
- * larga, se sono più d'una); non dove due vie si continuano e basta, capo
- * con capo (OpenStreetMap spezza la strada a ogni cambio di tag).
+ * I rami del nodo [q] di [indice]: per ogni via che ci passa (o ci comincia,
+ * o ci finisce) i versi in cui se ne va dal nodo, `{j, d}` con [d] il versore
+ * verso il punto a [RAMO_M] metri lungo la via.
+ */
+function ramiDelNodo(indice, q) {
+  const out = [];
+  for (const [j, kk] of indice.nodi.get(indice.chiaveNodo(q)) ?? []) {
+    const w = indice.strade[j];
+    for (const passo of [-1, 1]) {
+      if (kk + passo < 0 || kk + passo >= w.xy.length) continue;
+      let m = kk + passo;
+      while (m + passo >= 0 && m + passo < w.xy.length && Math.abs(w.sxy[m] - w.sxy[kk]) < RAMO_M) m += passo;
+      const dx = w.xy[m][0] - w.xy[kk][0];
+      const dy = w.xy[m][1] - w.xy[kk][1];
+      const l = Math.hypot(dx, dy);
+      if (l > 1e-6) out.push({ j, d: [dx / l, dy / l] });
+    }
+  }
+  return out;
+}
+
+/**
+ * Dove la via [i] di [indice] attraversa un incrocio vero: i tratti `[da, a]`
+ * (metri lungo la via) in cui la tinta non va, fino a
+ * [PRIMA_DELL_INCROCIO_M] oltre l'asfalto delle altre vie del nodo (la più
+ * larga). Un incrocio vero è un nodo
+ *  - dove la strada non prosegue dritta: la via finisce (o piega di più di
+ *    [DRITTO_RAD]) e nessun'altra la continua con lo stesso andamento;
+ *  - dove altre vie se ne staccano da tutte e due le parti (una che la
+ *    incrocia, due laterali una di fronte all'altra);
+ *  - su un anello di rotonda, o all'imbocco.
+ * Dove invece la strada prosegue dritta oltre il nodo (la via stessa, o la
+ * via che la continua: OpenStreetMap la spezza a ogni cambio di tag) e se ne
+ * stacca una laterale da una parte sola, la tinta continua: lì la coda è di
+ * quella strada. «Un buco di nove metri nella corsia» a ogni laterale.
  */
 export function incroci(indice, i) {
   const v = indice.strade[i];
@@ -180,8 +222,31 @@ export function incroci(indice, i) {
   for (let k = 0; k <= ultimo; k++) {
     const altri = (indice.nodi.get(indice.chiaveNodo(v.xy[k])) ?? []).filter(([j]) => j !== i);
     if (!altri.length) continue;
-    const capo = (j, kk) => kk === 0 || kk === indice.strade[j].xy.length - 1;
-    if ((k === 0 || k === ultimo) && altri.length === 1 && capo(...altri[0])) continue;
+    const rami = ramiDelNodo(indice, v.xy[k]);
+    const suoi = rami.filter((r) => r.j === i);
+    // La strada che passa: i due rami (quasi) opposti, di cui uno della via.
+    let passa = null;
+    for (const a of suoi) {
+      for (const b of rami) {
+        if (b === a || a.d[0] * b.d[0] + a.d[1] * b.d[1] > -Math.cos(DRITTO_RAD)) continue;
+        if (!passa || b.j === i) passa = [a, b];
+      }
+    }
+    let vero = !passa || v.anello || altri.some(([j]) => indice.strade[j].anello);
+    if (!vero) {
+      // Le laterali: da che parte della strada che passa.
+      const [a, b] = passa;
+      const t = [b.d[0] - a.d[0], b.d[1] - a.d[1]];
+      const lt = Math.hypot(t[0], t[1]);
+      const parti = new Set();
+      for (const r of rami) {
+        if (r === a || r === b) continue;
+        const sen = (t[0] * r.d[1] - t[1] * r.d[0]) / lt;
+        if (Math.abs(sen) >= DI_LATO_SEN) parti.add(Math.sign(sen));
+      }
+      vero = parti.size > 1;
+    }
+    if (!vero) continue;
     const largo = Math.max(...altri.map(([j]) => mezzaVia(indice.strade[j]))) + PRIMA_DELL_INCROCIO_M;
     out.push([v.sxy[k] - largo, v.sxy[k] + largo]);
   }
@@ -242,8 +307,9 @@ const DA_GRAVITA = [0, 1, 2, 3, 5, 4];
  * Il traffico della vista «Corsie»: le [linee] di TomTom (`{punti, livello}`,
  * punti `[x, y]` nel verso di marcia ogni [passo] metri; livello 1 rallenta,
  * 2-3 fermo, 4 chiuso, 5 lavori) sulle vie di [indice]. Restituisce le
- * tinte `{via, av, punti, largo, code}`: i punti lungo la via (vedi
- * [tinta]) e le code `[[da, a, livello]]` in metri lungo i punti.
+ * tinte `{via, av, punti, largo, code, continua}`: i punti lungo la via
+ * (vedi [tinta]), le code `[[da, a, livello]]` in metri lungo i punti, e se
+ * il primo e l'ultimo capo continuano in un'altra via senza incrocio.
  *
  * [percorso]: dove passa il percorso, `Map` da `"<id della via>:<1|0>"` ai
  * tratti `[da, a]` (vedi [trattiDelPercorso]): lì il traffico lo dice già la
@@ -262,7 +328,8 @@ export function trafficoSulleVie(linee, indice, { passo = PASSO_TRAFFICO_M, perc
       if (!perVia.has(chiave)) perVia.set(chiave, { i: q.i, av: q.av, metri: new Uint8Array(Math.ceil(v.sxy.at(-1)) + 1) });
       const m = perVia.get(chiave).metri;
       const g = GRAVITA[livello] ?? 1;
-      for (let s = Math.ceil(q.s0); s <= Math.min(m.length - 1, Math.floor(q.s1)); s++) if (m[s] < g) m[s] = g;
+      const fino = q.s1 >= v.sxy.at(-1) - 0.01 ? m.length - 1 : Math.floor(q.s1);
+      for (let s = Math.ceil(q.s0); s <= Math.min(m.length - 1, fino); s++) if (m[s] < g) m[s] = g;
     }
   }
   const out = [];
@@ -295,7 +362,12 @@ export function trafficoSulleVie(linee, indice, { passo = PASSO_TRAFFICO_M, perc
         code.push([Math.max(0, da), a + (a >= L ? 1 : 0), DA_GRAVITA[metri[q]]]);
         q = r;
       }
-      out.push({ via: v.id, av, punti: t.punti, largo: t.largo, code });
+      // I capi che continuano nella via dopo (al nodo nessun incrocio vero):
+      // lì la tinta non sfuma, o fra le due vie restava un'ombra.
+      const Lv = v.sxy.at(-1);
+      const continua = (sv, k) => Math.abs(sv - (k ? Lv : 0)) < 0.5 && !via.some(([p, q]) => p <= (k ? Lv : 0) && q >= (k ? Lv : 0)) && (indice.nodi.get(indice.chiaveNodo(v.xy[k ? v.xy.length - 1 : 0])) ?? []).some(([j]) => j !== i);
+      const [c0, c1] = [continua(s0, 0), continua(s1, 1)];
+      out.push({ via: v.id, av, punti: t.punti, largo: t.largo, code, continua: av ? [c0, c1] : [c1, c0] });
     }
   }
   return out;
