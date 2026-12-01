@@ -79,13 +79,20 @@ object RigaDelViaggioAuto {
      * Le varianti della riga, dalla più lunga che serve a [strettezza] alla
      * più corta; vuota se non c'è niente da dire.
      *
-     * - larga: «🔋 41% · arrivo 38% · 155 km · ☀ 21° · ~1,05 € pedaggio»
+     * - larga: «+12 min di traffico · 🔋 41% · arrivo 38% · 155 km · ☀ 21° · ~1,05 € pedaggio»
      * - stretta: «🔋 41% → 38% · 155 km · ☀ 21° · ~1,05 €»
      * - più stretta: «41%→38% · 155 km · 21° · ~1,05 €»
      * - la più corta: «41%→38% 155km 21° ~1,05€»
      *
      * [pedaggioLungo] è quello della scheda («~1,05 € pedaggio»),
      * [pedaggioBreve] quello della barra («~1,05 €»).
+     *
+     * [trafficoMin]: i minuti in più per il traffico che resta davanti, i
+     * primi della riga. «Sono nel traffico e non mi indica quanti minuti sono
+     * in più del traffico»: il tempo che resta diventava rosso, ma il ritardo
+     * non era scritto da nessuna parte — la striscia del traffico accanto
+     * alla mappa a mezzo schermo non c'è. Arancio fino a nove minuti, rosso
+     * da dieci, come il tempo; nelle varianti strette solo «+12 min».
      */
     fun varianti(
         batteria: Double?,
@@ -97,9 +104,12 @@ object RigaDelViaggioAuto {
         pedaggioLungo: String?,
         pedaggioBreve: String?,
         strettezza: Int = LARGA,
+        trafficoMin: Int = 0,
     ): List<List<Tratto>> {
         val tutte = (0 until VARIANTI).map {
-            variante(it, batteria, stimata, autonomiaKm, arrivo, meteoEmoji, temperatura, pedaggioLungo, pedaggioBreve)
+            variante(
+                it, batteria, stimata, autonomiaKm, arrivo, meteoEmoji, temperatura, pedaggioLungo, pedaggioBreve, trafficoMin,
+            )
         }
         if (tutte.all { it.isEmpty() }) return emptyList()
         val dalla = strettezza.coerceIn(LARGA, VARIANTI - 1)
@@ -120,6 +130,7 @@ object RigaDelViaggioAuto {
         temperatura: Double?,
         pedaggioLungo: String?,
         pedaggioBreve: String?,
+        trafficoMin: Int = 0,
     ): List<Tratto> {
         val conParole = n == 0
         val conSimboli = n <= 1
@@ -133,6 +144,13 @@ object RigaDelViaggioAuto {
         fun pezzo(vararg t: Tratto) {
             if (tratti.isNotEmpty()) tratti += Tratto(fra)
             tratti += t
+        }
+        if (trafficoMin >= 1) {
+            val colore = if (trafficoMin >= 10) Colore.ROSSO else Colore.AMBRA
+            val ore = trafficoMin / 60
+            val minuti = (trafficoMin % 60).toString().padStart(2, '0')
+            val quanto = if (ore == 0) "+$trafficoMin${spazio}min" else "+$ore${spazio}h$spazio$minuti"
+            pezzo(Tratto(if (conParole) "$quanto${NBSP}di${NBSP}traffico" else quanto, colore))
         }
         val circa = if (stimata) "~" else ""
         batteria?.let { b ->
