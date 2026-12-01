@@ -289,6 +289,59 @@ test("rotonda: la fascia gira con l'anello, non lo taglia", () => {
   }
 });
 
+test("rotonda di TomTom dieci metri più larga dell'anello: la fascia gira sull'anello, dentro l'asfalto, non fuori", () => {
+  // «Il nastro del percorso nella rotonda gira fuori dall'anello.» La
+  // rotonda di TomTom è più larga di quella di OpenStreetMap (qui di dieci e
+  // di dodici metri, e un poco spostata): oltre i nove metri l'anello non era
+  // la via del percorso, e la fascia seguiva il giro di TomTom, fuori
+  // dall'asfalto. E l'anello stesso non si sposta verso fuori dove i bracci a
+  // doppio senso lo toccano: resta attorno all'isola.
+  const R = 12;
+  const anello = [];
+  for (let j = 0; j <= 24; j++) {
+    const a = -Math.PI / 2 + (j * Math.PI) / 12;
+    anello.push(+(R * Math.cos(a)).toFixed(9), +(R * Math.sin(a)).toFixed(9));
+  }
+  const strade = vie([
+    { id: 1, hw: 'tertiary', g: [0, -300, 0, -R] },
+    { id: 2, hw: 'tertiary', junction: 'roundabout', g: anello },
+    { id: 3, hw: 'tertiary', g: [-R, 0, -300, 0] },
+    { id: 4, hw: 'tertiary', g: [R, 0, 300, 0] },
+    { id: 5, hw: 'tertiary', g: [0, R, 0, 300] },
+  ]);
+  assert.equal(spostamentoRaccordo(strade[1].raccordo, 10, 75), 0, "l'anello resta dov'è");
+  const giro = corsia(strade[1], 0);
+  for (const [largo, sx, sy] of [[10, 0, 0], [12, 2, -1.5], [-5, -1, 1]]) {
+    const RR = R + largo;
+    const pezzi = [[sx, -300 + sy], [sx, -RR - 6 + sy]];
+    for (let j = 0; j <= 18; j++) {
+      const a = -Math.PI / 2 + (j * Math.PI) / 12;
+      pezzi.push([RR * Math.cos(a) + sx, RR * Math.sin(a) + sy]);
+    }
+    pezzi.push([-RR - 6 + sx, sy], [-300 + sx, sy]);
+    const punti = campiona(pezzi);
+    const indice = new IndiceCorsie(strade);
+    const r = corsieLungoIlPercorso(punti, indice, { passo: PASSO });
+    const fascia = fasciaDelPercorso(punti, punti, r, punti.map(() => 0), (x, y) => asfaltoDelleCorsie(indice, x, y), PASSO);
+    let sullAnello = 0;
+    fascia.forEach((q, k) => {
+      const a = Math.atan2(q[1], q[0]);
+      // Sull'anello, lontano dai due bracci del percorso: nel mezzo della sua corsia, e tutta sull'asfalto.
+      if (Math.hypot(q[0], q[1]) > 2.5 * R || a < -1.0 || a > 2.6) return;
+      sullAnello++;
+      assert.ok(distanza(giro, q) < 0.3, `rotonda di TomTom +${largo} m: la fascia è fuori dall'anello in ${q.map((v) => v.toFixed(2))} (${distanza(giro, q).toFixed(2)} m)`);
+      const b = fascia[Math.min(fascia.length - 1, k + 1)];
+      const p = fascia[Math.max(0, k - 1)];
+      const l = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;
+      for (const o of [MEZZA_FASCIA, -MEZZA_FASCIA]) {
+        const e = [q[0] - ((b[1] - p[1]) / l) * o, q[1] + ((b[0] - p[0]) / l) * o];
+        assert.ok(dentro(strade, e) > -0.05, `rotonda di TomTom +${largo} m: il bordo della fascia esce dall'anello (${dentro(strade, e).toFixed(2)})`);
+      }
+    });
+    assert.ok(sullAnello > 10, `la fascia sull'anello (${sullAnello} punti)`);
+  }
+});
+
 test("inversione sulla stessa strada: un mezzo giro fra le due corsie, dove il percorso torna indietro", () => {
   const strade = vie([{ id: 1, hw: 'residential', g: [0, -300, 0, 100] }]);
   const [a] = strade;

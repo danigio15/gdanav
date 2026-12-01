@@ -676,7 +676,11 @@ export function raccordi(strade) {
     });
   });
   strade.forEach((v, j) => {
-    if (!v.senso || v.xy.length < 2) return;
+    /* Non l'anello di una rotonda: i bracci a doppio senso ci arrivano di
+     * sbieco (a venti metri l'anello ha già girato verso di loro), e l'anello
+     * intero si spostava di mezza corsia verso fuori, lontano dall'isola in
+     * mezzo; e il percorso con lui. */
+    if (!v.senso || v.anello || v.xy.length < 2) return;
     for (const fine of [0, 1]) {
       if (fine ? out[j].t1 : out[j].t0) continue;
       const q = fine ? v.xy[v.xy.length - 1] : v.xy[0];
@@ -1120,6 +1124,16 @@ const FUORI_COSTO = 1;
 const FUORI_AL_PIU_M = 9;
 /** E fin dove, se il percorso la stava già seguendo (m). */
 const SEGUITA_AL_PIU_M = 14;
+/**
+ * E l'anello di una rotonda, fin dove (m). «Il percorso nella rotonda gira
+ * fuori dall'anello»: TomTom disegna le rotonde a modo suo, spesso più
+ * larghe (o più strette) di quelle di OpenStreetMap di dieci metri e più;
+ * oltre i nove metri l'anello non era la via del percorso, e la fascia
+ * seguiva il giro di TomTom, sul marciapiede e sulle case attorno. Lì però
+ * non c'è da sbagliare: l'anello è a senso unico, gira come il percorso, e
+ * nell'isola in mezzo non passa nessun'altra via.
+ */
+const ANELLO_AL_PIU_M = 15;
 /** Passare da una via a un'altra dove si toccano. */
 const CAMBIO_COSTO = 1.5;
 /** E per ogni metro di salto di lato fra le due, oltre [SALTO_LIBERO_M]. */
@@ -1154,15 +1168,15 @@ function viePerIlPercorso(punti, dir, indice, passo) {
       // poi tornava indietro di colpo (lo zig-zag sulle rampe). Un poco più
       // in là costa, ma resta possibile: per non saltare su quella accanto.
       const mezza = ((v.avanti + v.indietro) * (v.lw ?? 3.5)) / 2 + (v.margini ? Math.max(v.margini[0], v.margini[1]) : 0);
-      const limite = Math.min(FUORI_AL_PIU_M, mezza + 2);
-      if (t.d > SEGUITA_AL_PIU_M) continue;
+      const limite = v.anello ? ANELLO_AL_PIU_M : Math.min(FUORI_AL_PIU_M, mezza + 2);
+      if (t.d > (v.anello ? ANELLO_AL_PIU_M : SEGUITA_AL_PIU_M)) continue;
       const cos = t.tx * dir[k][0] + t.ty * dir[k][1];
       if (Math.abs(cos) < 0.7 || (v.senso && cos < 0)) continue;
       const av = cos > 0;
       const voto = t.d + 15 * (1 - Math.abs(cos)) + Math.max(0, t.d - limite) * FUORI_COSTO;
       const chiave = i * 2 + (av ? 1 : 0);
       if (!(voto < (perVia.get(chiave)?.voto ?? Infinity))) continue;
-      perVia.set(chiave, { i, av, t, voto, dentro: t.d <= limite, lontana: t.d > FUORI_AL_PIU_M });
+      perVia.set(chiave, { i, av, t, voto, dentro: t.d <= limite, lontana: t.d > (v.anello ? ANELLO_AL_PIU_M : FUORI_AL_PIU_M) });
     }
     const seguita = (c) => prima?.k === k - 1 && prima.stati.some((p) => p.i === c.i && p.av === c.av);
     const stati = [...perVia.values()].filter((c) => !c.lontana || seguita(c));

@@ -745,6 +745,38 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/**
+ * Il traffico della vista «Corsie»: una tinta della corsia, sull'asfalto,
+ * come la fascia del percorso (vedi `traffico.js`). «Le linee del traffico
+ * non mi piacciono»: erano strisce strette e piene, scure ai lati
+ * sull'asfalto blu notte, da mappa piatta. Adesso la metà della carreggiata
+ * col colore della coda, trasparente quanto basta per leggere le righe e
+ * le frecce dipinte, con una riga chiara lungo i due lati (dentro le righe
+ * bianche) e i capi sfumati. [vUv.y]: i metri dal capo più vicino (più
+ * mille dove la tinta continua nella via dopo: lì non sfuma).
+ * 1 rallenta, 2-3 fermo, 4 strada chiusa, 5 lavori: questi due a tratti
+ * col bianco, come una transenna.
+ */
+const FRAMMENTO_TRAFFICO_CORSIA = `
+uniform float uNotte;
+varying vec2 vUv;
+varying float vLivello;
+void main() {
+  float e = abs(vUv.x - 0.5) * 2.0;
+  float livello = vLivello;
+  vec3 core = livello > 4.5 ? vec3(0.976, 0.451, 0.086) : ${glslColoreCoda()};
+  vec3 c = mix(mix(core, vec3(1.0), 0.14), core, smoothstep(0.0, 0.7, e));
+  float riga = smoothstep(0.74, 0.82, e) * (1.0 - smoothstep(0.9, 0.97, e));
+  c = mix(c, mix(core, vec3(1.0), 0.45), riga);
+  float transenna = step(3.5, livello) * (1.0 - step(0.45, fract(vUv.y / 4.0)));
+  c = mix(c, vec3(1.0), transenna * 0.8);
+  float a = mix(0.52, 0.64, smoothstep(0.2, 0.7, e));
+  a = mix(a, 0.9, riga) * (1.0 - smoothstep(0.95, 1.0, e));
+  a *= smoothstep(0.0, 3.0, vUv.y);
+  gl_FragColor = vec4(c * (1.04 + 0.22 * uNotte), a);
+  #include <colorspace_fragment>
+}`;
+
 /** Il colore da «#rrggbb» per three.js. */
 const colore = (h) => new THREE.Color(h);
 
@@ -1129,6 +1161,7 @@ export class Scena {
     m.fatto = nastro(FRAMMENTO_NASTRO, this.uniformiFatto, { polygonOffset: true, polygonOffsetFactor: SPINTA_DI_SBIECO, polygonOffsetUnits: -2 });
     m.fattoVicino = nastro(FRAMMENTO_NASTRO, this.uniformiFattoVicino, { polygonOffset: true, polygonOffsetFactor: SPINTA_DI_SBIECO, polygonOffsetUnits: -2 });
     m.traffico = nastro(FRAMMENTO_CODA, { uNotte: { value: notte ? 1 : 0 } }, { polygonOffset: true, polygonOffsetFactor: SPINTA_DI_SBIECO, polygonOffsetUnits: -2 });
+    m.trafficoCorsia = nastro(FRAMMENTO_TRAFFICO_CORSIA, { uNotte: { value: notte ? 1 : 0 } }, { polygonOffset: true, polygonOffsetFactor: SPINTA_DI_SBIECO, polygonOffsetUnits: -2 });
     // Strade, ponti, piloni, corsie e marciapiedi: niente sopra l'auto fra lei
     // e la telecamera (vedi [tagliaSopra]).
     // Solo nella vista «Corsie», dove la telecamera sta bassa dietro l'auto:
