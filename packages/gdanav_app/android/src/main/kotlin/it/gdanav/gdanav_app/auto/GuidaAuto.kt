@@ -132,7 +132,9 @@ class GuidaAuto(private val context: Context) {
         // Con i minuti in più del traffico in testa alla riga: il colore da
         // solo non diceva quanti erano.
         if (conTesto) {
-            testoDelViaggio(PonteAuto.cruscotto, g.pedaggio, trafficoMin = g.trafficoMin)?.let { stima.setTripText(it) }
+            val restantiMin = Math.round(g.restantiS.coerceAtLeast(0) / 60.0).toInt()
+            testoDelViaggio(PonteAuto.cruscotto, g.pedaggio, trafficoMin = g.trafficoMin, restantiMin = restantiMin)
+                ?.let { stima.setTripText(it) }
         }
         return stima.build()
     }
@@ -197,6 +199,7 @@ class GuidaAuto(private val context: Context) {
             pedaggio: String?,
             strettezza: Int = PonteAuto.strettezza,
             trafficoMin: Int = 0,
+            restantiMin: Int? = null,
         ): CarText? {
             val varianti = RigaDelViaggioAuto.varianti(
                 batteria = c.batteria,
@@ -210,6 +213,7 @@ class GuidaAuto(private val context: Context) {
                 pedaggioBreve = c.pedaggio,
                 strettezza = strettezza,
                 trafficoMin = trafficoMin,
+                restantiMin = restantiMin,
             )
             if (varianti.isEmpty()) return null
             val testo = CarText.Builder(colorata(varianti.first()))
