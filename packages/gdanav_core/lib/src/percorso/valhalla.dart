@@ -171,8 +171,15 @@ int? angoloDellaRotonda(Manovra m) {
 /// Una coda sul percorso, dal traffico in tempo reale: da dove a dove
 /// (metri dall'inizio del percorso), quanto fa perdere e quanto è grave.
 class Coda {
-  const Coda(
-      {required this.daM, required this.aM, required this.ritardo, this.livello = 2, this.velocitaKmh, this.tipo});
+  const Coda({
+    required this.daM,
+    required this.aM,
+    required this.ritardo,
+    this.livello = 2,
+    this.velocitaKmh,
+    this.tipo,
+    this.vistaDallAuto = false,
+  });
 
   final double daM;
   final double aM;
@@ -186,6 +193,11 @@ class Coda {
 
   /// «Lavori», «Incidente», «Strada chiusa»…, se si sa.
   final String? tipo;
+
+  /// Non l'ha detta chi dà il traffico: l'auto è ferma su una strada veloce
+  /// e davanti non c'era niente ([CodaVistaDallAuto]). Non fa perdere tempo
+  /// (quanto, non si sa), colora il nastro finché si resta fermi.
+  final bool vistaDallAuto;
 
   double get lunghezzaM => aM - daM;
 }
@@ -203,6 +215,7 @@ class PercorsoCalcolato {
     this.conTraghetti = false,
     this.code = const [],
     this.ritardoTraffico = Duration.zero,
+    this.trafficoDaM = 0,
     this.trafficoVero = false,
     this.senzaTraffico,
     this.ritardoDichiarato,
@@ -232,6 +245,13 @@ class PercorsoCalcolato {
   /// fanno perdere in tutto: già dentro i tempi dei [tratti].
   final List<Coda> code;
   final Duration ritardoTraffico;
+
+  /// Da dove (metri sui [punti]) valgono [code] e [ritardoTraffico]: zero per
+  /// un percorso appena calcolato. Il traffico riletto in viaggio
+  /// (`conTrafficoDavanti`) vale da dove lo si è riletto in avanti: quello
+  /// che c'era dietro non c'è più, e il ritardo è quello della strada che
+  /// restava allora.
+  final double trafficoDaM;
 
   /// I tempi tengono conto del traffico di adesso (non solo delle velocità
   /// delle strade).
@@ -300,6 +320,7 @@ class PercorsoCalcolato {
     List<int?>? limiti,
     List<Coda>? code,
     Duration? ritardoTraffico,
+    double? trafficoDaM,
     bool? trafficoVero,
     PercorsoCalcolato? senzaTraffico,
     Duration? ritardoDichiarato,
@@ -316,6 +337,7 @@ class PercorsoCalcolato {
         conTraghetti: conTraghetti,
         code: code ?? this.code,
         ritardoTraffico: ritardoTraffico ?? this.ritardoTraffico,
+        trafficoDaM: trafficoDaM ?? this.trafficoDaM,
         trafficoVero: trafficoVero ?? this.trafficoVero,
         senzaTraffico: senzaTraffico ?? this.senzaTraffico,
         ritardoDichiarato: ritardoDichiarato ?? this.ritardoDichiarato,
@@ -329,6 +351,20 @@ class PercorsoCalcolato {
 
   PercorsoCalcolato conLimiti(List<int?> limiti) => _copia(limiti: limiti);
 
+  /// Le stesse cose con altre [code], e il resto com'è: per la coda vista
+  /// dall'auto, che non cambia i tempi.
+  PercorsoCalcolato conCode(List<Coda> code) => _copia(code: code);
+
+  /// La stessa strada con la parte da [daM] in avanti coi tempi, le code e
+  /// il ritardo del traffico riletto (vedi `conTrafficoDavanti`).
+  PercorsoCalcolato conTrafficoDa(
+    double daM, {
+    required List<Tratto> tratti,
+    required List<Coda> code,
+    required Duration ritardoTraffico,
+  }) =>
+      _copia(tratti: tratti, code: code, ritardoTraffico: ritardoTraffico, trafficoDaM: daM, trafficoVero: true);
+
   /// Lo stesso viaggio su una geometria ritoccata (un pezzo ridisegnato sulle
   /// strade vere, vedi `correggiContromano`): punti, manovre, limiti e tutto
   /// quello che si conta in metri sulla geometria. Tempi e consumi restano.
@@ -341,6 +377,7 @@ class PercorsoCalcolato {
     required List<PagamentoPedaggio>? pagamentiPedaggio,
     required PercorsoCalcolato? senzaTraffico,
     List<(double, double, double)> suStrada = const [],
+    double? trafficoDaM,
   }) =>
       PercorsoCalcolato(
         punti: punti,
@@ -352,6 +389,7 @@ class PercorsoCalcolato {
         conTraghetti: conTraghetti,
         code: code,
         ritardoTraffico: ritardoTraffico,
+        trafficoDaM: trafficoDaM ?? this.trafficoDaM,
         trafficoVero: trafficoVero,
         senzaTraffico: senzaTraffico,
         ritardoDichiarato: ritardoDichiarato,

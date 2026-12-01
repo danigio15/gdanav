@@ -461,17 +461,41 @@ class GestoreViaggio extends ChangeNotifier {
   Future<PercorsoCalcolato> Function(PercorsoCalcolato percorso)? get _trafficoAdesso =>
       trafficoFinto ?? _traffico?.applica;
 
+  /// Chi rifà con TomTom la strada che resta, per il traffico in guida.
+  /// `null`: quello vero, con la chiave delle impostazioni; nelle prove uno
+  /// con le risposte finte.
+  ClienteTomTom? tomtom;
+  ClienteTomTom? _tomtomVero;
+
+  Future<ClienteTomTom?> _clienteTomTom() async {
+    if (tomtom case final t?) return t;
+    final i = await archivio.impostazioni();
+    if (!i.percorsiDaTomTom) return null;
+    final vero = _tomtomVero;
+    if (vero != null && vero.chiave == i.chiaveTomTom) return vero;
+    return _tomtomVero = ClienteTomTom(i.chiaveTomTom);
+  }
+
   /// Rilegge il traffico sul viaggio pronto (in guida, ogni tanto): stessa
   /// strada, tempi e code nuovi. `null` se non si può o non è cambiato
   /// niente.
-  Future<ViaggioPronto?> aggiornaTraffico() async {
+  ///
+  /// [percorsiM]: in guida, i metri già fatti. Coi percorsi di TomTom si
+  /// rifà la strada da lì alla meta ([ClienteTomTom.trafficoDavanti]) e la
+  /// si rimette sul percorso solo per la parte davanti
+  /// ([conTrafficoDavanti]); senza, per loro non si fa niente.
+  Future<ViaggioPronto?> aggiornaTraffico({double? percorsiM}) async {
     final s = stato;
-    final t = _trafficoAdesso;
-    if (s is! ViaggioPronto || t == null) return null;
+    if (s is! ViaggioPronto) return null;
     // Il traffico a parte è per Valhalla, che non lo conosce. I tempi di
     // TomTom lo hanno già: rileggerlo lo sommava una seconda volta, e ogni
-    // cinque minuti l'arrivo si spostava di tutto il ritardo.
-    if (TrafficoTomTom.haGiaIlTraffico(s.viaggio.percorso)) return null;
+    // cinque minuti l'arrivo si spostava di tutto il ritardo. Per loro si
+    // chiede a TomTom la strada che resta, e si sostituisce quella parte.
+    if (TrafficoTomTom.haGiaIlTraffico(s.viaggio.percorso)) {
+      return percorsiM == null ? null : _trafficoDavanti(s, percorsiM);
+    }
+    final t = _trafficoAdesso;
+    if (t == null) return null;
     final PercorsoCalcolato p;
     try {
       p = await t(s.viaggio.percorso).timeout(const Duration(seconds: 25));
@@ -480,6 +504,43 @@ class GestoreViaggio extends ChangeNotifier {
     }
     // Nel frattempo si è ricalcolato o annullato: il traffico vecchio non serve.
     if (!identical(stato, s)) return null;
+    return _conTempiNuovi(s, p);
+  }
+
+  /// La strada che resta da [percorsiM], rifatta da TomTom col traffico di
+  /// adesso, al posto della parte davanti del percorso di [s]. Se TomTom non
+  /// risponde, o fa un'altra strada, o nel frattempo il viaggio è cambiato,
+  /// `null` e non si tocca niente.
+  Future<ViaggioPronto?> _trafficoDavanti(ViaggioPronto s, double percorsiM) async {
+    final percorso = s.viaggio.percorso;
+    final davanti = restoDelPercorso(percorso, percorsiM);
+    if (davanti.length < 2) return null;
+    final PercorsoCalcolato? rifatto;
+    try {
+      final c = await _clienteTomTom();
+      if (c == null) return null;
+      rifatto = await c.trafficoDavanti(davanti, opzioni: opzioni).timeout(const Duration(seconds: 25));
+    } catch (e) {
+      debugPrint('traffico davanti: $e');
+      return null;
+    }
+    // Nel frattempo si è ricalcolato, annullato o rifatto un pezzo di
+    // strada: il traffico di quella di prima non serve. Se invece è cambiata
+    // solo la coda vista dall'auto (la strada è la stessa) vale lo stesso.
+    final adesso = stato;
+    if (rifatto == null || adesso is! ViaggioPronto || !identical(adesso.viaggio.percorso.punti, percorso.punti)) {
+      return null;
+    }
+    final p = conTrafficoDavanti(adesso.viaggio.percorso, rifatto, percorsiM: percorsiM);
+    if (p == null) {
+      debugPrint('traffico davanti: TomTom fa un\'altra strada, resta il traffico di prima');
+      return null;
+    }
+    return _conTempiNuovi(adesso, p);
+  }
+
+  /// [s] con il percorso [p]: la stessa strada coi tempi del traffico nuovo.
+  ViaggioPronto _conTempiNuovi(ViaggioPronto s, PercorsoCalcolato p) {
     final nuovo = ViaggioPronto(
       s.destinazione,
       Viaggio(percorso: p, colonnine: s.viaggio.colonnine, piano: s.viaggio.piano),
@@ -490,7 +551,8 @@ class GestoreViaggio extends ChangeNotifier {
       scelte: s.scelte,
       scelta: s.scelta,
       tappe: s.tappe,
-      // Stessa strada, tempi nuovi: la differenza va all'ora d'arrivo.
+      // Stessa strada, tempi nuovi: la differenza va all'ora d'arrivo. Una
+      // volta sola: il percorso nuovo ha i tempi nuovi al posto dei vecchi.
       scartoTraffico: s.scartoTraffico + (p.durata - s.viaggio.percorso.durata),
     );
     _imposta(nuovo);

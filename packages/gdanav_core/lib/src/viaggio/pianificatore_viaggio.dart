@@ -199,14 +199,16 @@ class PianificatoreViaggio {
     final l = Linea(a.punti).lunghezzaM;
     final f = k > 0 ? l / k : 1.0;
     return [
+      // Quella vista dall'auto vale dov'era l'auto, non su un'altra strada.
       for (final c in da.code)
-        Coda(
-            daM: c.daM * f,
-            aM: c.aM * f,
-            ritardo: c.ritardo,
-            livello: c.livello,
-            velocitaKmh: c.velocitaKmh,
-            tipo: c.tipo),
+        if (!c.vistaDallAuto)
+          Coda(
+              daM: c.daM * f,
+              aM: c.aM * f,
+              ritardo: c.ritardo,
+              livello: c.livello,
+              velocitaKmh: c.velocitaKmh,
+              tipo: c.tipo),
     ];
   }
 

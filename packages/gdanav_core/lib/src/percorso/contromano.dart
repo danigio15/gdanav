@@ -712,8 +712,10 @@ class _Sostituzione {
             livello: c.livello,
             velocitaKmh: c.velocitaKmh,
             tipo: c.tipo,
+            vistaDallAuto: c.vistaDallAuto,
           ),
       ],
+      trafficoDaM: metri(p.trafficoDaM),
       pedaggi: [
         for (final t in p.pedaggi)
           TrattoPedaggio(daM: metri(t.daM), aM: metri(t.aM), vignetta: t.vignetta, paese: t.paese),

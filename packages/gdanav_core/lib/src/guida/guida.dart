@@ -723,12 +723,34 @@ class Guida {
       final senza = base.last - qui(base);
       return Duration(seconds: math.max(0.0, conTraffico - senza).round());
     }
-    final totale = _secondi.isEmpty ? 0.0 : _secondi.last;
+    /* Il rallentamento sparso si spalma sul tempo da dove vale il traffico
+     * alla meta: dalla partenza, o da dove lo si è riletto in viaggio. Contato
+     * da tutto il viaggio, appena riletto se ne mostrava solo una parte. */
+    final totale = _secondi.isEmpty ? 0.0 : _secondi.last - _secondiAlMetro(percorso.trafficoDaM);
     return ritardoTrafficoAvanti(
       percorso,
       percorsiM: percorsiM,
       quotaTempoRestante: totale > 0 ? restante.inMilliseconds / 1000 / totale : 0,
     );
+  }
+
+  /// I secondi dalla partenza al metro [m] della linea.
+  double _secondiAlMetro(double m) {
+    final c = _linea.cumulate;
+    if (m <= 0 || _secondi.length != c.length || c.length < 2) return 0;
+    if (m >= c.last) return _secondi.last;
+    var basso = 0, alto = c.length - 1;
+    while (alto - basso > 1) {
+      final mezzo = (basso + alto) >> 1;
+      if (c[mezzo] <= m) {
+        basso = mezzo;
+      } else {
+        alto = mezzo;
+      }
+    }
+    final tratto = c[alto] - c[basso];
+    final f = tratto <= 0 ? 0.0 : (m - c[basso]) / tratto;
+    return _secondi[basso] + f * (_secondi[alto] - _secondi[basso]);
   }
 
   List<double> _secondiDaManovre() {
