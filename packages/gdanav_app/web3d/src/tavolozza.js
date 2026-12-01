@@ -84,6 +84,9 @@ export const CORSIE = {
   asfaltoGrande: '#2B3648',
   asfaltoPonte: '#3A465B',
   asfaltoPonteGrande: '#374359',
+  // Le banchine e la corsia d'emergenza delle autostrade: più chiare e più
+  // grigie delle corsie, che non sembrino una corsia in più.
+  banchina: '#465165',
   // Le strade di servizio (piazzali, parcheggi, accessi): senza corsie, in
   // secondo piano, fra il suolo e i marciapiedi.
   asfaltoServizio: '#B3BAC6',
@@ -106,6 +109,7 @@ export const CORSIE_NOTTE = {
   asfaltoGrande: '#182030',
   asfaltoPonte: '#252E40',
   asfaltoPonteGrande: '#232C3E',
+  banchina: '#2A3244',
   asfaltoServizio: '#2C3547',
   righe: '#E8EDF5',
   facciata: '#5A6274',

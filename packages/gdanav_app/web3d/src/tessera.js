@@ -1771,7 +1771,7 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
   if (conCorsie) {
     // Le rotonde della tessera, dal grafo: centro e raggio dell'anello.
     const rotonde = [...new Set(nodi.map((n) => n.centroRotonda).filter(Boolean))];
-    const sg = costruisciSegnaletica({ strade: conCorsie.strade, nodi: conCorsie.nodi, sopra: sopraCorsie, meta, rotonde });
+    const sg = costruisciSegnaletica({ strade: conCorsie.strade, nodi: conCorsie.nodi, sopra: sopraCorsie, meta, rotonde, ombre, sole: [sox, soy] });
     segnaletica = {
       asfalto: sg.asfalto.triangoli ? sg.asfalto.fatto() : null,
       vernice: sg.vernice.triangoli ? sg.vernice.fatto() : null,

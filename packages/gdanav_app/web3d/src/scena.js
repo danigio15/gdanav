@@ -1066,7 +1066,21 @@ export class Scena {
       m['corsie-marciapiedi'] = materialeMarciapiedi(P, notte);
       // L'asfalto delle corsie, la vernice bianca (righe, frecce, strisce) e
       // i semafori: una geometria l'uno per tessera (vedi `segnaletica.js`).
-      m['corsie-asfalto'] = new THREE.MeshLambertMaterial({ color: P.asfalto, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: SPINTA_DI_SBIECO, polygonOffsetUnits: -2 });
+      m['corsie-asfalto'] = new THREE.MeshLambertMaterial({ color: P.asfalto, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: SPINTA_DI_SBIECO, polygonOffsetUnits: -2 });
+      // Le banchine e la corsia d'emergenza delle autostrade col loro tono: il
+      // colore nei vertici dice quanto asfalto (bianco) e quanta banchina
+      // (nero), vedi `BANCHINA` in segnaletica.js.
+      const banchina = new THREE.Color(P.banchina ?? P.asfalto);
+      m['corsie-asfalto'].onBeforeCompile = (sh) => {
+        sh.uniforms.uBanchina = { value: banchina };
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', `#include <common>
+          uniform vec3 uBanchina;`)
+          .replace('#include <color_fragment>', `#ifdef USE_COLOR
+            diffuseColor.rgb = mix(uBanchina, diffuseColor.rgb, vColor.r);
+          #endif`);
+      };
+      m['corsie-asfalto'].customProgramCacheKey = () => 'corsie-asfalto-banchina';
       m['corsie-vernice'] = new THREE.MeshLambertMaterial({ color: P.righe, emissive: P.righe, emissiveIntensity: notte ? 0.55 : 0.35, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: SPINTA_DI_SBIECO, polygonOffsetUnits: -3 });
       m['corsie-segnali'] = new THREE.MeshLambertMaterial({ vertexColors: true });
     }

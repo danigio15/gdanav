@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bordiCorsie, normalizza, preparaCorsie } from '../src/corsie.js';
+import { Costruttore } from '../src/costruttore.js';
 import { latDaMerc, lonDaMerc, sistemaTessera } from '../src/geo.js';
-import { ALTO_MARCIAPIEDE, ANGOLO, CORDOLO_M, SOPRA_GALLERIA_CORSIE, allineaICapi, angoloMarciapiede, rastrematureDeiCapi, lineaRicca, MARCIAPIEDI, RIGHE, SCIVOLO, costruisciSegnaletica, formaFreccia, semplificaPezzo, sopraAsfalto, togli, trattini } from '../src/segnaletica.js';
+import { ALTO_MARCIAPIEDE, ANGOLO, CORDOLO_M, GUARDRAIL, JERSEY, SOPRA_GALLERIA_CORSIE, allineaICapi, angoloMarciapiede, rastrematureDeiCapi, lineaRicca, MARCIAPIEDI, RIGHE, SCIVOLO, costruisciSegnaletica, formaFreccia, semplificaPezzo, sopraAsfalto, togli, trattini } from '../src/segnaletica.js';
 import { costruisciTessera, infittisci, sfoltisciQuote } from '../src/tessera.js';
 import { cavalcavia, strato } from './finte.js';
 
@@ -967,4 +968,114 @@ test('una rampa con la banchina che entra in una strada senza: il suo bordo rien
   };
   assert.ok(Math.abs(destroA(-1.5) - destroA(1.5)) < 0.3, `al nodo nessuno scalino: ${destroA(-1.5).toFixed(2)} e ${destroA(1.5).toFixed(2)}`);
   for (let x = -40; x < 0; x += 4) assert.ok(Math.abs(destroA(x + 4) - destroA(x)) < 0.75, `fra ${x} e ${x + 4}: ${destroA(x).toFixed(2)} → ${destroA(x + 4).toFixed(2)}`);
+});
+
+// ── Lo spartitraffico e il guardrail ────────────────────────────────────
+
+/*
+ * Due carreggiate d'autostrada inventate, a tre corsie (3,75 m), la banchina
+ * di 0,7 m a sinistra e la corsia d'emergenza di 3 m a destra: verso est
+ * quella a sud, verso ovest quella a nord, coi bordi dell'asfalto a [varco]
+ * metri l'uno dall'altro. [nord(x)]: dove sta quella verso ovest (di quanto
+ * si allontana).
+ */
+function dueCarreggiate(varco, nord = () => 0, hw = 'motorway') {
+  const y = 3 * 3.75 / 2 + 0.7 + varco / 2;
+  const est = via({ id: 1, hw, lanes: '3', oneway: 'yes' }, fitta([-300, -y], [300, -y], 10));
+  const ovest = via({ id: 2, hw, lanes: '3', oneway: 'yes' }, fitta([300, y], [-300, y], 10).map(([x, yy]) => [x, yy + nord(x)]));
+  return { est, ovest, y };
+}
+
+/** I vertici `[x, y, z]` di una geometria fatta col costruttore [c], dove [dove(x, y)]. */
+function vertici(c, dove = () => true) {
+  const out = [];
+  for (let i = 0; i < c.p.length; i += 3) if (dove(c.p[i], c.p[i + 1])) out.push([c.p[i], c.p[i + 1], c.p[i + 2]]);
+  return out;
+}
+
+test('lo spartitraffico: la barriera New Jersey nel mezzo del varco, alta quanto deve, mai sull\'asfalto', () => {
+  const { est, ovest, y } = dueCarreggiate(3);
+  const sg = costruisciSegnaletica({ strade: [est, ovest], meta: 250 });
+  assert.ok(sg.barriere.barriere >= 2, 'una metà per carreggiata');
+  // Lontano dai bordi di fuori (lì c'è il guardrail): la barriera.
+  const b = vertici(sg.segnali, (_, yy) => Math.abs(yy) < y);
+  assert.ok(b.length > 100);
+  const larga = Math.max(...b.map((q) => Math.abs(q[1])));
+  assert.ok(larga <= JERSEY.base + 0.01, `nel mezzo, larga quanto la sua base: ${larga.toFixed(2)}`);
+  // Fra i bordi dell'asfalto (1,5 m dal mezzo) e ben lontana dalle corsie.
+  const bordoCorsie = y - 3 * 3.75 / 2;
+  assert.ok(larga < bordoCorsie - JERSEY.stacco, 'fuori dalle corsie');
+  const alta = Math.max(...b.map((q) => q[2])) - 0.2;
+  assert.ok(Math.abs(alta - JERSEY.alta) < 0.02, `alta ${alta.toFixed(2)}`);
+  // Da un capo all'altro della tessera, senza buchi.
+  const xs = b.map((q) => q[0]).sort((p, q) => p - q);
+  assert.ok(xs[0] < -245 && xs.at(-1) > 245, `da ${xs[0].toFixed(0)} a ${xs.at(-1).toFixed(0)}`);
+  const cima = triangoliDi(sg.segnali).filter((t) => t.every((q) => q[2] > 0.2 + JERSEY.alta - 0.01));
+  for (let x = -245; x <= 245; x += 2.5) assert.ok(sotto(cima, x, 0.03) || sotto(cima, x, -0.03), `un buco a ${x} m`);
+  // Sul rettilineo pochi pezzi lunghi: i triangoli di una barriera dritta non crescono coi metri.
+  assert.ok(sg.segnali.triangoli < 2200, `${sg.segnali.triangoli} triangoli (coi due guardrail)`);
+  // E il profilo: la faccia di sotto più larga di quella di sopra (lo scivolo del piede).
+  const aMeta = b.filter((q) => q[2] > 0.2 + 0.5 && q[2] < 0.2 + 0.9);
+  assert.ok(aMeta.every((q) => Math.abs(q[1]) < 0.2), 'in alto più stretta');
+});
+
+test('lo spartitraffico anche coi bordi dell\'asfalto che si toccano: sulle banchine, non sulle corsie', () => {
+  const { est, ovest, y } = dueCarreggiate(0);
+  const sg = costruisciSegnaletica({ strade: [est, ovest], meta: 250 });
+  const b = vertici(sg.segnali, (_, yy) => Math.abs(yy) < y);
+  assert.ok(b.length > 100);
+  assert.ok(Math.max(...b.map((q) => Math.abs(q[1]))) <= 0.7 - JERSEY.stacco + 0.01, 'fra le due righe di bordo, con lo stacco');
+});
+
+test('dove le carreggiate si allontanano (uno svincolo) la barriera finisce; e oltre il varco largo non c\'è', () => {
+  // Dritte fino a x = 0, poi quella verso ovest piega a nord (fino a 60 m).
+  const { est, ovest, y } = dueCarreggiate(3, (x) => (x > 0 ? x * 0.2 : 0));
+  const sg = costruisciSegnaletica({ strade: [est, ovest], meta: 250 });
+  const b = vertici(sg.segnali, (_, yy) => yy > -y + 4 && yy < y + 60 && yy < 40 && yy > -5 && yy < 5 + 60);
+  const barriera = b.filter((q) => q[2] > 0.3 && Math.abs(q[1]) < 30 && q[1] > -y + 6);
+  const fin = Math.max(...barriera.filter((q) => q[1] < 6).map((q) => q[0]));
+  // Il varco arriva a otto metri (più la banchina) a una trentina di metri dalla piega.
+  assert.ok(fin > 0 && fin < 45, `finisce a ${fin.toFixed(1)} m`);
+  // Largo da subito: niente.
+  const lontane = dueCarreggiate(12);
+  const sl = costruisciSegnaletica({ strade: [lontane.est, lontane.ovest], meta: 250 });
+  assert.equal(vertici(sl.segnali, (_, yy) => Math.abs(yy) < lontane.y).length, 0);
+});
+
+test('niente barriera fra due vie nello stesso verso, sulle strade di città, sulle vie stimate', () => {
+  const { est } = dueCarreggiate(3);
+  const accanto = via({ id: 3, hw: 'motorway', lanes: '3', oneway: 'yes' }, fitta([-300, est.xy[0][1] + 15.5], [300, est.xy[0][1] + 15.5], 10));
+  const sg = costruisciSegnaletica({ strade: [est, accanto], meta: 250 });
+  assert.equal(vertici(sg.segnali, (_, yy) => yy > est.xy[0][1] + 5 && yy < accanto.xy[0][1] - 5).length, 0);
+  const citta = dueCarreggiate(3, () => 0, 'primary');
+  assert.equal(costruisciSegnaletica({ strade: [citta.est, citta.ovest], meta: 250 }).segnali.triangoli, 0);
+  const stimate = dueCarreggiate(3);
+  stimate.est.stimata = stimate.ovest.stimata = true;
+  assert.equal(costruisciSegnaletica({ strade: [stimate.est, stimate.ovest], meta: 250 }).segnali.triangoli, 0);
+});
+
+test('la barriera ha l\'ombra dalla parte dove la getta il sole, sulla banchina', () => {
+  const { est, ovest } = dueCarreggiate(3);
+  const ombre = new Costruttore();
+  // Il sole da sud: l'ombra verso nord, sulla banchina della carreggiata verso ovest.
+  costruisciSegnaletica({ strade: [est, ovest], meta: 250, ombre, sole: [0, 0.8] });
+  const o = vertici(ombre);
+  assert.ok(o.length > 0);
+  assert.ok(o.every((q) => q[1] >= JERSEY.base - 0.01 && q[1] <= 0.075 + 0.8 * JERSEY.alta + 0.01), 'dal piede verso nord');
+});
+
+test('il guardrail sul bordo di fuori, mezzo metro oltre l\'asfalto; non dove accanto c\'è una rampa', () => {
+  const { est, ovest, y } = dueCarreggiate(3);
+  const fuori = y + 3 * 3.75 / 2 + 3;
+  // Una rampa accanto alla carreggiata verso est, a sud, fra x = -100 e x = 100.
+  const rampa = via({ id: 4, hw: 'motorway_link', oneway: 'yes' }, fitta([-100, -fuori - 2.5], [100, -fuori - 2.5], 10));
+  const sg = costruisciSegnaletica({ strade: [est, ovest, rampa], meta: 250 });
+  assert.ok(sg.barriere.guardrail > 0);
+  const g = vertici(sg.segnali, (_, yy) => Math.abs(yy) > fuori);
+  assert.ok(g.length > 0);
+  for (const q of g) assert.ok(Math.abs(q[1]) - fuori > GUARDRAIL.fuori - 0.2 && Math.abs(q[1]) - fuori < GUARDRAIL.fuori + 0.25, `fuori dall'asfalto: ${q[1].toFixed(2)}`);
+  assert.ok(Math.max(...g.map((q) => q[2])) < 0.2 + GUARDRAIL.alti + 0.02);
+  // Accanto alla rampa niente (a sud, fra -100 e 100); a nord sì.
+  assert.equal(g.filter((q) => q[1] < 0 && q[0] > -95 && q[0] < 95).length, 0);
+  assert.ok(g.some((q) => q[1] > 0 && Math.abs(q[0]) < 50));
 });
