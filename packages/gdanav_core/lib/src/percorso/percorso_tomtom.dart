@@ -322,6 +322,32 @@ class ClienteTomTom {
     return leggiTutte(j);
   }
 
+  /// La strada che si sta facendo, da dove si è alla meta ([davanti], vedi
+  /// `restoDelPercorso`), rifatta col traffico di adesso: gli stessi punti
+  /// (`supportingPoints`, diradati), le stesse sezioni e gli stessi tempi
+  /// (`computeTravelTimeFor=all`) del calcolo di sempre, senza alternative.
+  /// Le code della risposta partono da dove si è: una sezione `TRAFFIC` dal
+  /// punto zero è la coda in cui si è dentro adesso.
+  ///
+  /// `null` se TomTom non dà nessuna strada; se non risponde, eccezione. Che
+  /// sia ancora la stessa strada lo guarda chi la usa (`conTrafficoDavanti`).
+  Future<PercorsoCalcolato?> trafficoDavanti(
+    List<Punto> davanti, {
+    String lingua = 'it-IT',
+    OpzioniPercorso opzioni = const OpzioniPercorso(),
+  }) async {
+    if (davanti.length < 2) return null;
+    final j = await _chiedi(
+      _via([davanti.first, davanti.last], _parametri(lingua, opzioni)),
+      corpo: {
+        'supportingPoints': [
+          for (final p in _diradati(davanti, puntiDiAppoggio)) {'latitude': p.lat, 'longitude': p.lon},
+        ],
+      },
+    );
+    return leggiTutte(j).firstOrNull;
+  }
+
   /// [punti] ridotti ad al massimo [quanti], tenendoli distanziati uguale e
   /// tenendo sempre il primo e l'ultimo.
   static List<Punto> _diradati(List<Punto> punti, int quanti) {

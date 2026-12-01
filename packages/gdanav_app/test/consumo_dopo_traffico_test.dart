@@ -7,7 +7,7 @@ import 'aiuti.dart';
 /* ── La batteria stimata si fermava dopo il primo traffico riletto ───────
  *
  * Il consumo del piano si dice all'auto solo per il viaggio di cui sono i
- * chilometri. Il traffico riletto (ogni cinque minuti) mette un viaggio
+ * chilometri. Il traffico riletto (ogni minuto o due) mette un viaggio
  * nuovo — stessa strada, stesso piano, tempi nuovi — e il confronto per
  * identità lo scartava: da lì in poi la stima non scendeva più. */
 void main() {

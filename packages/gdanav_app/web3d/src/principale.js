@@ -38,6 +38,7 @@ import { dallaScorta, nellaScorta } from './scorte.js';
 import { SORGENTE_OLTRE, STRATO_3D, ZOOM_3D, adattaStile, filtroNomi } from './stile3d.js';
 import { tavolozza } from './tavolozza.js';
 import { asfaltoDelleCorsie, corsiaDellAuto, corsieLungoIlPercorso, zoomCorsie, IndiceCorsie, preparaCorsie, riquadroCorsie, riquadroLonLat, tessereConCorsieVere } from './corsie.js';
+import { PASSO_TINTA_M, PASSO_TRAFFICO_M, codeLungoIlPercorso, trafficoSulleVie, trattiDelPercorso, uniscIlFlusso } from './traffico.js';
 import './gdanav3d.css';
 
 /** Gli strati da toccare (come `stratiToccabili` in stile.dart). */
@@ -343,7 +344,10 @@ const GESTORI = {
         S.manovraDopo = null;
       }
       S.qualePercorso = quale;
-      S.percorso = { lonlat: m.punti, metri: m.metri ?? null, linea: lineaDi(m.punti, m.metri), code: codeOrdinate(m.code), suStrada: m.suStrada ?? [], profilo: null, da: null, a: 0 };
+      // (Le code dal vivo restano finché il percorso è lo stesso: vedi [flussoSulPercorso].)
+      const codeFlusso = nuovo ? [] : (S.percorso?.codeFlusso ?? []);
+      S.percorso = { lonlat: m.punti, metri: m.metri ?? null, linea: lineaDi(m.punti, m.metri), code: codeOrdinate(m.code), codeFlusso, suStrada: m.suStrada ?? [], profilo: null, da: null, a: 0 };
+      S.sporco.traffico = true;
       moto.svolte = svolteDi(S.percorso.linea);
       if (aspettava) prendiManovra(aspettava);
     }
@@ -1683,10 +1687,10 @@ function aggiornaPercorso(adesso) {
       // tenere, una fascia verde trasparente invece della linea blu.
       sullaCorsia(p);
       scena.impostaNastro('alone', null);
-      scena.impostaNastro('percorso', nastro(p.linea, p.profilo, da, a, FASCIA_CORSIA.largo, FASCIA_CORSIA.sopra, { code: p.code }), 'percorsoCorsia', 5);
+      scena.impostaNastro('percorso', nastro(p.linea, p.profilo, da, a, FASCIA_CORSIA.largo, FASCIA_CORSIA.sopra, { code: codeDelPercorso(p) }), 'percorsoCorsia', 5);
     } else {
       scena.impostaNastro('alone', nastro(p.linea, p.profilo, da, a, 15, 0.55), 'alone', 4);
-      scena.impostaNastro('percorso', nastro(p.linea, p.profilo, da, a, 4.6, 0.62, { code: p.code }), 'percorso', 5);
+      scena.impostaNastro('percorso', nastro(p.linea, p.profilo, da, a, 4.6, 0.62, { code: codeDelPercorso(p) }), 'percorso', 5);
     }
     aggiornaFreccia();
   }
@@ -1731,6 +1735,14 @@ function sullaCorsia(p) {
   quoteSullaFascia(pr, punti, fascia, indice, r.vie, S.indiceCorsie.strade);
   pr.ancora(p.linea);
   p.manovreCorsie = r.manovre.map((m) => ({ s: m.s, dir: m.dir }));
+  // Le vie sotto la fascia, e in che senso: lì il traffico lo dice lei (vedi
+  // [trafficoSulleCorsie]). Il traffico si rifà solo se sono cambiate.
+  p.trattiCorsie = trattiDelPercorso(fascia, r.vie, S.indiceCorsie);
+  const firma = [...p.trattiCorsie].map(([k, tt]) => k + tt.map(([a, b]) => `${Math.round(a / 20)},${Math.round(b / 20)}`).join()).join(';');
+  if (firma !== p.firmaTratti) {
+    p.firmaTratti = firma;
+    S.sporco.traffico = true;
+  }
 }
 
 /** La strada già fatta: gli ultimi [FATTO_M] metri, all'altezza giusta. */
@@ -1796,7 +1808,7 @@ function scriviOltre(p, a) {
     properties: props,
   });
   // Le code oltre, dello stesso colore che hanno da vicino.
-  const code = (p.code ?? []).filter(([, fino]) => fino > a).map(([da, fino, livello]) => linea({ livello }, Math.max(a, da), fino));
+  const code = codeDelPercorso(p).filter(([, fino]) => fino > a).map(([da, fino, livello]) => linea({ livello }, Math.max(a, da), fino));
   scriviSorgente(SORGENTE_OLTRE, { type: 'FeatureCollection', features: [linea({}, a), ...code] });
 }
 
@@ -1867,6 +1879,14 @@ function aggiornaTraffico(adesso) {
       }
     } catch {}
   }
+  const linee = lineeDelTraffico(elementi, qui);
+  flussoSulPercorso(linee);
+  // Nella vista «Corsie» una tinta della corsia vera, sull'asfalto (vedi traffico.js).
+  if (S.corsie) {
+    if (!S.indiceCorsie) indicizzaCorsie();
+    trafficoSulleCorsie(linee);
+    return;
+  }
   const passo = 5;
   const parti = [];
   const viste = new Set();
@@ -1930,6 +1950,97 @@ function aggiornaTraffico(adesso) {
     return nastro(linea, prof, 0, L, d ? 1.7 : evento ? 2.8 : 2.4, 0.34, { passo, code: [[0, L + 1, livello]] });
   });
   scena.impostaNastro('traffico', unisciNastri(nastri), 'traffico', 3);
+}
+
+/** Quanto sopra l'asfalto sta la tinta del traffico: appena sotto la fascia del percorso ([FASCIA_CORSIA]). */
+const TINTA_SOPRA = 0.26;
+
+/**
+ * Le linee del traffico di TomTom (le code e gli eventi in [elementi]) entro
+ * due chilometri e mezzo da [qui], nei metri della scena: `{punti, livello,
+ * evento}`, un punto ogni [PASSO_TRAFFICO_M] metri nel verso di marcia;
+ * livello 1 rallenta, 2 fermo, 4 chiuso, 5 lavori.
+ */
+function lineeDelTraffico(elementi, qui) {
+  const linee = [];
+  const viste = new Set();
+  for (const f of elementi) {
+    const p = f.properties ?? {};
+    const evento = p.evento ?? 0;
+    const lento = evento ? 0 : +(p.traffic_level ?? p.trafficLevel ?? 1);
+    if (!evento && !(lento < 0.6)) continue;
+    const g = f.geometry;
+    for (const l of g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []) {
+      if (l.length < 2) continue;
+      const firma = l[0].join() + l[l.length - 1].join();
+      if (viste.has(firma)) continue;
+      viste.add(firma);
+      const xy = [];
+      let vicino = false;
+      for (const [lon, lat] of l) {
+        const [x, y] = S.origine.daLonLat(lon, lat);
+        xy.push(x, y);
+        if (Math.hypot(x - qui[0], y - qui[1]) < 2500) vicino = true;
+      }
+      const linea = new Linea(xy);
+      if (!vicino || linea.lunghezza < 5) continue;
+      const punti = [];
+      for (let s = 0; s <= linea.lunghezza; s += PASSO_TRAFFICO_M) punti.push(linea.a(s).slice(0, 2));
+      linee.push({ punti, livello: evento === 8 ? 4 : evento === 9 ? 5 : lento < 0.3 ? 2 : 1, evento });
+    }
+  }
+  return linee;
+}
+
+/**
+ * «Sono bloccato nel traffico ma la linea è verde.» Le code del percorso
+ * sono quelle del calcolo; il traffico dal vivo lungo il percorso si buttava
+ * via (lo diceva già lui). Adesso dove il flusso dice coda il percorso si
+ * colora come una coda; dove ce l'ha già, vince la più grave (vedi
+ * `codeLungoIlPercorso` e [codeDelPercorso]). Solo il flusso, non gli eventi.
+ * Se cambiano, il percorso si rifà.
+ */
+function flussoSulPercorso(linee) {
+  const p = S.percorso;
+  if (!p?.linea) return;
+  const da = p.da ?? 0;
+  const flusso = uniscIlFlusso([], codeLungoIlPercorso(p.linea, linee.filter((l) => !l.evento), da, da + FINESTRA_AVANTI));
+  const firma = flusso.map(([a, b, l]) => `${Math.round(a / 10)},${Math.round(b / 10)},${l}`).join(';');
+  if (firma === p.firmaFlusso) return;
+  p.firmaFlusso = firma;
+  p.codeFlusso = flusso;
+  S.sporco.profilo = true;
+  sveglia();
+}
+
+/** Le code del percorso: quelle del calcolo e quelle dal vivo (vedi [flussoSulPercorso]). */
+function codeDelPercorso(p) {
+  return uniscIlFlusso(p.code ?? [], p.codeFlusso ?? []);
+}
+
+/**
+ * Il traffico nella vista «Corsie»: ogni linea di TomTom ([linee], vedi
+ * [lineeDelTraffico]) dice quale via ha la coda e in che senso; la tinta si
+ * disegna lungo la via vera, nella metà del suo senso, e si ferma agli
+ * incroci (vedi `trafficoSulleVie`). Dove passa il percorso, nel suo senso,
+ * no: lì lo dice la fascia coi suoi colori. Le quote dalle strade sotto,
+ * come il percorso.
+ */
+function trafficoSulleCorsie(linee) {
+  const tinte = S.indiceCorsie ? trafficoSulleVie(linee, S.indiceCorsie, { percorso: S.percorso?.trattiCorsie ?? null }) : [];
+  const nastri = tinte.map(({ punti, largo, code, continua }) => {
+    const linea = new Linea(punti.flat());
+    const L = linea.lunghezza;
+    const campioni = [];
+    for (let s = 0; s <= L + 1e-6; s += PASSO_TINTA_M) campioni.push(linea.a(Math.min(s, L)).slice(0, 2));
+    const prof = new Profilo(0, PASSO_TINTA_M, riempiQuote(quote(campioni, indice)));
+    const n = nastro(linea, prof, 0, L, largo, TINTA_SOPRA, { passo: PASSO_TINTA_M, code });
+    // Per lo shader i metri dal capo più vicino: i capi sfumano, tranne
+    // quelli che continuano nella via dopo.
+    for (let k = 1; k < n.uv.length; k += 2) n.uv[k] = Math.min(n.uv[k] + (continua[0] ? 1000 : 0), L - n.uv[k] + (continua[1] ? 1000 : 0));
+    return n;
+  });
+  scena.impostaNastro('traffico', unisciNastri(nastri), 'trafficoCorsia', 3);
 }
 
 function unisciNastri(parti) {

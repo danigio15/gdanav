@@ -79,13 +79,23 @@ object RigaDelViaggioAuto {
      * Le varianti della riga, dalla più lunga che serve a [strettezza] alla
      * più corta; vuota se non c'è niente da dire.
      *
-     * - larga: «🔋 41% · arrivo 38% · 155 km · ☀ 21° · ~1,05 € pedaggio»
+     * - larga: «9 min + 5 min di traffico · 🔋 41% · arrivo 38% · 155 km · ☀ 21° · ~1,05 € pedaggio»
      * - stretta: «🔋 41% → 38% · 155 km · ☀ 21° · ~1,05 €»
      * - più stretta: «41%→38% · 155 km · 21° · ~1,05 €»
      * - la più corta: «41%→38% 155km 21° ~1,05€»
      *
      * [pedaggioLungo] è quello della scheda («~1,05 € pedaggio»),
      * [pedaggioBreve] quello della barra («~1,05 €»).
+     *
+     * [trafficoMin]: i minuti in più per il traffico che resta davanti;
+     * [restantiMin] il tempo che resta, traffico compreso (quello grande della
+     * scheda). In testa alla riga i due pezzi del tempo: «9 min + 5 min di
+     * traffico». «Sono nel traffico e non mi indica quanti minuti sono in più
+     * del traffico», e poi: «devo capire quanto è solo il traffico, quindi
+     * deve uscire tempo reale + minuti traffico». Il tempo grande diventava
+     * rosso, ma non diceva quanto era coda; ora si legge il viaggio senza
+     * coda e la coda a parte. I minuti del traffico arancio fino a nove,
+     * rossi da dieci, come il tempo; nelle varianti strette «9 + 5 min».
      */
     fun varianti(
         batteria: Double?,
@@ -97,9 +107,14 @@ object RigaDelViaggioAuto {
         pedaggioLungo: String?,
         pedaggioBreve: String?,
         strettezza: Int = LARGA,
+        trafficoMin: Int = 0,
+        restantiMin: Int? = null,
     ): List<List<Tratto>> {
         val tutte = (0 until VARIANTI).map {
-            variante(it, batteria, stimata, autonomiaKm, arrivo, meteoEmoji, temperatura, pedaggioLungo, pedaggioBreve)
+            variante(
+                it, batteria, stimata, autonomiaKm, arrivo, meteoEmoji, temperatura, pedaggioLungo, pedaggioBreve,
+                trafficoMin, restantiMin,
+            )
         }
         if (tutte.all { it.isEmpty() }) return emptyList()
         val dalla = strettezza.coerceIn(LARGA, VARIANTI - 1)
@@ -120,6 +135,8 @@ object RigaDelViaggioAuto {
         temperatura: Double?,
         pedaggioLungo: String?,
         pedaggioBreve: String?,
+        trafficoMin: Int = 0,
+        restantiMin: Int? = null,
     ): List<Tratto> {
         val conParole = n == 0
         val conSimboli = n <= 1
@@ -133,6 +150,30 @@ object RigaDelViaggioAuto {
         fun pezzo(vararg t: Tratto) {
             if (tratti.isNotEmpty()) tratti += Tratto(fra)
             tratti += t
+        }
+        if (trafficoMin >= 1) {
+            val colore = if (trafficoMin >= 10) Colore.ROSSO else Colore.AMBRA
+            fun durata(m: Int, conMin: Boolean = true): String {
+                val ore = m / 60
+                val minuti = (m % 60).toString().padStart(2, '0')
+                return when {
+                    ore > 0 -> "$ore${spazio}h$spazio$minuti"
+                    conMin -> "$m${spazio}min"
+                    else -> "$m"
+                }
+            }
+            // Il viaggio senza la coda: il tempo che resta meno i minuti del
+            // traffico. Senza il tempo, solo i minuti in più.
+            val senza = restantiMin?.let { (it - trafficoMin).coerceAtLeast(0) }
+            val piu = if (compatta) "+" else "$NBSP+$NBSP"
+            val coda = if (conParole) "${durata(trafficoMin)}${NBSP}di${NBSP}traffico" else durata(trafficoMin)
+            if (senza == null) {
+                pezzo(Tratto("+$coda", colore))
+            } else {
+                // Stretta: «9 + 5 min»; i minuti una volta sola quando sono minuti tutti e due.
+                val soloMinuti = !conParole && senza < 60 && trafficoMin < 60
+                pezzo(Tratto(durata(senza, conMin = !soloMinuti) + piu), Tratto(if (soloMinuti) durata(trafficoMin) else coda, colore))
+            }
         }
         val circa = if (stimata) "~" else ""
         batteria?.let { b ->

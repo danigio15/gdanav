@@ -76,8 +76,48 @@ class GestoreGuida extends ChangeNotifier {
   static const intervalloDatiAuto = Duration(minutes: 1);
 
   /// Ogni quanto, in viaggio, si rilegge il traffico sul percorso.
-  static const intervalloTraffico = Duration(minutes: 5);
+  ///
+  /// Erano cinque minuti, e coi percorsi di TomTom non si rileggeva nemmeno:
+  /// «sto bloccato nel traffico ma la linea è verde». Adesso due minuti, e
+  /// uno solo ([intervalloTrafficoVicino]) quando il traffico serve davvero:
+  /// si va piano, o c'è una coda poco più avanti. Lì cambia in fretta.
+  static const intervalloTraffico = Duration(minutes: 2);
+  static const intervalloTrafficoVicino = Duration(seconds: 60);
+
+  /// Si va piano: sotto questa velocità da almeno [lentoPerIlTrafficoDa].
+  static const lentoPerIlTrafficoKmh = 20.0;
+  static const lentoPerIlTrafficoDa = Duration(seconds: 30);
+
+  /// Una coda entro questi metri davanti.
+  static const codaVicinaM = 2000.0;
+
   DateTime? _ultimoTraffico;
+
+  /// Una richiesta del traffico è in volo: mai due insieme. Se non risponde
+  /// (o scade) si riprova al giro dopo.
+  var _trafficoInVolo = false;
+
+  /// Da quando si va sotto [lentoPerIlTrafficoKmh], o `null`.
+  DateTime? _lentoDa;
+
+  /// La coda vista dall'auto: ferma su una strada veloce, e il traffico non
+  /// dice niente lì davanti ([CodaVistaDallAuto]).
+  final _codaVista = CodaVistaDallAuto();
+
+  /// Ogni quanto rileggere il traffico adesso: [intervalloTrafficoVicino] se
+  /// si va piano da un po' o c'è una coda entro [codaVicinaM] davanti,
+  /// altrimenti [intervalloTraffico].
+  Duration get intervalloTrafficoAdesso {
+    final lento = _lentoDa != null && _ora().difference(_lentoDa!) >= lentoPerIlTrafficoDa;
+    if (lento) return intervalloTrafficoVicino;
+    final a = avanzamento, p = pronto?.viaggio.percorso;
+    final vicina =
+        a != null &&
+        p != null &&
+        p.code.any((c) => !c.vistaDallAuto && c.aM > a.percorsiM && c.daM - a.percorsiM <= codaVicinaM);
+    return vicina ? intervalloTrafficoVicino : intervalloTraffico;
+  }
+
   DateTime _ultimaRichiestaDati = DateTime(0);
 
   /// Si chiede a ogni posizione, se è passato un minuto: niente timer.
@@ -380,6 +420,10 @@ class GestoreGuida extends ChangeNotifier {
     // Una proposta di ricalcolo del viaggio di prima non vale per questo.
     proposta = null;
     _guida = Guida(p.viaggio.percorso);
+    // Il traffico del viaggio di prima: il primo giro conta da qui.
+    _ultimoTraffico = null;
+    _lentoDa = null;
+    _codaVista.azzera();
     // Il riepilogo dell'arrivo comincia qui.
     riepilogo = null;
     _partitoAlle = _ora();
@@ -837,8 +881,13 @@ class GestoreGuida extends ChangeNotifier {
     }
     if (!stimata) _guardaAvantiISensi(p0: a);
     if (a.fuoriPercorso && !ricalcolando) unawaited(_fuoriStrada(qui, a));
+    if (!stimata) {
+      final kmhOra = _velocitaMs == null ? null : _velocitaMs! * 3.6;
+      if (kmhOra != null) _lentoDa = kmhOra < lentoPerIlTrafficoKmh ? (_lentoDa ?? ora) : null;
+      _guardaLaCodaVista(a, kmhOra);
+    }
     final ultimo = _ultimoTraffico ??= _ora();
-    if (!ricalcolando && _ora().difference(ultimo) >= intervalloTraffico) {
+    if (!ricalcolando && !_trafficoInVolo && _ora().difference(ultimo) >= intervalloTrafficoAdesso) {
       _ultimoTraffico = _ora();
       unawaited(aggiornaTraffico());
     }
@@ -1506,18 +1555,32 @@ class GestoreGuida extends ChangeNotifier {
   /// Il traffico di adesso sulla strada che si sta facendo: l'arrivo si
   /// aggiorna, le code sulla mappa pure; se il ritardo cambia di parecchio
   /// lo si dice.
+  ///
+  /// Coi percorsi di TomTom si rifà da TomTom la strada che resta, da dove
+  /// si è ([GestoreViaggio.aggiornaTraffico] con i metri fatti): le code e i
+  /// tempi nuovi valgono per la parte davanti. Una richiesta alla volta, e
+  /// solo in guida e fuori da un ricalcolo.
   Future<void> aggiornaTraffico() async {
-    final vecchio = pronto, prima = vecchio?.viaggio.percorso;
-    final nuovo = await viaggio.aggiornaTraffico();
-    final g = _guida;
-    if (nuovo == null || g == null || !attiva) return;
-    _guida = g.conTempi(nuovo.viaggio.percorso);
-    // Stessa strada e stesso piano: il consumo continua a contare sul viaggio
-    // nuovo. Senza, dopo il primo traffico riletto la batteria stimata
-    // restava ferma per il resto del viaggio.
-    if (identical(_pianoConsumo, vecchio)) _pianoConsumo = nuovo;
-    final ritardo = nuovo.viaggio.percorso.ritardoTraffico;
-    final differenza = ritardo - (prima?.ritardoTraffico ?? Duration.zero);
+    if (_trafficoInVolo || !attiva || ricalcolando) return;
+    final vecchio = pronto;
+    final a = avanzamento;
+    // Il ritardo che restava davanti prima: il confronto è con quello che
+    // resta davanti dopo, non con quello di tutto il viaggio (passata una
+    // coda, «alleggerito» lo diceva il fatto di averla passata).
+    final primaDavanti = ritardoDavanti;
+    _trafficoInVolo = true;
+    final ViaggioPronto? nuovo;
+    try {
+      nuovo = await viaggio.aggiornaTraffico(percorsiM: a == null || a.fuoriPercorso ? null : a.percorsiM);
+    } finally {
+      _trafficoInVolo = false;
+    }
+    if (nuovo == null || _guida == null || !attiva) return;
+    _stessaStradaAltriTempi(vecchio, nuovo);
+    // Subito coi tempi nuovi, senza aspettare la lettura dopo del GPS: l'ora
+    // d'arrivo, il «+N min» e la striscia ripartono adesso (anche in auto).
+    if (_ultimaPosizione case final qui?) avanzamento = _guida!.conTempi(nuovo.viaggio.percorso).aggiorna(qui);
+    final differenza = ritardoDavanti - primaDavanti;
     if (differenza.inMinutes.abs() >= 5 && !muto) {
       unawaited(
         voce.parla(
@@ -1528,6 +1591,60 @@ class GestoreGuida extends ChangeNotifier {
       );
     }
     notifyListeners();
+  }
+
+  /// Lo stesso viaggio, sulla stessa strada, con tempi o code nuovi (il
+  /// traffico riletto, la coda vista dall'auto): la guida resta a che punto
+  /// era, il consumo continua a contare e i sensi unici già guardati restano
+  /// guardati.
+  void _stessaStradaAltriTempi(ViaggioPronto? vecchio, ViaggioPronto nuovo) {
+    final g = _guida;
+    if (g == null) return;
+    final percorso = nuovo.viaggio.percorso;
+    _guida = g.conTempi(percorso);
+    // Stessa strada e stesso piano: il consumo continua a contare sul viaggio
+    // nuovo. Senza, dopo il primo traffico riletto la batteria stimata
+    // restava ferma per il resto del viaggio.
+    // Anche se nel frattempo è arrivato un altro viaggio della stessa strada
+    // (la coda vista dall'auto mentre si aspettava TomTom): stessi punti,
+    // stesso piano.
+    final c = _pianoConsumo;
+    if (c != null &&
+        (identical(c, vecchio) ||
+            (identical(c.viaggio.piano, nuovo.viaggio.piano) && identical(c.viaggio.percorso.punti, percorso.punti)))) {
+      _pianoConsumo = nuovo;
+    }
+    // Stessa geometria: rifarli da capo ridomandava le strade di tutta la
+    // finestra a ogni traffico riletto.
+    if (identical(_sensiDi?.punti, percorso.punti)) _sensiDi = percorso;
+  }
+
+  /// La coda vista dall'auto ([CodaVistaDallAuto]): accesa, spostata o spenta
+  /// si mette nel percorso del viaggio, così il nastro, la scena 3D e la
+  /// striscia dell'auto la disegnano come le altre. Non fa perdere tempo:
+  /// l'arrivo non cambia.
+  void _guardaLaCodaVista(Avanzamento a, double? kmh) {
+    final p = pronto, g = _guida;
+    if (p == null || g == null || a.fuoriPercorso || ricalcolando) return;
+    final percorso = p.viaggio.percorso;
+    if (!identical(g.percorso, percorso)) return;
+    final voluta = _codaVista.aggiorna(
+      alle: _ora(),
+      velocitaKmh: kmh,
+      percorsiM: a.percorsiM,
+      lunghezzaPercorsoM: g.lunghezzaM,
+      code: percorso.code,
+      stradaVeloce:
+          kmh != null && kmh < _codaVista.lentoSottoKmh && stradaVeloce(percorso, a.percorsiM, linea: g.linea),
+    );
+    final presente = percorso.code.where((c) => c.vistaDallAuto).firstOrNull;
+    if (voluta == null && presente == null) return;
+    if (voluta != null && presente != null && voluta.daM == presente.daM && voluta.aM == presente.aM) return;
+    final nuovo = viaggio.sostituisciPercorso(
+      percorso,
+      percorso.conCode([...percorso.code.where((c) => !c.vistaDallAuto), ?voluta]),
+    );
+    if (nuovo != null) _stessaStradaAltriTempi(p, nuovo);
   }
 
   /// «No» alla proposta.

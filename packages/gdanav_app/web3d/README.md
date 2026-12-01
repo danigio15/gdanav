@@ -122,7 +122,12 @@ la mappa scarica già (OpenFreeMap, schema OpenMapTiles).
   le corsie le chiede la regia al relay, una tessera z14 alla volta lungo i
   prossimi tre chilometri (`lib/stato/corsie_relay.dart`); le corsie giuste
   di TomTom vanno nel messaggio `manovra`, e dove c'è coda la fascia prende
-  il colore del traffico. Con le corsie vere il relay ha l'ultima parola
+  il colore del traffico (quella del calcolo, e quella dal vivo delle linee
+  di TomTom che le corrono lungo: vince la più grave). Il traffico fuori dal
+  percorso è una tinta della corsia (`src/traffico.js`): ogni linea di
+  TomTom dice solo quale via ha la coda e in che senso, e la tinta corre
+  lungo la via vera, nella metà della carreggiata del suo senso, e si ferma
+  prima degli incroci e degli anelli delle rotonde. Con le corsie vere il relay ha l'ultima parola
   sulle strade: una strada della mappa senza una via guidabile del relay
   (privata, in costruzione, tolta) non si disegna, né i suoi ponti
   (`senzaDati` in `src/tessera.js`); una via che OpenStreetMap non dà come
