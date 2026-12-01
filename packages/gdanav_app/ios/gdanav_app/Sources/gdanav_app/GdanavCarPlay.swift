@@ -300,7 +300,8 @@ public final class GdanavCarPlay: UIResponder, CPTemplateApplicationSceneDelegat
         return b
     }
 
-    /// In alto: Cerca, la casa (dentro GdAHome) e Menu (in guida anche Fine);
+    /// In alto il Menu (in guida anche Fine, la lente e la casa); da fermi la
+    /// lente e la casa stanno solo a lato della mappa;
     /// appena passata una segnalazione, «C'è ancora?» Sì / No arriva come avviso.
     private func aggiornaTasti() {
         guard let t = modello, let m = mappa else { return }
@@ -332,8 +333,13 @@ public final class GdanavCarPlay: UIResponder, CPTemplateApplicationSceneDelegat
                 tasto(brano.suona ? "pause.fill" : "play.fill") { LettoreDiSistema.shared.comando("playPausa") },
                 tasto("forward.fill") { LettoreDiSistema.shared.comando("successivo") },
             ]
-        } else {
-            sinistra.append(tasto(titolo: ponte.guida == nil ? "Cerca" : "", simbolo: "magnifyingglass") { [weak self] in self?.apriCerca() })
+        } else if ponte.guida != nil {
+            /* In guida la lente e la casa stanno qui. Da fermi stanno a lato
+             * della mappa (`mapButtons`, sotto), che si vede su ogni
+             * autoradio: averle anche qui le mostrava due volte («è normale
+             * che tutti e due i simboli…?», la foto con due case e due
+             * lenti). */
+            sinistra.append(tasto(titolo: "", simbolo: "magnifyingglass") { [weak self] in self?.apriCerca() })
             if GdanavCarPlay.casa != nil {
                 sinistra.append(tasto("house.fill") { [weak self] in self?.apriCasa() })
             }
