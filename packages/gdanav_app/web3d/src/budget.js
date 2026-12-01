@@ -26,17 +26,45 @@ export function distanzaTessera(x, y, cx, cy, lato) {
 }
 
 /**
+ * Quanto conta la distanza di una tessera, andando verso [verso] (un versore,
+ * o null): quelle dietro l'auto valgono più lontane di metà di quanto stanno
+ * dietro (quella dove si è, a zero, resta la prima).
+ */
+function lontananza(t, d, x, y, verso) {
+  if (!verso || d === 0) return d;
+  const avanti = (t.cx - x) * verso[0] + (t.cy - y) * verso[1];
+  return avanti < 0 ? d - avanti * 0.5 : d;
+}
+
+/**
+ * Di quanto (m) una tessera da fare deve essere più vicina di una tenuta per
+ * prenderne il posto: alla pari si resta come si è (niente butta e rifai).
+ */
+export const CAMBIO_POSTO_M = 300;
+
+/**
  * Il piano: per ogni tessera disponibile (`{chiave, cx, cy, lato}` in metri
  * della scena) che dettaglio serve ([dettaglio] «pieno», «ridotto» o null),
  * e quali delle [costruite] (`{chiave, cx, cy, lato, dettaglio, triangoli}`)
- * buttare. Le richieste vanno in ordine: prima le più vicine.
+ * buttare. Le richieste vanno in ordine: prima le più vicine, e a pari
+ * distanza quelle davanti (andando verso [verso], un versore, se si sa).
+ *
+ * «Ogni tanto si perde completamente la grafica della strada», in autostrada
+ * dopo un po' di strada: le tessere costruite si tengono fino a sei
+ * chilometri ([BUDGET.tenutaM]), e in autostrada, andando dritti, le sedici
+ * del budget si riempivano presto di tessere passate. Il posto per una nuova
+ * c'era solo buttandone una oltre i sei chilometri: con sedici tenute giuste
+ * non se ne chiedeva nessuna, nemmeno quella sotto l'auto, che restava senza
+ * strade (la mappa piatta sotto, e più avanti le strade di una tessera fatta
+ * prima). Adesso una tessera da fare più vicina di una tenuta ne prende il
+ * posto: si butta la tenuta più lontana.
  */
-export function pianoTessere(disponibili, costruite, x, y, budget = BUDGET) {
+export function pianoTessere(disponibili, costruite, x, y, budget = BUDGET, verso = null) {
   const voluto = new Map();
   for (const t of disponibili) {
     const d = distanzaTessera(x, y, t.cx, t.cy, t.lato);
     if (d > budget.lontanoM) continue;
-    voluto.set(t.chiave, { ...t, d, dettaglio: d <= budget.pienoM ? 'pieno' : 'ridotto' });
+    voluto.set(t.chiave, { ...t, d, peso: lontananza(t, d, x, y, verso), dettaglio: d <= budget.pienoM ? 'pieno' : 'ridotto' });
   }
   const richieste = [...voluto.values()]
     .filter((t) => {
@@ -45,13 +73,14 @@ export function pianoTessere(disponibili, costruite, x, y, budget = BUDGET) {
       // E una da rifare (la vista «Corsie» accesa o spenta) si rifà.
       return !c || c.rifare || (c.dettaglio === 'ridotto' && t.dettaglio === 'pieno');
     })
-    .sort((a, b) => a.d - b.d);
+    .sort((a, b) => a.peso - b.peso);
   // Le costruite: lontane, o oltre il numero e i triangoli, si buttano
   // (prima le più lontane).
   const tenute = [...costruite.values()]
     .map((c) => ({ ...c, d: distanzaTessera(x, y, c.cx, c.cy, c.lato) }))
     .sort((a, b) => a.d - b.d);
   const butta = [];
+  const restano = [];
   let tri = 0;
   let n = 0;
   for (const c of tenute) {
@@ -62,10 +91,31 @@ export function pianoTessere(disponibili, costruite, x, y, budget = BUDGET) {
     }
     tri += c.triangoli;
     n++;
+    restano.push(c);
   }
-  // Senza posto, le richieste lontane aspettano.
-  const posto = budget.tessere - n;
-  return { richieste: richieste.slice(0, Math.max(0, posto + butta.length)), butta, triangoli: tri };
+  // Senza posto, una richiesta nuova prende quello della tenuta più lontana,
+  // se è abbastanza più vicina; le altre aspettano.
+  let liberi = budget.tessere - n;
+  const ammesse = [];
+  for (const r of richieste) {
+    if (costruite.has(r.chiave)) {
+      ammesse.push(r);
+      continue;
+    }
+    if (liberi > 0) {
+      liberi--;
+      ammesse.push(r);
+      continue;
+    }
+    const ultima = restano.at(-1);
+    if (!ultima || ultima.d <= r.d + CAMBIO_POSTO_M) continue;
+    restano.pop();
+    butta.push(ultima.chiave);
+    tri -= ultima.triangoli;
+    ammesse.push(r);
+  }
+  const via = new Set(butta);
+  return { richieste: ammesse.filter((r) => !via.has(r.chiave)), butta, triangoli: tri };
 }
 
 /**

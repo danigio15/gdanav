@@ -37,13 +37,14 @@ class GuidaAuto(private val context: Context) {
      * («Uscita 12 · A12 · Arnhem») e, avvicinandosi allo svincolo, le corsie
      * con quella giusta evidenziata.
      */
-    fun passo(g: PonteAuto.Guida, conCorsie: Boolean = true): Step {
+    fun passo(g: PonteAuto.Guida, conCorsie: Boolean = true, basso: Boolean = false): Step {
         val manovra = Maneuver.Builder(IconeManovra.tipo(g.tipo, g.rotonda, g.rotondaAngolo))
             .setIcon(icona(IconeManovra.icona(g.tipo, g.rotondaAngolo)))
         IconeManovra.uscitaEAngolo(manovra, g.tipo, g.rotonda, g.rotondaAngolo)
         // Le frasi dalla più lunga alla più corta: sugli schermi piccoli
-        // l'auto prende quella che ci sta («2ª uscita»).
-        val passo = Step.Builder(cue(g.frasi, testo(g))).setManeuver(manovra.build())
+        // l'auto prende quella che ci sta («2ª uscita»). Su quelli bassi si
+        // parte da quella corta, su una riga ([SchedaManovraAuto.frasi]).
+        val passo = Step.Builder(cue(SchedaManovraAuto.frasi(g.frasi, basso), testo(g))).setManeuver(manovra.build())
         if (g.strada.isNotEmpty()) passo.setRoad(g.strada)
         if (conCorsie && g.corsie.isNotEmpty()) {
             for (c in g.corsie) {
@@ -88,21 +89,27 @@ class GuidaAuto(private val context: Context) {
      * La manovra dopo, piccola sotto la scheda («Poi»). L'app la manda solo
      * se arriva entro 150 m da questa (`poiVicino`), come Mappe di Apple.
      */
-    private fun dopo(g: PonteAuto.Guida): Step? {
+    private fun dopo(g: PonteAuto.Guida, basso: Boolean = false): Step? {
         val tipo = g.dopoTipo ?: return null
         val manovra = Maneuver.Builder(IconeManovra.tipo(tipo, g.dopoRotonda, g.dopoRotondaAngolo))
             .setIcon(icona(IconeManovra.icona(tipo, g.dopoRotondaAngolo)))
         IconeManovra.uscitaEAngolo(manovra, tipo, g.dopoRotonda, g.dopoRotondaAngolo)
-        return Step.Builder(cue(g.dopoFrasi, g.dopoStrada.ifEmpty { " " }))
+        return Step.Builder(cue(SchedaManovraAuto.frasi(g.dopoFrasi, basso), g.dopoStrada.ifEmpty { " " }))
             .setManeuver(manovra.build())
             .build()
     }
 
-    /** La scheda della manovra, con lo svincolo col cartello avvicinandosi a un'uscita. */
-    fun scheda(g: PonteAuto.Guida): RoutingInfo {
-        val routing = RoutingInfo.Builder().setCurrentStep(passo(g), distanza(g.distanzaM))
-        dopo(g)?.let { routing.setNextStep(it) }
-        svincolo(g)?.let { routing.setJunctionImage(CarIcon.Builder(IconCompat.createWithBitmap(it)).build()) }
+    /**
+     * La scheda della manovra, con lo svincolo col cartello avvicinandosi a
+     * un'uscita. Sugli schermi bassi ([basso]) più piccola: la frase corta,
+     * niente svincolo, e il «Poi» solo senza le corsie ([SchedaManovraAuto]).
+     */
+    fun scheda(g: PonteAuto.Guida, basso: Boolean = PonteAuto.schermoBasso): RoutingInfo {
+        val routing = RoutingInfo.Builder().setCurrentStep(passo(g, basso = basso), distanza(g.distanzaM))
+        if (SchedaManovraAuto.conPoi(basso, conCorsie = g.corsie.isNotEmpty())) dopo(g, basso)?.let { routing.setNextStep(it) }
+        if (SchedaManovraAuto.conSvincolo(basso)) {
+            svincolo(g)?.let { routing.setJunctionImage(CarIcon.Builder(IconCompat.createWithBitmap(it)).build()) }
+        }
         return routing.build()
     }
 

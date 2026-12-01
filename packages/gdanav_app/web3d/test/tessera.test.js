@@ -526,6 +526,23 @@ test('il tetto delle rampe: in alto solo attaccati a un ponte, scendendo come un
   assert.ok(ts.every((t) => t === 0), 'chi passa sotto senza toccare il ponte resta a terra');
 });
 
+test('il tetto delle rampe: una rotonda attaccata a un ponte resta a terra, e la salita non passa da lei', () => {
+  // Il cavalcavia (otto metri) finisce proprio sull'anello, a (0, 0).
+  const ponte = { xy: linea([100, 0], [0, 0]), alto: true, quote: linea([100, 0], [0, 0]).map(() => 8) };
+  const giro = Array.from({ length: 17 }, (_, k) => [-18 + 18 * Math.cos((2 * Math.PI * k) / 16), 18 * Math.sin((2 * Math.PI * k) / 16)]);
+  const rotonda = { xy: giro, alto: false, terra: true };
+  // Un braccio dall'altra parte dell'anello, e una rampa attaccata al ponte più in là.
+  const braccio = { xy: linea([-36, 0], [-136, 0]), alto: false };
+  const rampa = { xy: linea([100, 0], [200, 0]), alto: false };
+  const [, tr, tb, ta] = tettoDelleRampe([ponte, rotonda, braccio, rampa]);
+  assert.ok(tr.every((t) => t === 0), `la rotonda a terra (${Math.max(...tr).toFixed(2)})`);
+  assert.ok(tb.every((t) => t === 0), 'oltre la rotonda, a terra');
+  assert.ok(ta[0] > 8, 'la rampa attaccata al ponte sale ancora');
+  // Senza [terra] l'anello saliva col ponte.
+  const [, prima] = tettoDelleRampe([ponte, { ...rotonda, terra: false }]);
+  assert.ok(prima[0] > 8);
+});
+
 test('le strade della mappa senza una via vera: i pezzi lunghi no, quelli corti sì, non di traverso', () => {
   const vie = vieDelRelay([linea([-200, 0], [200, 0])]);
   // Lungo la via: c'è.
@@ -663,4 +680,36 @@ test('le opere di un ponte stanno sul bordo dell’asfalto delle corsie, non su 
   // E in un altro verso: la strada verso nord, la sinistra è a ovest.
   const nord = bordiSullAsfalto((x) => x >= -6 && x <= 2, 0, 0, 0, 1, 5, 5);
   assert.ok(Math.abs(nord[0] - 6) < 0.03 && Math.abs(nord[1] - 2) < 0.03, `verso nord: ${nord}`);
+});
+
+test('un edificio sulle corsie di un\'autostrada non si fa; quelli accanto sì («una costruzione in mezzo alle corsie»)', () => {
+  const quadro = (x0, y0, x1, y1) => [[[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]]];
+  // Una carreggiata (11,5 m) da ovest a est in mezzo alla tessera; ~0,45 m per pixel.
+  const edifici = [
+    // Sulle corsie di destra: il mezzo della strada resta fuori (non una pensilina).
+    { tipo: 3, p: { render_height: 6 }, g: quadro(1000, 2050, 1100, 2066) },
+    // Accanto alla strada, appena oltre il bordo.
+    { tipo: 3, p: { render_height: 9 }, g: quadro(1500, 2064, 1600, 2110) },
+    // Un capannone grande disegnato un metro sull'asfalto.
+    { tipo: 3, p: { render_height: 10 }, g: quadro(2500, 2058, 2900, 2400) },
+    // Lontano.
+    { tipo: 3, p: { render_height: 12 }, g: quadro(300, 300, 400, 400) },
+  ];
+  const livelli = { '0,0': { transportation: strato([{ p: { class: 'motorway', oneway: 1 }, g: [[[0, 2048], [4096, 2048]]] }]), building: strato(edifici) } };
+  const t = costruisciTessera({ z: 14, x: X, y: Y, livelli });
+  assert.equal(t.conti.edificiFatti, 3);
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - (2 * (Y + 0.5)) / 2 ** 14)));
+  const k = (40075016.686 * Math.cos(lat)) / 2 ** 14 / 4096;
+  // Nessun muro sulle corsie, fra 1000 e 1100.
+  for (const g of Object.values(t.facciate)) {
+    if (!g) continue;
+    for (let i = 0; i < g.posizioni.length; i += 3) {
+      const px = g.posizioni[i] / k + 2048;
+      const py = -g.posizioni[i + 1] / k + 2048;
+      assert.ok(!(px > 990 && px < 1110 && py > 2040 && py < 2075), `un muro sulle corsie a ${px.toFixed(0)}, ${py.toFixed(0)}`);
+    }
+  }
+  // Senza la strada lo stesso edificio si fa.
+  const solo = costruisciTessera({ z: 14, x: X, y: Y, livelli: { '0,0': { building: strato(edifici.slice(0, 1)) } } });
+  assert.equal(solo.conti.edificiFatti, 1);
 });

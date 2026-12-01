@@ -58,6 +58,8 @@ class AvvisiStrada extends ChangeNotifier {
   final _rallentate = <String>{};
   final _chieste = <String>{};
   final _tutorDetti = <String>{};
+  final _tutorDentro = <String>{};
+  final _tutorQuasiFine = <String>{};
   final _tutorSopra = <String>{};
   final _seguiTutor = SeguiTutor();
 
@@ -148,19 +150,46 @@ class AvvisiStrada extends ChangeNotifier {
     }
   }
 
-  /// Il Tutor sul percorso: quando arriva, la media sopra il limite, la fine.
+  /// Quanto prima della fine del tratto si dice com'è la media, per fare in
+  /// tempo a sistemarla: solo nei tratti più lunghi di [tuttoTrattoM].
+  static const quasiFineM = 1500.0;
+  static const tuttoTrattoM = 4000.0;
+
+  /// Il Tutor sul percorso: quando arriva, l'ingresso (se non si era detto
+  /// prima: un ricalcolo, o un tratto che comincia dove finisce l'altro), la
+  /// media sopra il limite, la media poco prima della fine, la fine.
+  ///
+  /// I Tutor sono quelli coi due capi e quelli che il percorso fa coi
+  /// portali segnati da soli (vedi `trattiDaiPortali`): in autostrada quasi
+  /// tutti.
   StatoTutor? _tutor(Linea linea, double percorsiM) {
     if (guida.avvisi.spento(Avviso.tutor)) return null;
-    final stato = _seguiTutor.aggiorna(linea, percorsiM, guida.ora(), segnalazioni.tutor);
+    final stato = _seguiTutor.aggiorna(
+      linea,
+      percorsiM,
+      guida.ora(),
+      segnalazioni.tutor,
+      portali: segnalazioni.portaliTutor,
+    );
     final t = stato?.tratto, limite = t?.limiteKmh;
     final conLimite = limite == null ? '' : ', limite $limite';
     switch (stato) {
       case TutorDavanti(:final metri) when _tutorDetti.add(t!.id):
         guida.annunciaAvviso('Tutor tra ${distanzaParlata(metri)}$conLimite.', quale: Avviso.tutor);
+      case DentroTutor() when _tutorDentro.add(t!.id) && _tutorDetti.add(t.id):
+        guida.annunciaAvviso('Inizio Tutor$conLimite.', quale: Avviso.tutor);
       case final DentroTutor d when d.sopra(oltreKmh) && _tutorSopra.add(t!.id):
         guida.annunciaAvviso('La media è ${d.mediaKmh!.round()}$conLimite: rallenta.', quale: Avviso.tutor);
+      case DentroTutor(:final mediaKmh?, :final restantiM)
+          when restantiM <= quasiFineM && t!.lunghezzaM >= tuttoTrattoM && _tutorQuasiFine.add(t.id):
+        guida.annunciaAvviso(
+          'Fine Tutor tra ${distanzaParlata(restantiM)}, media ${mediaKmh.round()}.',
+          quale: Avviso.tutor,
+        );
       case FineTutor(:final mediaKmh):
         _tutorDetti.remove(t!.id);
+        _tutorDentro.remove(t.id);
+        _tutorQuasiFine.remove(t.id);
         _tutorSopra.remove(t.id);
         guida.annunciaAvviso(
           mediaKmh == null ? 'Fine Tutor.' : 'Fine Tutor, media ${mediaKmh.round()}.',

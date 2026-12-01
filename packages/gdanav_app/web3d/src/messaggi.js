@@ -29,7 +29,9 @@ const CONTROLLI = {
   manovra: (m) =>
     ((m.da === null && m.a === null) || (numero(m.da) && numero(m.a) && m.a >= m.da)) &&
     (m.corsie === undefined || (Array.isArray(m.corsie) && m.corsie.length <= 16)) &&
-    (m.dove === undefined || numero(m.dove)),
+    (m.dove === undefined || numero(m.dove)) &&
+    // L'entrata di una rotonda (m), se la manovra è una rotonda.
+    (m.rotonda === undefined || numero(m.rotonda)),
   // La vista «Corsie»: le vie con le corsie e i nodi (il formato è in `corsie.js`).
   corsie: (m) =>
     m.dati &&

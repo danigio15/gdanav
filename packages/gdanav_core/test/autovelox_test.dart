@@ -111,8 +111,9 @@ void main() {
     ]) {
       e.leggi(riga);
     }
-    final (autovelox, tutor, semafori) = e.risolvi();
+    final (autovelox, tutor, semafori, portali) = e.risolvi();
     expect(autovelox, hasLength(3));
+    expect(portali, isEmpty);
     final controllo = autovelox.firstWhere((a) => a.$2 == 10.0);
     expect(controllo.$1, closeTo(44.0002, 1e-9), reason: 'il punto misurato, sulla strada');
     expect(controllo.$3, 90);
@@ -125,6 +126,67 @@ void main() {
     expect(semafori, hasLength(1));
     expect((semafori.single.$1, semafori.single.$2), (38.0, 14.0));
     expect(semafori.single.$3, closeTo(0, 1), reason: 'da sud a nord');
+  });
+
+  /* Dal campo, in autostrada: «i Tutor li chiama autovelox fissi e non tiene
+   * la media». I portali segnati da soli, senza relazione, finivano fra gli
+   * autovelox fissi. Dati inventati, in mezzo al mare. */
+  test('i portali del Tutor da soli non sono autovelox fissi', () {
+    final e = EstrattoOsm();
+    for (final riga in [
+      // I modi in cui si trovano segnati: col controllo sul punto, col tipo
+      // di autovelox, col nome; uno d'uscita.
+      'n1 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=speed_camera,enforcement=average_speed,maxspeed=130 x20.0 y39.0',
+      'n2 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=speed_camera,speed_camera=average_speed x20.0 y39.1',
+      'n3 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=speed_camera,name=Tutor x20.0 y39.2',
+      'n4 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=speed_camera,description=Fine%20%tutor,direction=0 x20.0 y39.3',
+      'n5 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=speed_camera,name=SICVe%20%inizio x20.0 y39.4',
+      // Un autovelox vero, lontano: resta.
+      'n6 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=speed_camera,maxspeed=90 x20.5 y39.0',
+      // Lo stesso portale segnato anche senza niente, a pochi metri: non è
+      // un autovelox in più.
+      'n7 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=speed_camera x20.0001 y39.0001',
+      // Un controllo a cui manca l'uscita: l'ingresso diventa un portale.
+      'n8 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente T x21.0 y38.0',
+      'r9 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Ttype=enforcement,enforcement=average_speed,maxspeed=110 Mn8@from',
+      // Un controllo col tratto come strada (`force`): i suoi capi, nel suo verso.
+      'n10 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente T x22.0 y37.0',
+      'n11 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente T x22.0 y37.03',
+      'n12 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente T x22.0 y37.06',
+      'w13 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=motorway Nn10,n11,n12',
+      'r14 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Ttype=enforcement,enforcement=average_speed Mw13@force',
+    ]) {
+      e.leggi(riga);
+    }
+    final (autovelox, tutor, _, portali) = e.risolvi();
+    expect(autovelox.single.$2, 20.5, reason: 'solo quello vero');
+    expect(portali, hasLength(6));
+    final primo = portali.firstWhere((p) => p.$1 == 39.0);
+    expect((primo.$3, primo.$5), (130, RuoloPortale.qualsiasi));
+    expect(portali.firstWhere((p) => p.$1 == 39.3).$5, RuoloPortale.fine);
+    expect(portali.firstWhere((p) => p.$1 == 39.3).$4, 0);
+    expect(portali.firstWhere((p) => p.$1 == 39.4).$5, RuoloPortale.inizio);
+    final dalControllo = portali.firstWhere((p) => p.$2 == 21.0);
+    expect((dalControllo.$3, dalControllo.$5), (110, RuoloPortale.inizio));
+    expect((tutor.single.$1, tutor.single.$3), (37.0, 37.06), reason: 'dalla strada controllata');
+
+    expect(eTutor({'highway': 'speed_camera'}), isFalse);
+    expect(eTutor({'highway': 'speed_camera', 'name': 'Autovelox Tutorino'}), isFalse, reason: 'parola intera');
+    expect(eTutor({'highway': 'speed_camera', 'operator': 'Safety Tutor'}), isTrue);
+  });
+
+  test("l'archivio porta i portali, e la versione di prima si legge ancora", () {
+    final a = ArchivioAutovelox.leggi(ArchivioAutovelox.scrivi(
+      const [],
+      portali: [(44.0, 11.0, 130, 10.0, RuoloPortale.inizio), (44.1, 11.0, null, null, RuoloPortale.qualsiasi)],
+    ));
+    expect(a.quantiPortali, 2);
+    expect(a.vicini(const Punto(44.0, 11.0), 1000), isEmpty, reason: 'non sono autovelox');
+    final p = a.portaliVicini(const Punto(44.0, 11.0), 1000).single;
+    expect((p.limiteKmh, p.direzioneGradi, p.ruolo), (130, 10.0, RuoloPortale.inizio));
+    expect(a.portaliVicini(const Punto(44.05, 11.0), 12000), hasLength(2));
+    final v3 = ArchivioAutovelox.leggi('{"v":3,"generato":"2026-10-14T00:00:00Z","a":[[45,9,50,-1]],"t":[],"s":[]}');
+    expect((v3.quanti, v3.quantiPortali), (1, 0));
   });
 
   test('gli estratti della versione di prima, e i doppi al confine', () {

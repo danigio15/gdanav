@@ -724,6 +724,109 @@ export function spostamentoRaccordo(r, s, L) {
   return o;
 }
 
+/** Una via più corta di così (m) con meno corsie delle due vie attorno, senza un bivio, ne ha quante loro. */
+export const CORSIE_CORTO_M = 600;
+
+/**
+ * Le vie a senso unico (pronte, [strade]) che lungo la loro carreggiata
+ * devono avere quante corsie le vie prima e dopo: `Map<indice, corsie>`.
+ * [tutte]: le vie del messaggio (anche quelle senza corsie), per sapere chi
+ * tocca un capo.
+ *
+ * «Un'autostrada a tre corsie diventa improvvisamente a due e poi ritorna a
+ * tre.» OpenStreetMap spezza la carreggiata in tante vie (a ogni ponte, a
+ * ogni cambio di limite), e non sempre tutte hanno `lanes`: una via senza
+ * prendeva le due corsie della classe, e la strada si stringeva per qualche
+ * centinaio di metri; e qualche via corta ha un numero sbagliato. Adesso,
+ * dove una via continua in un'altra sola (un capo in comune, nessun'altra
+ * via lì: non un'uscita, non un'entrata) della stessa classe e nello stesso
+ * senso:
+ *  - una via senza `lanes` prende le corsie di quelle attorno (prima e dopo
+ *    uguali, o l'unica che c'è), anche lungo una fila di vie senza;
+ *  - una via più corta di [CORSIE_CORTO_M] con meno corsie delle due attorno,
+ *    che ne hanno tante uguali, ne ha quante loro (se non ha anche le frecce
+ *    di ogni corsia, `turn:lanes`: allora chi l'ha segnata ci ha guardato).
+ * Dove c'è un bivio le corsie restano quelle dei dati: lì cambiano davvero.
+ */
+export function corsieUniformi(strade, tutte = []) {
+  const chiave = (ll, i) => ll[i] + ',' + ll[i + 1];
+  // Chi tocca ogni punto: [via, 'inizio' | 'fine' | 'mezzo']; le altre vie (senza corsie) come 'altra'.
+  const tocchi = new Map();
+  const segna = (k, voce) => {
+    if (!tocchi.has(k)) tocchi.set(k, []);
+    tocchi.get(k).push(voce);
+  };
+  strade.forEach((v, i) => {
+    for (let j = 0; j < v.ll.length; j += 2) segna(chiave(v.ll, j), [i, j === 0 ? 'inizio' : j === v.ll.length - 2 ? 'fine' : 'mezzo']);
+  });
+  for (const s of tutte) {
+    if (CLASSI_CORSIE.has(s.hw) || !Array.isArray(s.g)) continue;
+    for (let j = 0; j + 1 < s.g.length; j += 2) segna(chiave(s.g, j), [-1, 'altra']);
+  }
+  const carreggiata = (v) => v.senso === 1 && !raccordo(v.hw) && !v.anello;
+  const perId = new Map();
+  for (const s of tutte) if (CLASSI_CORSIE.has(s.hw)) perId.set(s.id, s);
+  const dati = strade.map((v) => {
+    const g = perId.get(v.id);
+    // Con le frecce di ogni corsia, tante quante le corsie: chi l'ha segnata
+    // ci ha guardato bene (una corsia che finisce davvero), e resta com'è.
+    const frecce = g ? frecceCorsie(g['turn:lanes'] ?? g['turn:lanes:forward']) : null;
+    return { conTag: !!g && (intero(g.lanes) !== null || intero(g['lanes:forward']) !== null), curata: !!frecce && frecce.length === v.avanti, lungo: lunghezzaLL(v.ll) };
+  });
+  // La via che continua [i] dal suo capo ([fine]: quello in fondo), se è una sola.
+  const continua = (i, fine) => {
+    const v = strade[i];
+    if (!carreggiata(v)) return null;
+    const lista = (tocchi.get(chiave(v.ll, fine ? v.ll.length - 2 : 0)) ?? []).filter(([j]) => j !== i);
+    if (lista.length !== 1) return null;
+    const [j, dove] = lista[0];
+    if (j < 0 || dove !== (fine ? 'inizio' : 'fine')) return null;
+    const w = strade[j];
+    // (Un ponte o una galleria nel mezzo è la stessa carreggiata.)
+    return carreggiata(w) && base(w.hw) === base(v.hw) ? j : null;
+  };
+  const corsie = strade.map((v) => v.avanti);
+  const cambiate = new Map();
+  // Le vie senza `lanes`: dalle vicine, finché cambia qualcosa (una fila di vie senza).
+  for (let giro = 0; giro < 8; giro++) {
+    let cambiato = false;
+    strade.forEach((v, i) => {
+      if (dati[i].conTag || !carreggiata(v)) return;
+      const p = continua(i, false);
+      const d = continua(i, true);
+      const np = p !== null && (dati[p].conTag || cambiate.has(p)) ? corsie[p] : null;
+      const nd = d !== null && (dati[d].conTag || cambiate.has(d)) ? corsie[d] : null;
+      const n = np !== null && nd !== null ? (np === nd ? np : null) : (np ?? nd);
+      if (n === null || n === corsie[i] || cambiate.get(i) === n) return;
+      corsie[i] = n;
+      cambiate.set(i, n);
+      cambiato = true;
+    });
+    if (!cambiato) break;
+  }
+  // Le vie corte con meno corsie fra due uguali.
+  strade.forEach((v, i) => {
+    if (!dati[i].conTag || dati[i].curata || dati[i].lungo >= CORSIE_CORTO_M) return;
+    const p = continua(i, false);
+    const d = continua(i, true);
+    if (p === null || d === null || corsie[p] !== corsie[d] || corsie[p] <= corsie[i]) return;
+    corsie[i] = corsie[p];
+    cambiate.set(i, corsie[p]);
+  });
+  for (const [i, n] of cambiate) if (n === strade[i].avanti) cambiate.delete(i);
+  return cambiate;
+}
+
+/** La lunghezza (m, alla buona) di una linea `[lon, lat, …]`. */
+function lunghezzaLL(ll) {
+  let l = 0;
+  for (let i = 2; i + 1 < ll.length; i += 2) {
+    const c = Math.cos((ll[i + 1] * Math.PI) / 180);
+    l += Math.hypot((ll[i] - ll[i - 2]) * c, ll[i + 1] - ll[i - 1]) * 111195;
+  }
+  return l;
+}
+
 /**
  * I dati del messaggio `corsie`, pronti: le vie normalizzate, coi raccordi
  * già fatti nella geometria (`ll`, fitta: un punto ogni quattro metri), e i
@@ -731,7 +834,10 @@ export function spostamentoRaccordo(r, s, L) {
  * poi ne riceve un pezzo, e i raccordi devono essere gli stessi in tutte.
  */
 export function preparaCorsie(dati) {
-  const strade = (dati?.strade ?? []).filter((s) => CLASSI_CORSIE.has(s.hw) && Array.isArray(s.g) && s.g.length >= 4).map(normalizza);
+  const grezze = (dati?.strade ?? []).filter((s) => CLASSI_CORSIE.has(s.hw) && Array.isArray(s.g) && s.g.length >= 4);
+  const strade = grezze.map(normalizza);
+  // Quante corsie, uguali lungo una carreggiata (vedi [corsieUniformi]).
+  for (const [i, n] of corsieUniformi(strade, dati?.strade ?? [])) strade[i] = normalizza({ ...grezze[i], lanes: String(n) });
   // Un piano in metri attorno al primo punto (per i raccordi bastano).
   const lon0 = strade[0]?.ll[0] ?? 0;
   const lat0 = strade[0]?.ll[1] ?? 0;

@@ -68,5 +68,8 @@ flutter:
     - assets/foto_auto.json
     - assets/colonnine.json
     - assets/autovelox.json
+    # Le aree di servizio e di sosta (`tool/aree_osm.dart`, in CI con
+    # «[colonnine]»): finché non arriva la prima, l'archivio è vuoto.
+    - assets/aree.json
     - assets/ztl.json
     - assets/web3d/

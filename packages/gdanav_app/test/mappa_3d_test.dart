@@ -116,6 +116,10 @@ void main() {
       const prosegui = Manovra(istruzione: 'Prosegui', lunghezzaM: 300, secondi: 20, inizio: 30, tipo: 8);
       expect(msgManovra(viaggio, prosegui), containsPair('da', null));
       expect(msgManovra(null, null), containsPair('a', null));
+      // Una rotonda: anche dove si entra, perché la pagina tenga la freccia fino all'uscita.
+      expect(m.containsKey('rotonda'), isFalse);
+      const rotonda = Manovra(istruzione: 'Alla rotonda', lunghezzaM: 300, secondi: 20, inizio: 30, tipo: 26);
+      expect((msgManovra(viaggio, rotonda)['rotonda']! as num).toDouble(), closeTo(l.cumulate[30], 0.1));
     });
 
     test('la posizione: arrotondata, mai NaN, la velocità mai negativa', () {

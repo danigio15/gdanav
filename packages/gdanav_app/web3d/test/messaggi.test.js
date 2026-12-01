@@ -17,6 +17,9 @@ test('i messaggi buoni passano, quelli storti no', () => {
   assert.equal(decodifica({ v: 1, tipo: 'posizione', lat: 45, lon: 9, rotta: 0, metri: null, velocita: NaN, quando: 1 }), null);
   assert.equal(decodifica({ v: 1, tipo: 'manovra', da: 20, a: 10 }), null);
   assert.ok(decodifica({ v: 1, tipo: 'manovra', da: null, a: null }));
+  // Una rotonda: l'entrata in metri.
+  assert.ok(decodifica({ v: 1, tipo: 'manovra', da: 20, a: 125, rotonda: 80 }));
+  assert.equal(decodifica({ v: 1, tipo: 'manovra', da: 20, a: 125, rotonda: 'sì' }), null);
   assert.equal(decodifica({ v: 1, tipo: 'camera', modo: 'vola' }), null);
 });
 

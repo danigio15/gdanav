@@ -672,10 +672,20 @@ void main() {
     core = ${glslColoreCoda()};
     bordo = core * 0.7;
   }
-  vec3 c = mix(mix(core, vec3(1.0), 0.35), core, smoothstep(0.0, 0.75, e));
-  c = mix(c, bordo, smoothstep(0.82, 1.0, e) * 0.6);
+  /* «Sulla strada nera la traccia della navigazione è poco visibile, sarebbe
+   * meglio più chiara.» Il verde mezzo trasparente, col bordo verde scuro,
+   * sull'asfalto blu notte diventava un verde spento, e in mezzo (schiarito
+   * col bianco) grigio. Adesso il verde è più acceso e più pieno, e lungo i
+   * due lati corre una riga chiara e luminosa che la stacca dall'asfalto; in
+   * mezzo resta trasparente quanto basta per leggere le frecce dipinte, e la
+   * riga sta dentro la corsia, lontana dalle righe bianche. */
+  vec3 c = mix(mix(core, vec3(1.0), 0.18), core, smoothstep(0.0, 0.7, e));
+  float riga = smoothstep(0.7, 0.78, e) * (1.0 - smoothstep(0.9, 0.97, e));
+  c = mix(c, mix(core, vec3(1.0), 0.55), riga);
+  c = mix(c, bordo, smoothstep(0.95, 1.0, e) * 0.5);
   // Trasparente in mezzo: sotto si leggono le frecce dipinte sulla corsia.
-  float a = mix(0.42, 0.62, smoothstep(0.2, 0.85, e)) * (1.0 - smoothstep(0.9, 1.0, e));
+  float a = mix(0.6, 0.74, smoothstep(0.2, 0.7, e));
+  a = mix(a, 0.95, riga) * (1.0 - smoothstep(0.95, 1.0, e));
   // Le punte in avanti: in mezzo più avanti, ai lati più indietro.
   float t = fract((vUv.y + abs(vUv.x - 0.5) * 2.4) / 13.0);
   float chev = (1.0 - smoothstep(0.0, 0.03, abs(t - 0.06) - 0.022)) * (1.0 - smoothstep(0.55, 0.72, e));
@@ -692,7 +702,7 @@ void main() {
   float sotto = step(9.5, vLivello);
   c = mix(c, mix(core, vec3(1.0), 0.2), sotto * chev);
   a *= mix(1.0, (0.5 + 0.5 * step(0.5, fract(vUv.y / 6.0))) * 0.8, sotto);
-  gl_FragColor = vec4(c * (1.0 + 0.25 * uNotte), a * uOpacita);
+  gl_FragColor = vec4(c * (1.06 + 0.25 * uNotte), a * uOpacita);
   #include <colorspace_fragment>
 }`;
 

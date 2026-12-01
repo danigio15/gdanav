@@ -20,10 +20,10 @@
 // capi sul bordo uniti allo stesso punto, [uniscIBordi]): sul bordo niente
 // buchi né doppioni.
 
-import { infittisci, preparaCorsie } from './corsie.js';
+import { corsieDi, infittisci, preparaCorsie } from './corsie.js';
 import { CLASSI_STRADE, uniscIBordi } from './elevazione.js';
 import { ESTENSIONE, latDaMerc, lonDaMerc } from './geo.js';
-import { ritagliaLinea } from './ritaglio.js';
+import { distanzaSegmento, ritagliaLinea } from './ritaglio.js';
 import { stradaVera } from './tessera.js';
 
 /** Fin dove fuori dalla tessera si prendono le vie delle vicine (m): per sapere chi tocca chi sul bordo. */
@@ -148,6 +148,85 @@ export function corsieStimate({ z, x, y, livelli, margineM = MARGINE_STIMA_M }) 
     strade.push({ id: q.id, hw: q.hw, g, ...tagStimati(q.p), t: q.t });
   }
   return { v: 1, z, x, y, stimate: true, strade, nodi: [], alberi: [], filari: [] };
+}
+
+/** Fin dove (m) una via vera accanto a un pezzo stimato è la sua stessa carreggiata. */
+export const STESSA_CARREGGIATA_M = 12;
+
+/**
+ * Le corsie dei pezzi stimati d'autostrada e di superstrada ([strade], dal
+ * messaggio di [corsieStimate]) dalle vie vere che li coprono ([vere]: `{hw,
+ * avanti, ll}`, `ll` nel verso di marcia), se ci sono: le vie del relay sono
+ * intere, e quella di una tessera vicina passa spesso anche in questa.
+ *
+ * «Un'autostrada a tre corsie diventa a due e poi ritorna a tre»: andando
+ * svelti la tessera davanti si fa prima che arrivino le sue corsie vere, e
+ * stimata aveva le due corsie della classe; poi arrivavano le vere e la
+ * strada tornava a tre. Adesso, se la stessa carreggiata vera (la stessa
+ * classe, lo stesso verso, a meno di [STESSA_CARREGGIATA_M] metri) copre
+ * almeno metà del pezzo, il pezzo ha le sue corsie (i pezzi stimati hanno un punto ogni
+ * [PASSO_STIMA_M] metri: si guarda punto per punto). Cambia [strade].
+ */
+export function corsieDalleVere(strade, vere) {
+  if (!vere?.length || !strade.length) return strade;
+  const lat0 = strade[0].g[1];
+  const mLat = 111195;
+  const mLon = mLat * Math.cos((lat0 * Math.PI) / 180);
+  const xy = (lon, lat) => [lon * mLon, lat * mLat];
+  const G = 50;
+  const griglia = new Map();
+  for (const v of vere) {
+    const b = String(v.hw ?? '');
+    if ((b !== 'motorway' && b !== 'trunk') || !(v.avanti > 0)) continue;
+    for (let i = 2; i + 1 < v.ll.length; i += 2) {
+      const a = xy(v.ll[i - 2], v.ll[i - 1]);
+      const c = xy(v.ll[i], v.ll[i + 1]);
+      for (let cx = Math.floor((Math.min(a[0], c[0]) - STESSA_CARREGGIATA_M) / G); cx <= Math.floor((Math.max(a[0], c[0]) + STESSA_CARREGGIATA_M) / G); cx++) {
+        for (let cy = Math.floor((Math.min(a[1], c[1]) - STESSA_CARREGGIATA_M) / G); cy <= Math.floor((Math.max(a[1], c[1]) + STESSA_CARREGGIATA_M) / G); cy++) {
+          const k = cx + ',' + cy;
+          if (!griglia.has(k)) griglia.set(k, []);
+          griglia.get(k).push([a, c, b, v.avanti]);
+        }
+      }
+    }
+  }
+  if (!griglia.size) return strade;
+  for (const s of strade) {
+    if ((s.hw !== 'motorway' && s.hw !== 'trunk') || (s.oneway !== 'yes' && s.oneway !== '-1')) continue;
+    const verso = s.oneway === '-1' ? -1 : 1;
+    // Ogni punto conta per la strada attorno a lui (metà dei due tratti).
+    const voti = new Map();
+    let punti = 0;
+    for (let i = 0; i + 1 < s.g.length; i += 2) {
+      const j = Math.min(i + 2, s.g.length - 2);
+      const h = Math.max(0, i - 2);
+      const p = xy(s.g[i], s.g[i + 1]);
+      const da = xy(s.g[h], s.g[h + 1]);
+      const a = xy(s.g[j], s.g[j + 1]);
+      const l = Math.hypot(a[0] - da[0], a[1] - da[1]);
+      if (!l) continue;
+      const tx = ((a[0] - da[0]) / l) * verso;
+      const ty = ((a[1] - da[1]) / l) * verso;
+      const peso = (Math.hypot(p[0] - da[0], p[1] - da[1]) + Math.hypot(a[0] - p[0], a[1] - p[1])) / 2;
+      punti += peso;
+      let meglio = null;
+      for (const [q0, q1, b, n] of griglia.get(Math.floor(p[0] / G) + ',' + Math.floor(p[1] / G)) ?? []) {
+        if (b !== s.hw) continue;
+        const ex = q1[0] - q0[0];
+        const ey = q1[1] - q0[1];
+        const el = Math.hypot(ex, ey) || 1e-9;
+        if ((ex * tx + ey * ty) / el < 0.8) continue;
+        const d = distanzaSegmento(p[0], p[1], q0[0], q0[1], q1[0], q1[1]);
+        if (d < STESSA_CARREGGIATA_M && (!meglio || d < meglio[0])) meglio = [d, n];
+      }
+      if (meglio) voti.set(meglio[1], (voti.get(meglio[1]) ?? 0) + peso);
+    }
+    if (!punti) continue;
+    const [n, quanti] = [...voti].sort((x, y) => y[1] - x[1])[0] ?? [0, 0];
+    if (quanti * 2 <= punti || n === corsieDi(s).avanti) continue;
+    s.lanes = String(n);
+  }
+  return strade;
 }
 
 /**

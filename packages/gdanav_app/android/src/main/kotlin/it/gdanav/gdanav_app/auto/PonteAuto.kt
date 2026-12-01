@@ -139,6 +139,11 @@ object PonteAuto {
         val sostaNome: String? = null,
         val sostaKm: Double? = null,
         val sostaBatteria: Double? = null,
+        /**
+         * In autostrada, senza una sosta di ricarica davanti: la prossima
+         * area di servizio, già scritta («Area di servizio Colle Est · 12 km · ⛽ ⚡ ☕»).
+         */
+        val areaTesto: String? = null,
         val meteoTemperatura: Double? = null,
         val meteoEmoji: String? = null,
         val meteoDove: String? = null,
@@ -200,6 +205,13 @@ object PonteAuto {
      * e dall'area stabile che Android Auto gli dà.
      */
     @Volatile var strettezza = RigaDelViaggioAuto.LARGA
+
+    /**
+     * Lo schermo dell'auto è basso ([SchedaManovraAuto.basso]): la scheda
+     * della manovra si fa più piccola. Lo dice [RendererMappa] dalla
+     * superficie.
+     */
+    @Volatile var schermoBasso = false
 
     /** Le opzioni del percorso e la voce, per il menu. */
     @Volatile var opzioni: Map<String, Any?> = emptyMap()
@@ -453,6 +465,7 @@ object PonteAuto {
                 sostaNome = call.argument<String>("sosta_nome"),
                 sostaKm = numero(call, "sosta_km"),
                 sostaBatteria = numero(call, "sosta_batteria"),
+                areaTesto = call.argument<String>("area_testo"),
                 meteoTemperatura = numero(call, "meteo_temperatura"),
                 meteoEmoji = call.argument<String>("meteo_emoji"),
                 meteoDove = call.argument<String>("meteo_dove"),

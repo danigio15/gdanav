@@ -41,6 +41,12 @@ class GestoreSegnalazioni extends ChangeNotifier {
   /// I Tutor intorno: i tratti a velocità media.
   List<TrattoTutor> get tutor => _tutor;
   var _tutor = <TrattoTutor>[];
+
+  /// I portali dei Tutor intorno segnati da soli, senza l'altro capo: il
+  /// tratto lo fa il percorso (`trattiDaiPortali`). Più larghi dei Tutor
+  /// interi: l'uscita può essere a trenta chilometri dall'ingresso.
+  List<PortaleTutor> get portaliTutor => _portali;
+  var _portali = <PortaleTutor>[];
   var _avviato = false;
   Punto? _ultimaRichiesta;
   DateTime _ultimaVolta = DateTime(0);
@@ -72,6 +78,7 @@ class GestoreSegnalazioni extends ChangeNotifier {
       final archivio = await a;
       _fisse = archivio.vicini(qui, 30000);
       _tutor = archivio.tutorVicini(qui, 30000);
+      _portali = archivio.portaliVicini(qui, 40000);
       notifyListeners();
     }
     if (c == null) return;

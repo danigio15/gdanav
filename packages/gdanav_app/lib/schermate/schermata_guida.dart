@@ -7,6 +7,7 @@ import 'package:gdanav_core/gdanav_core.dart';
 import '../componenti/avvisi_in_guida.dart';
 import '../componenti/avviso_di_casa.dart';
 import '../componenti/mini_lettore.dart';
+import '../componenti/prossima_area.dart';
 import '../stato/gestore_casa_in_guida.dart';
 import '../componenti/itinerario.dart' show BadgePedaggio;
 import '../componenti/riga_del_viaggio.dart';
@@ -34,6 +35,7 @@ import '../stato/gestore_segnalazioni.dart';
 import '../stato/gestore_viaggio.dart';
 import '../stato/gestore_vicini.dart';
 import '../stato/gestore_ztl.dart';
+import '../stato/prossima_area.dart';
 import '../stato/voce.dart';
 import '../tema.dart';
 import 'scheda_viaggio.dart' show durata, orario;
@@ -100,6 +102,9 @@ class _SchermataGuidaState extends State<SchermataGuida> {
 
   /// Le ZTL attive che si avvicinano, condivise anche loro con l'auto.
   AvvisiZtl? _ztl;
+
+  /// La prossima area di servizio, in autostrada.
+  late final _area = ProssimaArea.di(widget.guida);
 
   /// Gli svincoli di cui si è chiuso il popup.
   final _svincoliChiusi = <int>{};
@@ -305,6 +310,7 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                 controllo,
                 ?_avvisi,
                 ?_ztl,
+                _area,
                 ?g.risparmio,
                 ?widget.casaInGuida,
               ]),
@@ -357,6 +363,9 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                       onSalva: (euro) => g.pagaRicarica(i, euro),
                       onDopo: g.nonOra,
                     ),
+                  // In autostrada, ultima e piccola: la prossima area di
+                  // servizio o di sosta, con quello che c'è.
+                  if (_area.prossima case final p?) RigaProssimaArea(area: p.area, metri: _area.metri),
                 ];
                 // Di lato, la striscia del traffico, se davanti c'è qualche coda.
                 final Widget striscia = switch (g.pronto?.viaggio.percorso) {
@@ -491,8 +500,8 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                       meteo: widget.meteo,
                       guida: g,
                       onFine: _fine,
-                      compatto: MediaQuery.sizeOf(context).height < 560,
-                      ridotto: MediaQuery.sizeOf(context).height < 560 && _svincolo(g) != null,
+                      compatto: schermoBasso(MediaQuery.sizeOf(context).height),
+                      ridotto: schermoBasso(MediaQuery.sizeOf(context).height) && _svincolo(g) != null,
                     ),
                   );
                 }
