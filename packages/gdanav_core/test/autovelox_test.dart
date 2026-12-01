@@ -196,4 +196,19 @@ void main() {
     expect(daGeojson('{"type":"Feature","geometry":{"type":"Point","coordinates":[9,45]},"properties":{}}'), isNull);
     expect(senzaDoppi([a!, a, (45.3, 9.1, null, null)]), hasLength(2));
   });
+
+  test('gli estratti a pezzi ripetono un Tutor sul confine: si conta una volta', () {
+    final e = EstrattoOsm();
+    const righe = [
+      'n6 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=speed_camera x12.0 y41.0',
+      'n7 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Thighway=speed_camera x12.0 y41.1',
+      'r12 v1 dV c1 t2020-01-01T00:00:00Z i1 ugente Ttype=enforcement,enforcement=average_speed,maxspeed=130 Mn6@device,n7@device',
+    ];
+    // Due pezzi che hanno tutti e due il Tutor.
+    for (final riga in [...righe, ...righe]) {
+      e.leggi(riga);
+    }
+    expect(e.relazioni, hasLength(1));
+    expect(e.risolvi().$2, hasLength(1));
+  });
 }

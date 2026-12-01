@@ -107,6 +107,10 @@ class EstrattoAree {
   final aree = <AreaLetta>[];
   final _cose = <(Punto, Set<Servizio>)>[];
 
+  /// Quello che si è già letto: gli estratti a pezzi ripetono quello che sta
+  /// sul confine fra due pezzi, e un'area (o il suo bar) non si conta due volte.
+  final _visti = <String>{};
+
   void leggi(String riga) {
     final testo = riga.replaceAll('\u001e', '').trim();
     if (testo.isEmpty) return;
@@ -116,6 +120,8 @@ class EstrattoAree {
     if (g == null) return;
     final p = puntoDi(g);
     if (p == null) return;
+    final id = f['id'];
+    if (id != null && !_visti.add('$id')) return;
     if (tag['highway'] == 'services' || tag['highway'] == 'rest_area') {
       if (tag['access'] == 'private' || tag['access'] == 'no') return;
       aree.add(AreaLetta('${f['id'] ?? aree.length}', tag, p, anelliDi(g)));

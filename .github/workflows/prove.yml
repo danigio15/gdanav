@@ -347,8 +347,64 @@ jobs:
   # Solo quando il commit lo chiede con «[colonnine]»; i JSON vanno nella
   # release «anteprima», da mettere in packages/gdanav_app/assets, e accanto colonnine-rapide.json.gz per il
   # ponte di Home Assistant (la repo è pubblica: lo scarica senza chiavi).
-  colonnine-dati:
+  # Gli estratti, un pezzo per lavoro e tutti insieme. In un lavoro solo, in
+  # fila, l'Italia intera (due giga) da Geofabrik non finiva di scaricarsi in
+  # un'ora: il lavoro veniva fermato a meta' del primo file, e Tutor e aree di
+  # servizio restavano fuori dall'app. A pezzi (l'Italia nelle sue cinque
+  # parti, e i paesi vicini) si scaricano in parallelo, ognuno col suo tempo;
+  # e ogni pezzo si legge una volta sola, tenendo tutto quello che serve, e
+  # poi si divide il poco che resta. Quello che sta sul confine fra due pezzi
+  # arriva due volte: gli strumenti lo contano una (`tool/*_osm.dart`).
+  colonnine-estratti:
     if: contains(github.event.head_commit.message, '[colonnine]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: true
+      matrix:
+        zona: [europe/italy/nord-ovest, europe/italy/nord-est, europe/italy/centro, europe/italy/sud,
+               europe/italy/isole, europe/switzerland, europe/austria, europe/slovenia, europe/croatia,
+               europe/monaco, europe/liechtenstein, europe/france/provence-alpes-cote-d-azur]
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - name: Il pezzo
+        working-directory: ${{ runner.temp }}
+        env:
+          ZONA: ${{ matrix.zona }}
+        run: |
+          set -e
+          nome=$(basename "$ZONA")
+          curl -sSfL --retry 8 --retry-all-errors -o $nome.osm.pbf "https://download.geofabrik.de/$ZONA-latest.osm.pbf"
+          # Una lettura sola del file grande: tutto quello che serve ai tre archivi.
+          osmium tags-filter $nome.osm.pbf nwr/amenity=charging_station n/highway=speed_camera r/type=enforcement \
+            nwr/highway=services,rest_area \
+            nwr/amenity=fuel,cafe,bar,restaurant,fast_food,food_court,toilets \
+            nwr/shop=convenience,supermarket -o $nome-tutto.osm.pbf
+          rm $nome.osm.pbf
+          mkdir -p pezzo
+          osmium tags-filter $nome-tutto.osm.pbf nwr/amenity=charging_station -o $nome-cs.osm.pbf
+          osmium export $nome-cs.osm.pbf -f geojsonseq --add-unique-id=type_id -o pezzo/$nome.colonnine.geojsonseq
+          # Gli autovelox e le relazioni dei controlli (i Tutor, e verso dove
+          # guardano), coi loro membri: in OPL, una riga per oggetto.
+          osmium tags-filter $nome-tutto.osm.pbf n/highway=speed_camera r/type=enforcement -o $nome-av.osm.pbf
+          osmium cat $nome-av.osm.pbf -f opl -o pezzo/$nome.autovelox.opl
+          # Le aree di servizio e di sosta, con quello che può starci dentro
+          # (distributori, colonnine, bar, ristoranti, bagni, market).
+          osmium tags-filter $nome-tutto.osm.pbf nwr/highway=services,rest_area \
+            nwr/amenity=fuel,charging_station,cafe,bar,restaurant,fast_food,food_court,toilets \
+            nwr/shop=convenience,supermarket -o $nome-aree.osm.pbf
+          osmium export $nome-aree.osm.pbf -f geojsonseq --add-unique-id=type_id \
+            --geometry-types=point,polygon -o pezzo/$nome.aree.geojsonseq
+          echo "$nome: $(wc -l < pezzo/$nome.colonnine.geojsonseq) colonnine, $(grep -c '^r' pezzo/$nome.autovelox.opl || true) controlli, $(wc -l < pezzo/$nome.aree.geojsonseq) aree e servizi" | tee -a $GITHUB_STEP_SUMMARY
+          echo "NOME=$nome" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: estratto-${{ env.NOME }}
+          path: ${{ runner.temp }}/pezzo/
+          retention-days: 2
+
+  colonnine-dati:
+    needs: colonnine-estratti
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -361,31 +417,11 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
-      - name: Estratti e colonnine
-        working-directory: ${{ runner.temp }}
-        run: |
-          set -e
-          for zona in europe/italy europe/switzerland europe/austria europe/slovenia europe/croatia \
-                      europe/monaco europe/liechtenstein europe/france/provence-alpes-cote-d-azur; do
-            nome=$(basename $zona)
-            curl -sSfL --retry 5 -o $nome.osm.pbf https://download.geofabrik.de/$zona-latest.osm.pbf
-            osmium tags-filter $nome.osm.pbf nwr/amenity=charging_station -o $nome-cs.osm.pbf
-            osmium export $nome-cs.osm.pbf -f geojsonseq --add-unique-id=type_id -o $nome.colonnine.geojsonseq
-            # Gli autovelox e le relazioni dei controlli (i Tutor, e verso dove
-            # guardano), coi loro membri: in OPL, una riga per oggetto.
-            osmium tags-filter $nome.osm.pbf n/highway=speed_camera r/type=enforcement -o $nome-av.osm.pbf
-            osmium cat $nome-av.osm.pbf -f opl -o $nome.autovelox.opl
-            # Le aree di servizio e di sosta, con quello che può starci dentro
-            # (distributori, colonnine, bar, ristoranti, bagni, market).
-            osmium tags-filter $nome.osm.pbf nwr/highway=services,rest_area \
-              nwr/amenity=fuel,charging_station,cafe,bar,restaurant,fast_food,food_court,toilets \
-              nwr/shop=convenience,supermarket -o $nome-aree.osm.pbf
-            osmium export $nome-aree.osm.pbf -f geojsonseq --add-unique-id=type_id \
-              --geometry-types=point,polygon -o $nome.aree.geojsonseq
-            echo "$nome: $(wc -l < $nome.colonnine.geojsonseq) colonnine, $(grep -c '^r' $nome.autovelox.opl || true) controlli"
-            rm $nome.osm.pbf
-          done
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: estratto-*
+          merge-multiple: true
+          path: ${{ runner.temp }}
       - run: dart pub get
         working-directory: packages/gdanav_core
       - run: dart run tool/colonnine_osm.dart colonnine.json ${{ runner.temp }}/*.colonnine.geojsonseq
