@@ -359,8 +359,11 @@ jobs:
     if: contains(github.event.head_commit.message, '[colonnine]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    # Quattro alla volta, e uno che cade non ferma gli altri: dodici download
+    # insieme da GitHub, e Geofabrik ha cominciato a rifiutare le connessioni.
     strategy:
-      fail-fast: true
+      fail-fast: false
+      max-parallel: 4
       matrix:
         zona: [europe/italy/nord-ovest, europe/italy/nord-est, europe/italy/centro, europe/italy/sud,
                europe/italy/isole, europe/switzerland, europe/austria, europe/slovenia, europe/croatia,
@@ -374,7 +377,9 @@ jobs:
         run: |
           set -e
           nome=$(basename "$ZONA")
-          curl -sSfL --retry 8 --retry-all-errors -o $nome.osm.pbf "https://download.geofabrik.de/$ZONA-latest.osm.pbf"
+          # Se Geofabrik rifiuta, si riprova per una decina di minuti, con calma.
+          curl -sSfL --retry 20 --retry-delay 30 --retry-all-errors --retry-max-time 900 \
+            -o $nome.osm.pbf "https://download.geofabrik.de/$ZONA-latest.osm.pbf"
           # Una lettura sola del file grande: tutto quello che serve ai tre archivi.
           osmium tags-filter $nome.osm.pbf nwr/amenity=charging_station n/highway=speed_camera r/type=enforcement \
             nwr/highway=services,rest_area \
@@ -403,8 +408,11 @@ jobs:
           path: ${{ runner.temp }}/pezzo/
           retention-days: 2
 
+  # Anche se un pezzo dei paesi vicini e' caduto: purche' l'Italia ci sia tutta
+  # (lo controlla il passo «I pezzi che ci sono»).
   colonnine-dati:
     needs: colonnine-estratti
+    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[colonnine]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -422,6 +430,16 @@ jobs:
           pattern: estratto-*
           merge-multiple: true
           path: ${{ runner.temp }}
+      - name: I pezzi che ci sono
+        working-directory: ${{ runner.temp }}
+        run: |
+          ls *.geojsonseq *.opl | tee -a $GITHUB_STEP_SUMMARY
+          for parte in nord-ovest nord-est centro sud isole; do
+            [ -s $parte.autovelox.opl ] || { echo "::error title=Archivi::manca l'Italia $parte"; exit 1; }
+          done
+          for paese in switzerland austria slovenia croatia monaco liechtenstein provence-alpes-cote-d-azur; do
+            [ -s $paese.colonnine.geojsonseq ] || echo "::warning title=Archivi::manca $paese: l'archivio esce senza"
+          done
       - run: dart pub get
         working-directory: packages/gdanav_core
       - run: dart run tool/colonnine_osm.dart colonnine.json ${{ runner.temp }}/*.colonnine.geojsonseq
