@@ -89,6 +89,23 @@ const base = (hw) => String(hw ?? '').replace(/_link$/, '');
 const grande = (hw) => base(hw) === 'motorway' || base(hw) === 'trunk';
 const rampa = (hw) => String(hw ?? '').endsWith('_link');
 
+/*
+ * Le banchine e la corsia d'emergenza.
+ *
+ * «C'è una corsia in più oltre la linea continua a destra.» In autostrada,
+ * oltre la riga di bordo, ci sono i tre metri della corsia d'emergenza:
+ * dello stesso blu delle corsie, larga quasi quanto loro, sembrava una
+ * corsia in più (e la carreggiata, accanto all'altra senza, più larga e
+ * storta). Sulle carreggiate delle autostrade e delle superstrade le
+ * banchine hanno un loro tono, più chiaro e più grigio: l'asfalto è nei
+ * vertici di [BANCHINA], e la scheda grafica lo mescola col colore della
+ * banchina della tavolozza (vedi `corsie-asfalto` in scena.js); tutto il
+ * resto dell'asfalto è bianco nei vertici, cioè del colore di sempre.
+ */
+export const BANCHINA = [0, 0, 0];
+/** Se le banchine della via [v] hanno il loro tono: le carreggiate delle autostrade e delle superstrade. */
+export const conBanchine = (v) => grande(v.hw) && !rampa(v.hw) && !!v.senso && !v.galleria;
+
 /**
  * Il tratteggio: dei pezzi `[da, a]` pieni di [pieno] metri ogni [pieno +
  * vuoto], da 0 a [L], contati dall'inizio della via (le tessere vicine li
@@ -225,9 +242,10 @@ export function pezzoFra(r, s0, s1) {
 /**
  * Una striscia lungo la linea ricca [r], fra lo spostamento [oa] e [ob] (a
  * sinistra positivo, numeri o funzioni dei metri), alta [dz] sopra la
- * quota, tagliata sul quadrato [-meta, meta]. In [c].
+ * quota, tagliata sul quadrato [-meta, meta]. In [c], col colore [colore]
+ * (giorno e notte) se [c] ha i colori.
  */
-export function striscia(c, r, oa, ob, dz, meta) {
+export function striscia(c, r, oa, ob, dz, meta, colore = null) {
   const fa = typeof oa === 'function' ? oa : () => oa;
   const fb = typeof ob === 'function' ? ob : () => ob;
   /* Un palmo oltre il bordo della tessera. «Righe sottili di traverso sulla
@@ -247,8 +265,8 @@ export function striscia(c, r, oa, ob, dz, meta) {
       const ny = p[4] / nl;
       const a = fa(p[5]);
       const b = fb(p[5]);
-      c.v(p[0] + nx * a, p[1] + ny * a, p[2] + dz, 0, 0, 1);
-      c.v(p[0] + nx * b, p[1] + ny * b, p[2] + dz, 0, 0, 1);
+      c.v(p[0] + nx * a, p[1] + ny * a, p[2] + dz, 0, 0, 1, 0, 0, colore, colore);
+      c.v(p[0] + nx * b, p[1] + ny * b, p[2] + dz, 0, 0, 1, 0, 0, colore, colore);
     }
     for (let k = 1; k < pezzo.length; k++) {
       const l0 = base + 2 * (k - 1);
@@ -971,15 +989,362 @@ export function allineaICapi(strade, ricche, tocchi, chiave) {
   }
 }
 
+/*
+ * Lo spartitraffico e il guardrail delle autostrade.
+ *
+ * «Manca lo spartitraffico centrale, sono su autostrada.» Fra le due
+ * carreggiate, a raso, c'era solo il suolo: una striscia chiara e piatta fra
+ * due righe di bordo, e le due carreggiate sembravano una strada sola.
+ * OpenStreetMap la barriera la segna di rado (`barrier=jersey_barrier` è
+ * una linea a parte, che il relay non manda), ma dove due carreggiate a
+ * senso unico corrono vicine e al contrario c'è sempre: qui la barriera New
+ * Jersey di cemento chiaro, alta [JERSEY.alta], nel mezzo del varco fra i
+ * bordi delle corsie delle due. Lo stesso criterio dei marciapiedi
+ * ([senzaMarciapiede]): l'altra carreggiata entro [SPARTITRAFFICO_M] dal
+ * bordo dell'asfalto, quasi parallela (qui al contrario). Dove il varco si
+ * allarga di più (uno svincolo, un'area di servizio, un casello), dove le
+ * due non vanno più parallele o una sale e l'altra no, la barriera finisce.
+ * Sui viadotti col varco largo i parapetti ci sono già (tessera.js).
+ *
+ * Ogni carreggiata fa la sua metà, dal mezzo del varco verso di sé, col suo
+ * profilo (il piede, lo scivolo, la parete, la cima) e il retro nel mezzo:
+ * le due metà si incontrano lì, anche se le due vie hanno i punti in posti
+ * diversi o sono tagliate in pezzi diversi; e se dall'altra parte non c'è
+ * niente, la metà è chiusa. Nessuna metà entra nelle corsie: fra la barriera
+ * e la riga di bordo resta almeno [JERSEY.stacco]. Dalla parte dove il sole
+ * la getta, la sua ombra sulla banchina: dall'alto, in prospettiva, la
+ * barriera si legge come un muretto e non come una riga.
+ *
+ * Sul bordo di fuori delle carreggiate d'autostrada, a raso, il guardrail:
+ * la lama d'acciaio sui suoi paletti, mezzo metro oltre l'asfalto. Non dove
+ * accanto c'è altro asfalto (una rampa che entra o esce, una corsia che
+ * corre vicina): lì non c'è.
+ */
+/** La barriera New Jersey (m): alta, mezza base, e quanto resta almeno fra lei e il bordo delle corsie. */
+export const JERSEY = { alta: 0.95, base: 0.3, stacco: 0.3 };
+/** Il profilo di mezza barriera: `[dal mezzo verso la carreggiata, quota]` (m). */
+export const PROFILO_JERSEY = [
+  [0.3, 0],
+  [0.3, 0.075],
+  [0.2, 0.33],
+  [0.075, 0.95],
+  [0, 0.95],
+];
+/** Il guardrail (m): oltre il bordo dell'asfalto, la lama (da, a), i paletti (ogni, alti, larghi). */
+export const GUARDRAIL = { fuori: 0.5, da: 0.45, a: 0.78, ogni: 4, alti: 0.8, largo: 0.12, libero: 2.2 };
+/** Ogni quanti metri si guarda il varco, e quanto è corta al più una barriera che non si fa. */
+const PASSO_BARRIERA_M = 2;
+const BARRIERA_MINIMA_M = 12;
+// Il cemento della barriera e l'acciaio del guardrail, di giorno e di notte.
+const CEMENTO_JERSEY = [[236, 233, 226], [196, 204, 220]];
+const ACCIAIO = [[178, 184, 192], [168, 176, 192]];
+const PALETTO = [[120, 126, 134], [118, 124, 138]];
+
+/**
+ * Le barriere di una tessera, in [segnali] (e le ombre in [ombre], se c'è):
+ * vedi sopra. [strade], [ricche], [bordiAsfalto], [copertura] e [sopra] come
+ * in [costruisciSegnaletica]; [meta]: mezzo lato della tessera; [sole]:
+ * di quanto si sposta l'ombra di un punto alto un metro (`[x, y]`).
+ * Restituisce quante barriere e quanti guardrail ha fatto (i pezzi).
+ */
+export function barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta, segnali, ombre = null, sole = [0.5, 0.5] }) {
+  // (Non sulle vie stimate dalla mappa: lì non si sa abbastanza, e niente si inventa.)
+  const carreggiata = (v) => v.senso && grande(v.hw) && !rampa(v.hw) && !v.anello && !v.galleria && !v.stimata;
+  const dentro = (x, y) => Math.abs(x) <= meta && Math.abs(y) <= meta;
+  const tinta = (c, k) => c.map((v) => Math.min(255, Math.round(v * k)));
+  const tinte = (c, k) => [tinta(c[0], k), tinta(c[1], k)];
+  const conti = { barriere: 0, guardrail: 0 };
+  const L0 = PROFILO_JERSEY.length;
+  strade.forEach((v, i) => {
+    if (!carreggiata(v)) return;
+    const r = ricche[i];
+    const L = r[r.length - 1][5];
+    if (L < 1) return;
+    const B = bordiCorsie(v);
+    const [mS] = v.margini;
+    const z0 = sopraAsfalto(v, sopra);
+    const fuori = meta + PASSO_BARRIERA_M + 2;
+    const n = Math.max(2, Math.ceil(L / PASSO_BARRIERA_M) + 1);
+    const ss = Array.from({ length: n }, (_, k) => (k * L) / (n - 1));
+
+    // ── Lo spartitraffico: il mezzo del varco, campione per campione ────
+    const mezzi = ss.map((s) => {
+      const [x, y, h, tx, ty] = puntoA(r, s, B.sinistra);
+      if (Math.abs(x) > fuori || Math.abs(y) > fuori) return null;
+      // A sinistra di chi va: (-ty, tx).
+      const nx = -ty;
+      const ny = tx;
+      const limite = mS + SPARTITRAFFICO_M;
+      let e = null;
+      let q = null;
+      for (let d = 0.05; d <= limite; d += 0.15) {
+        const t = copertura.sullaStriscia(x + nx * d, y + ny * d, h, i);
+        if (!t) continue;
+        // La via che continua questa (allo stesso nodo) sulla sua banchina: si va oltre.
+        if (t.tx * tx + t.ty * ty > 0.8 && d <= mS + 0.3) continue;
+        // Il bordo vero, un poco più su.
+        let a = Math.max(0, d - 0.15);
+        let b = d;
+        for (let giro = 0; giro < 4; giro++) {
+          const m = (a + b) / 2;
+          if (copertura.sullaStriscia(x + nx * m, y + ny * m, h, i)?.i === t.i) b = m;
+          else a = m;
+        }
+        e = b;
+        q = t;
+        break;
+      }
+      if (!q) return null;
+      const w = strade[q.i];
+      // L'altra carreggiata, al contrario e alla stessa quota.
+      if (!carreggiata(w) || q.tx * tx + q.ty * ty > -0.85 || Math.abs(q.quota - h) > 0.6) return null;
+      // Fra i bordi delle corsie delle due (la banchina dell'altra è dalla parte del varco).
+      const G = e + w.margini[0];
+      if (G < 2 * (JERSEY.base + JERSEY.stacco)) return null;
+      // In quota, col varco largo, ci sono i parapetti dei due viadotti.
+      if ((h > 0.35 || q.quota > 0.35) && e - mS > 4.5) return null;
+      const zMio = h + z0;
+      return { s: 0, o: B.sinistra + G / 2, z: zMio, zMezzo: (zMio + q.quota + sopraAsfalto(w, sopra)) / 2 };
+    });
+    mezzi.forEach((m, k) => m && (m.s = ss[k]));
+    // I buchi di un campione o due (un nodo, un capo tondo) si chiudono.
+    for (let k = 1; k < n - 1; k++) {
+      if (mezzi[k]) continue;
+      let j = k;
+      while (j < n && !mezzi[j] && j - k < 2) j++;
+      const a = mezzi[k - 1];
+      const b = mezzi[j];
+      if (!a || !b || Math.abs(a.o - b.o) > 0.6) continue;
+      for (let t = k; t < j; t++) {
+        const u = (t - k + 1) / (j - k + 1);
+        mezzi[t] = { s: ss[t], o: a.o + (b.o - a.o) * u, z: a.z + (b.z - a.z) * u, zMezzo: a.zMezzo + (b.zMezzo - a.zMezzo) * u };
+      }
+    }
+    // A tratti continui, lisci (il varco misurato a quindici centimetri trema).
+    const tratti = [];
+    for (let k = 0; k < n; ) {
+      if (!mezzi[k]) {
+        k++;
+        continue;
+      }
+      let j = k;
+      while (j < n && mezzi[j]) j++;
+      const tratto = mezzi.slice(k, j);
+      if (tratto[tratto.length - 1].s - tratto[0].s >= BARRIERA_MINIMA_M) {
+        const o = tratto.map((m) => m.o);
+        tratto.forEach((m, t) => {
+          let s = 0;
+          let c = 0;
+          for (let u = Math.max(0, t - 2); u <= Math.min(tratto.length - 1, t + 2); u++) {
+            s += o[u];
+            c++;
+          }
+          m.o = s / c;
+        });
+        tratti.push(tratto);
+      }
+      k = j;
+    }
+    for (const tratto of tratti) {
+      // I punti del profilo di un campione: `[x, y, z]`, e il verso verso la carreggiata.
+      const profilo = (m) => {
+        const pts = PROFILO_JERSEY.map(([po, pz]) => {
+          const [x, y] = puntoA(r, m.s, m.o - po);
+          const zb = m.zMezzo + (m.z - m.zMezzo) * (po / JERSEY.base);
+          return [x, y, (pz ? zb : m.z - 0.05) + pz];
+        });
+        const [cx, cy, , tx, ty] = puntoA(r, m.s, m.o);
+        // (Il piede del retro, nel mezzo.)
+        pts.push([cx, cy, m.zMezzo - 0.05]);
+        return { pts, mx: ty, my: -tx, tx, ty };
+      };
+      const P = tratto.map(profilo);
+      // Le facce: il piede più scuro in basso, la cima più chiara.
+      const FACCE = [0.8, 1.0, 0.94, 1.06];
+      let fatto = false;
+      const pezzi = pezziDiritti(
+        tratto.map((m, k) => [P[k].pts[L0][0], P[k].pts[L0][1], m.z, m.zMezzo]),
+        dentro,
+      );
+      for (const [ka, kb] of pezzi) {
+        const a = P[ka];
+        const b = P[kb];
+        const [ma, mb] = [tratto[ka], tratto[kb]];
+        fatto = true;
+        const mx = (a.mx + b.mx) / 2;
+        const my = (a.my + b.my) / 2;
+        for (let f = 0; f + 1 < L0; f++) {
+          const [p0, z0p] = PROFILO_JERSEY[f];
+          const [p1, z1p] = PROFILO_JERSEY[f + 1];
+          // La normale verso fuori, nel piano del profilo: (dz, -dpo) in (verso la carreggiata, su).
+          const dpo = p1 - p0;
+          const dz = z1p - z0p;
+          // (Un poco girata in su: le pareti, quasi verticali, sotto la luce
+          // dall'alto venivano grigio scuro; il cemento è chiaro.)
+          const su = -dpo + 0.4 * Math.hypot(dpo, dz);
+          const l = Math.hypot(dz, su) || 1;
+          const nn = [(mx * dz) / l, (my * dz) / l, su / l];
+          const [cg, cn] = tinte(CEMENTO_JERSEY, FACCE[f]);
+          const basso = tinte(CEMENTO_JERSEY, FACCE[f] * (f === 0 ? 0.85 : 1));
+          segnali.quad(a.pts[f], b.pts[f], b.pts[f + 1], a.pts[f + 1], nn, [basso[0], basso[0], cg, cg], [basso[1], basso[1], cn, cn]);
+        }
+        // Il retro, nel mezzo (dentro la barriera, se c'è l'altra metà).
+        const [rg, rn] = tinte(CEMENTO_JERSEY, 0.8);
+        segnali.quad(a.pts[L0], b.pts[L0], b.pts[L0 - 1], a.pts[L0 - 1], [-mx, -my, 0], rg, rn);
+        // L'ombra sulla banchina, dalla parte dove la getta il sole.
+        const w = (sole[0] * mx + sole[1] * my) * JERSEY.alta;
+        if (ombre && w > JERSEY.base - 0.05 && ma.z < 0.6 && mb.z < 0.6) {
+          const fino = (m) => puntoA(r, m.s, m.o - 0.075 - w);
+          const da = (m) => puntoA(r, m.s, m.o - JERSEY.base);
+          const [A0, A1, B0, B1] = [da(ma), fino(ma), da(mb), fino(mb)];
+          // (Le ombre stanno quaranta centimetri più su: vedi la scena.)
+          const zo = (m) => m.z - 0.4 + 0.012;
+          ombre.quad([A0[0], A0[1], zo(ma)], [B0[0], B0[1], zo(mb)], [B1[0], B1[1], zo(mb)], [A1[0], A1[1], zo(ma)], [0, 0, 1]);
+        }
+      }
+      if (!fatto) continue;
+      conti.barriere++;
+      // Le teste, ai due capi del tratto: il profilo pieno.
+      for (const [m, p, verso] of [
+        [tratto[0], P[0], -1],
+        [tratto[tratto.length - 1], P[P.length - 1], 1],
+      ]) {
+        const { pts, tx, ty } = p;
+        if (!dentro(pts[L0][0], pts[L0][1])) continue;
+        const [cg, cn] = tinte(CEMENTO_JERSEY, 0.86);
+        for (let f = 0; f + 1 < L0; f++) segnali.triPunti(pts[L0], pts[f], pts[f + 1], [tx * verso, ty * verso, 0], cg, cn);
+        segnali.triPunti(pts[L0], pts[L0 - 1], [pts[L0][0], pts[L0][1], m.zMezzo + JERSEY.alta], [tx * verso, ty * verso, 0], cg, cn);
+      }
+    }
+
+    // ── Il guardrail, sul bordo di fuori (solo in autostrada) ──────────
+    if (base(v.hw) !== 'motorway') return;
+    const bordoD = bordiAsfalto[i][1];
+    const lame = ss.map((s) => {
+      const [x, y, h, tx, ty] = puntoA(r, s, bordoD);
+      if (Math.abs(x) > fuori || Math.abs(y) > fuori || h > 0.35) return null;
+      // A destra di chi va: (ty, -tx).
+      for (const d of [0.25, 0.8, 1.5, GUARDRAIL.libero]) if (copertura.sullaStriscia(x + ty * d, y - tx * d, h, i)) return null;
+      return { s, h };
+    });
+    let ultimoPalo = -Infinity;
+    // Un pezzo di lama, coi suoi paletti, fra [pa] e [pb] (`[x, y, h, tx, ty, campione]`).
+    const mettiLama = (pa, pb) => {
+      const [a, b] = [pa[5], pb[5]];
+      const za = a.h + z0;
+      const zb = b.h + z0;
+      // Verso la strada: a sinistra di chi va.
+      const nn = [-(pa[4] + pb[4]) / 2, (pa[3] + pb[3]) / 2, 0];
+      const lama = (d, z1, z2, colore, k2 = 1) => {
+        const [cg, cn] = tinte(colore, k2);
+        segnali.quad([pa[0] + nn[0] * d, pa[1] + nn[1] * d, za + z1], [pb[0] + nn[0] * d, pb[1] + nn[1] * d, zb + z1], [pb[0] + nn[0] * d, pb[1] + nn[1] * d, zb + z2], [pa[0] + nn[0] * d, pa[1] + nn[1] * d, za + z2], nn, cg, cn);
+      };
+      // La lama: la faccia verso la strada (in due, la piega in mezzo più scura), e il retro.
+      const mezzo = (GUARDRAIL.da + GUARDRAIL.a) / 2;
+      lama(0, GUARDRAIL.da, mezzo, ACCIAIO, 0.88);
+      lama(0, mezzo, GUARDRAIL.a, ACCIAIO, 1.06);
+      const [rg, rn] = tinte(ACCIAIO, 0.7);
+      segnali.quad([pb[0] - nn[0] * 0.03, pb[1] - nn[1] * 0.03, zb + GUARDRAIL.da], [pa[0] - nn[0] * 0.03, pa[1] - nn[1] * 0.03, za + GUARDRAIL.da], [pa[0] - nn[0] * 0.03, pa[1] - nn[1] * 0.03, za + GUARDRAIL.a], [pb[0] - nn[0] * 0.03, pb[1] - nn[1] * 0.03, zb + GUARDRAIL.a], [-nn[0], -nn[1], 0], rg, rn);
+      // I paletti, dietro la lama, ogni [GUARDRAIL.ogni] metri (contati dall'inizio della via).
+      for (let sp = Math.ceil(a.s / GUARDRAIL.ogni) * GUARDRAIL.ogni; sp < b.s; sp += GUARDRAIL.ogni) {
+        if (sp - ultimoPalo < GUARDRAIL.ogni / 2) continue;
+        ultimoPalo = sp;
+        // Due facce sole: quella verso la strada e quella verso chi arriva
+        // (le altre non si vedono dalla carreggiata): quattro triangoli.
+        const [px, py, ph, ptx, pty] = puntoA(r, sp, bordoD - GUARDRAIL.fuori - 0.1);
+        const w = GUARDRAIL.largo / 2;
+        const [qx, qy] = [-pty, ptx];
+        const z1 = ph + z0 - 0.05;
+        const z2 = ph + z0 + GUARDRAIL.alti;
+        const P = (u, o, z) => [px + ptx * u + qx * o, py + pty * u + qy * o, z];
+        segnali.quad(P(-w, w, z1), P(w, w, z1), P(w, w, z2), P(-w, w, z2), [qx, qy, 0], ...PALETTO);
+        const [sg2, sn2] = tinte(PALETTO, 0.8);
+        segnali.quad(P(-w, -w, z1), P(-w, w, z1), P(-w, w, z2), P(-w, -w, z2), [-ptx, -pty, 0], sg2, sn2);
+      }
+      conti.guardrail++;
+    };
+    const lungo = [];
+    for (let k = 0; k <= n; k++) {
+      if (k < n && lame[k]) {
+        lungo.push(lame[k]);
+        continue;
+      }
+      if (lungo.length >= 2) {
+        const punti = lungo.map((l) => [...puntoA(r, l.s, bordoD - GUARDRAIL.fuori), l]);
+        for (const [ka, kb] of pezziDiritti(punti.map((q) => [q[0], q[1], q[2], q[2]]), dentro)) mettiLama(punti[ka], punti[kb]);
+      }
+      lungo.length = 0;
+    }
+  });
+  return conti;
+}
+
+/** Quanto può scostarsi (m) dal pezzo dritto un campione che si salta, e quanto è lungo al più un pezzo. */
+const DIRITTO = { scarto: 0.04, lungo: 30 };
+
+/**
+ * I pezzi `[da, a]` (indici di [punti], `[x, y, z, z2]` in fila) in cui
+ * disegnare una barriera: sui rettilinei pochi e lunghi (i campioni in mezzo
+ * stanno sul pezzo dritto, a meno di [DIRITTO.scarto]), in curva fitti. Solo
+ * quelli col mezzo dentro la tessera ([dentro]); e dove la barriera passa il
+ * bordo della tessera, campione per campione: le due tessere li tagliano
+ * negli stessi punti, senza buchi né doppioni.
+ */
+export function pezziDiritti(punti, dentro) {
+  const out = [];
+  const n = punti.length;
+  const mezzoDentro = (k) => dentro((punti[k - 1][0] + punti[k][0]) / 2, (punti[k - 1][1] + punti[k][1]) / 2);
+  const diritto = (a, b) => {
+    const [A, B] = [punti[a], punti[b]];
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    if (l > DIRITTO.lungo) return false;
+    for (let j = a + 1; j < b; j++) {
+      const Q = punti[j];
+      const u = l > 1e-9 ? ((Q[0] - A[0]) * (B[0] - A[0]) + (Q[1] - A[1]) * (B[1] - A[1])) / (l * l) : 0;
+      const d = Math.hypot(A[0] + (B[0] - A[0]) * u - Q[0], A[1] + (B[1] - A[1]) * u - Q[1]);
+      if (d > DIRITTO.scarto || Math.abs(A[2] + (B[2] - A[2]) * u - Q[2]) > DIRITTO.scarto || Math.abs(A[3] + (B[3] - A[3]) * u - Q[3]) > DIRITTO.scarto) return false;
+    }
+    return true;
+  };
+  for (let k = 1; k < n; ) {
+    if (!mezzoDentro(k)) {
+      k++;
+      continue;
+    }
+    // Una fila di tratti dentro, tutta intera: da k - 1 a j.
+    let j = k;
+    while (j + 1 < n && mezzoDentro(j + 1)) j++;
+    // Il primo e l'ultimo tratto restano corti (il bordo della tessera passa lì vicino).
+    let a = k - 1;
+    const inizio = a > 0 ? a + 1 : a;
+    const fine = Math.max(inizio, j < n - 1 ? j - 1 : j);
+    if (inizio > a) out.push([a, inizio]);
+    a = inizio;
+    while (a < fine) {
+      let b = a + 1;
+      while (b + 1 <= fine && diritto(a, b + 1)) b++;
+      out.push([a, b]);
+      a = b;
+    }
+    if (fine < j) out.push([fine, j]);
+    k = j + 1;
+  }
+  return out;
+}
+
 /**
  * La segnaletica di una tessera. [strade]: le vie (vedi `normalizza` in
  * corsie.js) con `xy` (la geometria da disegnare, metri della tessera),
  * `xyVia` (quella vera, per i nodi) e `h` (la quota di ogni punto di `xy`);
  * [nodi]: con `xy`. [sopra(hw)]: quanto sopra la quota sta l'asfalto;
- * [meta]: mezzo lato della tessera. Restituisce le tre geometrie.
+ * [meta]: mezzo lato della tessera. [ombre]: un [Costruttore] per le ombre
+ * delle barriere (quelle della tessera), e [sole] di quanto si sposta
+ * l'ombra di un punto alto un metro (vedi [barriere]). Restituisce le
+ * geometrie, e i conti delle righe e delle barriere.
  */
-export function costruisciSegnaletica({ strade, nodi = [], sopra = () => 0.2, meta, rotonde = [] }) {
-  const asfalto = new Costruttore();
+export function costruisciSegnaletica({ strade, nodi = [], sopra = () => 0.2, meta, rotonde = [], ombre = null, sole = [0.5, 0.5] }) {
+  // (Coi colori: le banchine, vedi [BANCHINA].)
+  const asfalto = new Costruttore({ colori: true });
   const vernice = new Costruttore();
   const segnali = new Costruttore({ colori: true });
   // Coi colori nei vertici (le facce, gli scivoli) e le uv (le lastre, il cordolo).
@@ -1157,11 +1522,17 @@ export function costruisciSegnaletica({ strade, nodi = [], sopra = () => 0.2, me
     // sulle vie dritte): i triangoli risparmiati qui e nelle righe pagano
     // gli angoli tondi dei marciapiedi.
     const stretta = rastremature[i];
-    if (stretta) {
-      // Con dei punti lungo la rastrematura (su un rettilineo la via ne ha due soli).
-      const { pz, fissi } = pezzoConTagli(r, 0, L, stretta.tagli);
-      striscia(asfalto, semplificaPezzo(pz, B.sinistra + mS, B.destra - mD, SEMPLIFICA_M * 0.75, fissi), (sv) => B.sinistra + mS + stretta.sinistra(sv), (sv) => B.destra - mD + stretta.destra(sv), z0, meta);
-    } else striscia(asfalto, semplificaPezzo(r, B.sinistra + mS, B.destra - mD, SEMPLIFICA_M * 0.75), B.sinistra + mS, B.destra - mD, z0, meta);
+    const bordoS = stretta ? (sv) => B.sinistra + mS + stretta.sinistra(sv) : () => B.sinistra + mS;
+    const bordoD = stretta ? (sv) => B.destra - mD + stretta.destra(sv) : () => B.destra - mD;
+    // Con dei punti lungo la rastrematura (su un rettilineo la via ne ha due soli).
+    const { pz, fissi } = stretta ? pezzoConTagli(r, 0, L, stretta.tagli) : { pz: r, fissi: new Set() };
+    const pochi = semplificaPezzo(pz, B.sinistra + mS, B.destra - mD, SEMPLIFICA_M * 0.75, fissi);
+    if (conBanchine(v)) {
+      // Le corsie, e le banchine col loro tono (vedi [BANCHINA]).
+      striscia(asfalto, pochi, (sv) => Math.min(B.sinistra, bordoS(sv)), (sv) => Math.max(B.destra, bordoD(sv)), z0, meta);
+      striscia(asfalto, pochi, (sv) => Math.max(B.sinistra, bordoS(sv)), B.sinistra, z0, meta, BANCHINA);
+      striscia(asfalto, pochi, B.destra, (sv) => Math.min(B.destra, bordoD(sv)), z0, meta, BANCHINA);
+    } else striscia(asfalto, pochi, stretta ? bordoS : B.sinistra + mS, stretta ? bordoD : B.destra - mD, z0, meta);
     // I capi tondi: dove due vie si incontrano di sbieco non resta un dente.
     for (const fine of [0, 1]) {
       const p = r[fine ? r.length - 1 : 0];
@@ -1508,6 +1879,10 @@ export function costruisciSegnaletica({ strade, nodi = [], sopra = () => 0.2, me
     }
   }
 
+  // ── Lo spartitraffico e il guardrail (vedi [barriere]) ─────────────
+  copertura ??= asfaltoDelleVie(strade, ricche, bordiAsfalto);
+  const conti = barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta, segnali, ombre, sole });
+
   // ── Strisce, linee d'arresto, semafori ─────────────────────────────
   const fatti = new Set();
   // Dove sta ogni semaforo (la cima del primo palo dell'incrocio): sopra la
@@ -1712,5 +2087,5 @@ export function costruisciSegnaletica({ strade, nodi = [], sopra = () => 0.2, me
       segnali.tri(a0, b1, a1);
     }
   }
-  return { asfalto, vernice, segnali, marciapiedi, righe, semafori };
+  return { asfalto, vernice, segnali, marciapiedi, righe, semafori, barriere: conti };
 }

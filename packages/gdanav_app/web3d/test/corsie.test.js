@@ -392,3 +392,99 @@ test('le corsie che cambiano davvero restano: a un bivio, o su un pezzo lungo', 
   const e = preparaCorsie({ v: 1, strade: [pezzo(1, 0, 1500, { lanes: '3' }), pezzo(2, 1500, 1750), pezzo(3, 1750, 3000, { lanes: '4' })] });
   assert.equal(quante(e)[2], 2);
 });
+
+/*
+ * Un tratto d'autostrada inventato, verso est lungo y = 0, a tre corsie:
+ * un'entrata da destra a 1500 m con la corsia d'accelerazione (quattro
+ * corsie fino a 1700), tre corsie fino a 2100, la corsia di decelerazione
+ * (quattro) fino all'uscita a 2250, poi di nuovo tre.
+ */
+function entrataEUscita(tagUscita = {}) {
+  const rampa = (id, da, a) => ({ id, hw: 'motorway_link', oneway: 'yes', g: [da[0] * M, da[1] * M, a[0] * M, a[1] * M] });
+  return preparaCorsie({
+    v: 1,
+    strade: [
+      pezzo(1, 0, 1500, { lanes: '3' }),
+      rampa(11, [1300, -40], [1500, 0]),
+      pezzo(2, 1500, 1700, { lanes: '4' }),
+      pezzo(3, 1700, 2100, { lanes: '3' }),
+      pezzo(4, 2100, 2250, { lanes: '4', ...tagUscita }),
+      rampa(12, [2250, 0], [2450, -40]),
+      pezzo(5, 2250, 4000, { lanes: '3' }),
+    ],
+  });
+}
+
+test('fra una corsia d\'accelerazione e una di decelerazione la carreggiata ha le sue tre corsie, non quattro', () => {
+  assert.deepEqual(quante(entrataEUscita()), { 1: 3, 11: 1, 2: 4, 3: 3, 4: 4, 12: 1, 5: 3 });
+  // Anche se solo una delle due lo dice (le frecce dell'uscita, senza rampe vicine non si saprebbe).
+  assert.equal(quante(entrataEUscita({ 'turn:lanes': '|||slight_right' }))[3], 3);
+});
+
+test('la corsia in più sporge a destra: le corsie che vanno dritte restano sulla linea, e il percorso con loro', () => {
+  const c = entrataEUscita();
+  const per = Object.fromEntries(c.strade.map((v) => [v.id, v]));
+  // Il pezzo a quattro corsie spostato tutto di mezza corsia a destra; chi gli arriva e chi ne riparte no.
+  for (const id of [2, 4]) {
+    const r = per[id].raccordo;
+    assert.ok(vicino(r.o0, -3.75 / 2) && vicino(r.o1, -3.75 / 2), `pezzo ${id}: ${JSON.stringify(r)}`);
+    assert.ok(r.t0 > 140 && r.t1 > 140, 'per tutta la sua lunghezza');
+    // Senza la corsia d'emergenza: c'è quella in più.
+    assert.ok(per[id].margini[1] < 1);
+  }
+  for (const id of [1, 3, 5]) assert.ok(Math.abs(per[id].raccordo.o0) < 0.05 && Math.abs(per[id].raccordo.o1) < 0.05, `carreggiata ${id} dritta: ${JSON.stringify(per[id].raccordo)}`);
+  // La rampa che entra finisce sulla corsia in più (la quarta, 7,5 m a destra della linea).
+  assert.ok(vicino(per[11].raccordo.o1, -7.5, 0.01), `rampa ${per[11].raccordo.o1}`);
+  assert.ok(vicino(per[12].raccordo.o0, -7.5, 0.01), `uscita ${per[12].raccordo.o0}`);
+  // Il percorso dritto: sulla corsia di destra delle tre, sempre alla stessa distanza dalla linea.
+  for (const v of c.strade) {
+    v.xy = [];
+    for (let i = 0; i < v.llVia.length; i += 2) v.xy.push([v.llVia[i] / M, v.llVia[i + 1] / M]);
+  }
+  const punti = [];
+  for (let x = 0; x <= 4000; x += 4) punti.push([x, 0]);
+  const r = corsieLungoIlPercorso(punti, new IndiceCorsie(c.strade));
+  for (let k = 250; k < 900; k++) {
+    assert.ok(vicino(r.sposta[k], -3.75, 0.02), `a ${k * 4} m il percorso si sposta: ${r.sposta[k].toFixed(2)}`);
+    // E il mezzo della corsia sotto, lì dove sta l'asfalto.
+    assert.ok(vicino(r.centri[k][1], -3.75, 0.02), `a ${k * 4} m la corsia sta a ${r.centri[k][1].toFixed(2)}`);
+  }
+});
+
+test('chi va dritto non prende la corsia d\'accelerazione', () => {
+  assert.deepEqual(corsieAdatte(frecceCorsie('through|through|through|merge_to_left'), 'through'), [0, 1, 2]);
+  // Se sono tutte così, tutte.
+  assert.deepEqual(corsieAdatte(frecceCorsie('merge_to_left|merge_to_left'), 'through'), [0, 1]);
+});
+
+test('in autostrada il cambio di corsia è lungo e morbido; in città più corto', () => {
+  // Quattro corsie per tre chilometri, l'ultima esce: chi esce passa dalla terza alla quarta.
+  const larghezza = (hw) => {
+    const strade = [
+      { id: 1, hw, lanes: '4', oneway: 'yes', 'turn:lanes': '|||slight_right', g: [-3000, 0, 0, 0] },
+      { id: 2, hw, lanes: '3', oneway: 'yes', g: [0, 0, 600, 0] },
+      { id: 3, hw: hw + '_link', oneway: 'yes', g: [0, 0, 100, -25, 300, -110] },
+    ].map(normalizza);
+    for (const v of strade) {
+      v.xy = [];
+      for (let i = 0; i < v.ll.length; i += 2) v.xy.push([v.ll[i], v.ll[i + 1]]);
+      v.llVia = v.ll;
+    }
+    const rr = raccordi(strade);
+    strade.forEach((v, i) => (v.raccordo = rr[i]));
+    const punti = [];
+    for (let x = -3000; x <= 0; x += 4) punti.push([x, 0]);
+    for (let k = 1; k <= 25; k++) punti.push([k * 4, -k]);
+    const r = corsieLungoIlPercorso(punti, new IndiceCorsie(strade), { orizzonte: 1200 });
+    // Fra il 10 e il 90 per cento del passaggio, quanti metri.
+    const a = r.sposta[100];
+    const b = r.sposta[700];
+    const dentro = [...r.sposta.slice(100, 700)].filter((s) => (s - a) / (b - a) > 0.1 && (s - a) / (b - a) < 0.9);
+    return { metri: dentro.length * 4, salto: b - a };
+  };
+  const auto = larghezza('motorway');
+  const citta = larghezza('primary');
+  assert.ok(auto.salto < -3 && citta.salto < -3, 'una corsia a destra');
+  assert.ok(auto.metri >= 70, `in autostrada ${auto.metri} m`);
+  assert.ok(citta.metri <= 40, `in città ${citta.metri} m`);
+});

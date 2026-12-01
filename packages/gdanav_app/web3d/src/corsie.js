@@ -97,6 +97,8 @@ const intero = (v) => {
 const base = (hw) => String(hw ?? '').replace(/_link$/, '');
 const raccordo = (hw) => String(hw ?? '').endsWith('_link');
 const grande = (hw) => base(hw) === 'motorway' || base(hw) === 'trunk';
+/** La carreggiata di un'autostrada o di una superstrada (non una rampa). */
+const carreggiataGrande = (hw) => grande(hw) && !raccordo(hw);
 
 /**
  * Quanto è larga una corsia, in metri. Le norme italiane: 3,75 in
@@ -244,18 +246,21 @@ export function normalizza(s) {
   return v;
 }
 
+/** La banchina a destra della corsia d'accelerazione o di decelerazione (m): al posto di quella d'emergenza. */
+export const MARGINE_AUSILIARIA_M = 0.6;
+
 /**
  * L'asfalto fuori dalle corsie, `[sinistra, destra]` nel verso della via:
  * in autostrada la banchina a sinistra e la corsia di emergenza a destra
- * (che non c'è dove la corsia più a destra è quella che esce: lì ne prende
- * il posto); sulle rampe e nelle strade una banchina.
+ * (che non c'è dove la corsia più a destra è quella che esce, o quella che
+ * entra: lì ne prende il posto); sulle rampe e nelle strade una banchina.
  */
 export function margini(v) {
   const b = base(v.hw);
   const ultima = v.frecce?.[v.frecce.length - 1] ?? [];
-  const esce = ultima.some((f) => f.includes('right'));
-  if (v.senso && !raccordo(v.hw) && b === 'motorway') return [0.7, esce ? 0.6 : 3.0];
-  if (v.senso && !raccordo(v.hw) && b === 'trunk') return [0.5, esce ? 0.6 : 1.5];
+  const esce = ultima.some((f) => f.includes('right') || f === 'merge_to_left');
+  if (v.senso && !raccordo(v.hw) && b === 'motorway') return [0.7, esce ? MARGINE_AUSILIARIA_M : 3.0];
+  if (v.senso && !raccordo(v.hw) && b === 'trunk') return [0.5, esce ? MARGINE_AUSILIARIA_M : 1.5];
   /* A doppio senso ogni lato è la destra di chi ci va: la stessa banchina
    * delle due carreggiate (o delle due rampe) in cui la strada poi si
    * divide. Con la banchina stretta delle strade di città, dove una
@@ -711,6 +716,60 @@ export function raccordi(strade) {
       else Object.assign(out[j], { o0: o, t0: t });
     }
   });
+  /* Il pezzo di carreggiata con la corsia d'accelerazione o di
+   * decelerazione: fra una via con [n] corsie e un'altra con [n] ne ha [n]
+   * più una (o due), aggiunte a destra.
+   *
+   * «La strada a destra non è coerente», col percorso a zig-zag in fondo.
+   * OpenStreetMap tira la linea della carreggiata dritta attraverso i nodi
+   * dove la corsia nasce e finisce, e la via con una corsia in più ha le
+   * corsie centrate sulla stessa linea: i raccordi le mettevano in fila coi
+   * capi, ma poi ognuna tornava sulla sua linea, e la carreggiata (le tre
+   * corsie che vanno dritte, e il percorso sopra) si spostava di mezza
+   * corsia a sinistra a ogni entrata e a ogni uscita, e ritorno, in una
+   * novantina di metri. Le corsie che vanno dritte stanno invece sulla
+   * linea, come prima e dopo; quella in più sporge a destra: il pezzo è
+   * spostato tutto di mezza corsia a destra (per corsia in più), e chi gli
+   * arriva o ne parte (la carreggiata, la rampa) si raccorda a lui così. */
+  const carreggiata = (v) => v.senso && !raccordo(v.hw) && !v.anello;
+  // La carreggiata che continua dal nodo (fra più rami della stessa classe, quello con più corsie).
+  const laSua = (j, lista) => {
+    const c = lista.filter((i) => i !== j && carreggiata(strade[i]) && base(strade[i].hw) === base(strade[j].hw)).sort((a, b) => strade[b].avanti - strade[a].avanti);
+    return c.length === 1 || (c.length > 1 && strade[c[0]].avanti > strade[c[1]].avanti) ? c[0] : null;
+  };
+  strade.forEach((v, j) => {
+    if (!carreggiata(v) || v.xy.length < 2 || soloSinistra(v)) return;
+    const prima = capi.get(chiave(v.xy[0]));
+    const dopo = capi.get(chiave(v.xy[v.xy.length - 1]));
+    if (!prima || !dopo) return;
+    const p = laSua(j, prima.entrano);
+    const d = laSua(j, dopo.escono);
+    if (p === null || d === null || strade[p].avanti !== strade[d].avanti) return;
+    const piu = v.avanti - strade[p].avanti;
+    if (piu < 1 || piu > 2 || lunghezza(v) >= CORSIE_CORTO_M) return;
+    const o = (-piu * v.lw) / 2;
+    const L = lunghezza(v);
+    // Chi si raccordava a lui (ai suoi capi), ora più in là di [o].
+    for (const i of prima.entrano) if (i !== j && out[i].t1 > 0) out[i].o1 += o;
+    for (const i of dopo.escono) if (i !== j && out[i].t0 > 0) out[i].o0 += o;
+    // (Anche chi non aveva un raccordo: la rampa che entra o esce dritta.)
+    for (const i of prima.entrano) {
+      if (i === j || out[i].t1 > 0 || i === p) continue;
+      out[i].o1 = o;
+      out[i].t1 = Math.min(grande(strade[i].hw) ? RACCORDO_M.grande : RACCORDO_M.altro, lunghezza(strade[i]) * 0.6);
+    }
+    for (const i of dopo.escono) {
+      if (i === j || out[i].t0 > 0 || i === d) continue;
+      out[i].o0 = o;
+      out[i].t0 = Math.min(grande(strade[i].hw) ? RACCORDO_M.grande : RACCORDO_M.altro, lunghezza(strade[i]) * 0.6);
+    }
+    // (E a destra niente corsia d'emergenza: lì c'è quella in più, vedi [margini].)
+    out[j] = { o0: o, t0: L, o1: o, t1: L, ausiliaria: piu };
+  });
+  for (const r of out) {
+    if (Math.abs(r.o0) < 0.05) Object.assign(r, { o0: 0, t0: 0 });
+    if (Math.abs(r.o1) < 0.05) Object.assign(r, { o1: 0, t1: 0 });
+  }
   // Spostata uguale ai due capi (il pezzo con la corsia in più per svoltare,
   // fra due pezzi senza): spostata tutta, non a onda fra un capo e l'altro.
   strade.forEach((v, i) => {
@@ -808,12 +867,34 @@ export function corsieUniformi(strade, tutte = []) {
     });
     if (!cambiato) break;
   }
+  /* Se la corsia in più della via [j] nasce (o muore) a un'entrata (o a
+   * un'uscita): al capo [fine] le arriva una rampa, o un'altra via oltre a
+   * quella della carreggiata; e la via è corta (una corsia d'accelerazione,
+   * di decelerazione). O lo dicono le sue frecce, sulla corsia di destra. */
+  const ramoAlCapo = (j, fine) => {
+    const w = strade[j];
+    const altre = (tocchi.get(chiave(w.ll, fine ? w.ll.length - 2 : 0)) ?? []).filter(([k]) => k !== j);
+    const rampa = altre.length >= 2 || altre.some(([k]) => k >= 0 && raccordo(strade[k].hw));
+    const ultima = w.frecce?.at(-1) ?? [];
+    const freccia = fine ? ultima.some((f) => f.includes('right')) : ultima.includes('merge_to_left');
+    return freccia || (rampa && dati[j].lungo < CORSIE_CORTO_M);
+  };
   // Le vie corte con meno corsie fra due uguali.
   strade.forEach((v, i) => {
     if (!dati[i].conTag || dati[i].curata || dati[i].lungo >= CORSIE_CORTO_M) return;
     const p = continua(i, false);
     const d = continua(i, true);
     if (p === null || d === null || corsie[p] !== corsie[d] || corsie[p] <= corsie[i]) return;
+    /* «C'è una corsia in più oltre la linea continua a destra.» Fra
+     * un'entrata e un'uscita vicine la carreggiata ha tre corsie, e quattro
+     * solo prima (la corsia d'accelerazione, che finisce) e dopo (quella di
+     * decelerazione, che comincia): quattro e quattro attorno a un pezzo
+     * corto con tre, e il pezzo ne prendeva quattro. Per cinquecento metri
+     * una corsia che non c'è, col percorso sopra (è la più a destra), e a
+     * scalino dentro e fuori da lei ai due capi. Dove la corsia in più di
+     * quella prima nasce a un'entrata, o quella dopo muore a un'uscita, le
+     * corsie cambiano davvero: restano quelle dei dati. */
+    if (ramoAlCapo(p, false) || ramoAlCapo(d, true)) return;
     corsie[i] = corsie[p];
     cambiate.set(i, corsie[p]);
   });
@@ -883,6 +964,7 @@ export function preparaCorsie(dati) {
   const rr = raccordi(strade);
   strade.forEach((v, i) => {
     const r = rr[i];
+    if (r.ausiliaria) v.margini = [v.margini[0], Math.min(v.margini[1], MARGINE_AUSILIARIA_M)];
     v.raccordo = r;
     // La geometria vera resta per i nodi (chi tocca chi) e per agganciare il
     // percorso, che segue le vie di sempre; `ll` è quella da disegnare.
@@ -1027,6 +1109,10 @@ export function corsieAdatte(frecce, dir) {
   });
   if (!out.length) frecce.forEach((f, i) => (!f.length || f.includes('through')) && out.push(i));
   if (!out.length) out = frecce.map((_, i) => i);
+  // Chi va dritto non prende la corsia d'accelerazione (`merge_to_left`, la
+  // più a destra: finisce poco più in là), se ce ne sono di dritte davvero.
+  const confluisce = (i) => frecce[i].length > 0 && frecce[i].every((x) => x.startsWith('merge_to_'));
+  if (dir === 'through' && out.some((i) => !confluisce(i))) out = out.filter((i) => !confluisce(i));
   return out;
 }
 
@@ -1117,6 +1203,9 @@ export class IndiceCorsie {
     return out;
   }
 }
+
+/** Su quanti metri (circa) si leviga il cambio di corsia sulle carreggiate delle autostrade e delle superstrade. */
+export const MORBIDEZZA_GRANDE_M = 80;
 
 /** Oltre la sua carreggiata (più un poco), quanto costa ogni metro in più dalla via. */
 const FUORI_COSTO = 1;
@@ -1492,6 +1581,11 @@ export function corsieLungoIlPercorso(punti, indice, { passo = 4, s0 = 0, orizzo
     if (sugg) adatte = sugg.giuste.map((g, i) => (g ? i : -1)).filter((i) => i >= 0);
     let c = v.condivisa ? 0 : scegliCorsia(nc, d, adatte);
     if (corsieDopo[k] < nc) c = Math.min(c, Math.max(0, corsieDopo[k] - 1));
+    // Sul pezzo con la corsia d'accelerazione o di decelerazione (vedi
+    // [raccordi]), senza frecce: chi va dritto resta sulle corsie che vanno
+    // dritte, chi esce a destra prende quella in più.
+    const inPiu = av ? (v.raccordo?.ausiliaria ?? 0) : 0;
+    if (inPiu && !frecce && !sugg && (d === 'through' || aSinistra(d))) c = Math.min(c, Math.max(0, nc - 1 - inPiu));
     corsie[k] = c;
     // Il mezzo della corsia (col raccordo della via, vedi [raccordi]), e
     // quanto sta di lato rispetto al percorso.
@@ -1615,7 +1709,25 @@ export function corsieLungoIlPercorso(punti, indice, { passo = 4, s0 = 0, orizzo
   // per pezzo, fra uno spigolo e l'altro: allo spigolo il pezzo continua col
   // suo ultimo valore (non con la media dei soli punti di qua), la corsia
   // arriva fin lì intera.
+  //
+  // «In fondo il percorso fa uno scalino a zig-zag»: in autostrada il cambio
+  // di corsia in una trentina di metri, visto da dietro l'auto a qualche
+  // centinaio di metri, è un dente: la prospettiva schiaccia la strada e
+  // la S diventa due spigoli. Sulle carreggiate delle autostrade e delle
+  // superstrade (non sulle rampe) il passaggio è più lungo,
+  // [MORBIDEZZA_GRANDE_M], come lo fa chi guida a cento all'ora.
   const r = Math.max(1, Math.round(morbidezza / passo / 2));
+  const rGrande = Math.max(r, Math.round(MORBIDEZZA_GRANDE_M / passo / 2));
+  const raggi = Int32Array.from(via, (i) => (i >= 0 && carreggiataGrande(strade[i].hw) ? rGrande : r));
+  /** I raggi della levigatura del pezzo [lo]..[hi], coi [prima] e [dopo] punti fermi ai due capi. */
+  const raggiDi = (lo, hi, prima, dopo) => {
+    const out = new Int32Array(prima + hi + 1 - lo + dopo);
+    out.fill(raggi[lo], 0, prima);
+    out.set(raggi.subarray(lo, hi + 1), prima);
+    out.fill(raggi[hi], prima + hi + 1 - lo);
+    return out;
+  };
+  const rMax = raggi.some((x) => x === rGrande) ? rGrande : r;
   const liscio = new Float64Array(n);
   let lo = 0;
   for (const hi of [...spigoli.map((g) => g.k), n - 1]) {
@@ -1630,13 +1742,13 @@ export function corsieLungoIlPercorso(punti, indice, { passo = 4, s0 = 0, orizzo
       racc[j] = racc[j - 1] + (stessa ? diRaccordo[k] - diRaccordo[k - 1] : 0);
     }
     const pezzo = riempi(sposta.slice(lo, hi + 1).map((v, j) => v - racc[j]));
-    const prima = lo > 0 ? 2 * r : 0;
-    const dopo = hi < n - 1 ? 2 * r : 0;
+    const prima = lo > 0 ? 2 * rMax : 0;
+    const dopo = hi < n - 1 ? 2 * rMax : 0;
     const lungo = new Float64Array(prima + pezzo.length + dopo);
     lungo.fill(pezzo[0], 0, prima);
     lungo.set(pezzo, prima);
     lungo.fill(pezzo[pezzo.length - 1], prima + pezzo.length);
-    const l = liscia(lungo, r);
+    const l = liscia(lungo, raggiDi(lo, hi, prima, dopo));
     for (let j = 0; j < pezzo.length; j++) liscio[lo + j] = l[prima + j] + racc[j];
     lo = hi + 1;
   }
@@ -1690,13 +1802,13 @@ export function corsieLungoIlPercorso(punti, indice, { passo = 4, s0 = 0, orizzo
     }
     if (prima >= 0) {
       riempi(scala);
-      const prima2 = lo > 0 ? 2 * r : 0;
-      const dopo = hi < n - 1 ? 2 * r : 0;
+      const prima2 = lo > 0 ? 2 * rMax : 0;
+      const dopo = hi < n - 1 ? 2 * rMax : 0;
       const lungo = new Float64Array(prima2 + scala.length + dopo);
       lungo.fill(scala[0], 0, prima2);
       lungo.set(scala, prima2);
       lungo.fill(scala[scala.length - 1], prima2 + scala.length);
-      const l = liscia(lungo, r);
+      const l = liscia(lungo, raggiDi(lo, hi, prima2, dopo));
       for (let j = 0; j < scala.length; j++) resto[lo + j] = l[prima2 + j] - scala[j];
     }
     lo = hi + 1;
@@ -1782,7 +1894,10 @@ export function riempi(a) {
   return a;
 }
 
-/** Una media mobile di ±[r] punti (due volte: il cambio di corsia è una S morbida). */
+/**
+ * Una media mobile di ±[r] punti (due volte: il cambio di corsia è una S
+ * morbida). [r]: un numero, o uno per punto (più larga in autostrada).
+ */
 export function liscia(a, r) {
   let x = Float64Array.from(a);
   for (let giro = 0; giro < 2; giro++) {
@@ -1790,7 +1905,8 @@ export function liscia(a, r) {
     for (let k = 0; k < x.length; k++) {
       let s = 0;
       let c = 0;
-      for (let j = Math.max(0, k - r); j <= Math.min(x.length - 1, k + r); j++) {
+      const rk = typeof r === 'number' ? r : r[k];
+      for (let j = Math.max(0, k - rk); j <= Math.min(x.length - 1, k + rk); j++) {
         s += x[j];
         c++;
       }
