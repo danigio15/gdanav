@@ -93,6 +93,11 @@ class EstrattoOsm {
   final strade = <int, List<int>>{};
   final relazioni = <(Map<String, String>, List<(String, int, String)>)>[];
 
+  /// Le relazioni già lette: gli estratti a pezzi (l'Italia in cinque, scaricati
+  /// in parallelo) ripetono quelle che stanno a cavallo di due pezzi, e un Tutor
+  /// non deve comparire due volte.
+  final _relazioniViste = <int>{};
+
   /// Le righe di `osmium cat -f opl`: `n1 v1 … Tchiave=valore x9.1 y45.4`,
   /// `w2 … Nn1,n2`, `r3 … Ttype=enforcement Mn1@device,n2@from`.
   void leggi(String riga) {
@@ -114,6 +119,7 @@ class EstrattoOsm {
             if (n.length > 1) int.tryParse(n.substring(1)),
         ].nonNulls.toList();
       case 'r':
+        if (!_relazioniViste.add(id)) return;
         final membri = <(String, int, String)>[];
         for (final m in (campi['M'] ?? '').split(',')) {
           final chiocciola = m.indexOf('@');

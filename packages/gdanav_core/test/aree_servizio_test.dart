@@ -110,4 +110,20 @@ void main() {
     expect(servizio.servizi, {Servizio.diesel, Servizio.gpl, Servizio.ricarica, Servizio.bar});
     expect(aree.firstWhere((a) => a.sosta).servizi, {Servizio.bagni});
   });
+
+  test('gli estratti a pezzi ripetono le aree sul confine: si contano una volta', () {
+    final e = EstrattoAree();
+    const righe = [
+      '{"type":"Feature","id":"n1","geometry":{"type":"Point","coordinates":[20.0,40.0]},'
+          '"properties":{"highway":"services","name":"Confine"}}',
+      '{"type":"Feature","id":"n2","geometry":{"type":"Point","coordinates":[20.0005,40.0]},'
+          '"properties":{"amenity":"cafe"}}',
+    ];
+    for (final riga in [...righe, ...righe]) {
+      e.leggi(riga);
+    }
+    final aree = e.risolvi();
+    expect(aree, hasLength(1));
+    expect(aree.single.servizi, {Servizio.bar});
+  });
 }
