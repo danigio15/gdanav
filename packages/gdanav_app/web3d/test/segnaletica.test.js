@@ -1079,3 +1079,54 @@ test('il guardrail sul bordo di fuori, mezzo metro oltre l\'asfalto; non dove ac
   assert.equal(g.filter((q) => q[1] < 0 && q[0] > -95 && q[0] < 95).length, 0);
   assert.ok(g.some((q) => q[1] > 0 && Math.abs(q[0]) < 50));
 });
+
+test('niente guardrail nella cuspide fra la carreggiata e la rampa che esce o entra, né un pezzo corto fra le due', () => {
+  // «Una barriera grigia corta in mezzo alla strada, fra la carreggiata e la
+  // corsia che esce.» Verso est, un'uscita che si stacca a x = 0 e un'entrata
+  // che arriva a x = 150, tutte e due a destra (a sud), a raso.
+  const { est, ovest, y } = dueCarreggiate(3);
+  const uscita = via({ id: 5, hw: 'motorway_link', oneway: 'yes' }, fitta([0, -y], [200, -y - 40], 10));
+  const entrata = via({ id: 6, hw: 'motorway_link', oneway: 'yes' }, fitta([60, -y - 36], [150, -y], 10));
+  const sg = costruisciSegnaletica({ strade: [est, ovest, uscita, entrata], meta: 250 });
+  // Il guardrail della carreggiata verso est: mezzo metro oltre il bordo destro dell'asfalto.
+  const bordo = y + (3 * 3.75) / 2 + 3;
+  const g = vertici(sg.segnali, (_, yy) => yy < -bordo + 0.3 && yy > -bordo - 1);
+  assert.ok(g.some((q) => q[0] < -20), "prima dell'uscita c'è");
+  assert.ok(g.some((q) => q[0] > 190), "dopo l'entrata c'è");
+  // Fra le due rampe, nella cuspide (da dove l'asfalto della rampa esce
+  // da quello della carreggiata) e nel pezzo corto in mezzo, niente.
+  const inMezzo = g.filter((q) => q[0] > 34 && q[0] < 132);
+  assert.equal(inMezzo.length, 0, `guardrail fra x = ${Math.min(...inMezzo.map((q) => q[0])).toFixed(0)} e ${Math.max(...inMezzo.map((q) => q[0])).toFixed(0)}`);
+});
+
+test('dopo il nodo di un\'uscita niente guardrail, anche se la rampa fra le corsie non c\'è (l\'area di servizio)', () => {
+  // L'uscita per un'area di servizio: il nodo `motorway_junction` sulla
+  // carreggiata verso est a x = 0, la strada dell'area (di servizio) che il
+  // relay non manda. La mappa la disegna, e il guardrail ci passava sopra.
+  const { est, ovest, y } = dueCarreggiate(3);
+  const sg = costruisciSegnaletica({ strade: [est, ovest], nodi: [{ id: 9, highway: 'motorway_junction', xy: [0, -y] }], meta: 250 });
+  const bordo = y + (3 * 3.75) / 2 + 3;
+  const g = vertici(sg.segnali, (_, yy) => yy < -bordo + 0.3 && yy > -bordo - 1);
+  assert.ok(g.some((q) => q[0] < -20) && g.some((q) => q[0] > GUARDRAIL.cuspide + 10), 'prima e più in là c\'è');
+  assert.equal(g.filter((q) => q[0] > 1 && q[0] < GUARDRAIL.cuspide - 1).length, 0, 'nella cuspide no');
+  // Dall'altra parte (verso ovest) il guardrail resta.
+  assert.ok(vertici(sg.segnali, (x, yy) => yy > bordo - 0.3 && Math.abs(x) < 60).length > 0);
+});
+
+test('lo spartitraffico mai sulla corsia di una terza via: la rampa che si stacca a sinistra, col varco stretto', () => {
+  // Due carreggiate coi bordi dell'asfalto che si toccano; verso est, a
+  // x = 0, una rampa esce a sinistra dalla corsia di sinistra e si allarga
+  // piano verso il varco. La barriera della carreggiata saltava la rampa
+  // (sulla banchina, «la via che continua») e si metteva nel mezzo del
+  // varco, nella cuspide fra due strade nello stesso verso.
+  const { est, ovest, y } = dueCarreggiate(0);
+  const y0 = -y + 3.75;
+  const rampa = via({ id: 7, hw: 'motorway_link', oneway: 'yes' }, fitta([0, y0], [80, y0 + 3], 4));
+  const sg = costruisciSegnaletica({ strade: [est, ovest, rampa], meta: 250 });
+  const sullaRampa = (x, yy) => x >= 0 && x <= 60 && Math.abs(yy - (y0 + (3 * x) / 80)) < 1.75 + JERSEY.stacco;
+  const b = vertici(sg.segnali, (x, yy) => Math.abs(yy) < y && sullaRampa(x, yy));
+  assert.equal(b.length, 0, `${b.length} vertici della barriera sulla rampa, fra x = ${Math.min(...b.map((q) => q[0])).toFixed(0)} e ${Math.max(...b.map((q) => q[0])).toFixed(0)}`);
+  // Lontano dalla rampa la barriera c'è.
+  assert.ok(vertici(sg.segnali, (x, yy) => Math.abs(yy) < 1 && x < -40).length > 0);
+  assert.ok(vertici(sg.segnali, (x, yy) => Math.abs(yy) < 1 && x > 100).length > 0);
+});

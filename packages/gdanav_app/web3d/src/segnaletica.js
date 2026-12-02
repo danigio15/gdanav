@@ -489,6 +489,20 @@ export function asfaltoDelleVie(strade, ricche, bordi, cella = 16) {
       }
       return null;
     },
+    /**
+     * Come [sullaStriscia], ma salvo tutte le vie di [salve] (un `Set` di
+     * indici): l'asfalto di una terza via, se ce n'è uno sotto il punto.
+     */
+    diUnAltra(x, y, h, salve, margine = 0) {
+      for (const n of griglia.get(Math.floor(x / cella) * 100003 + Math.floor(y / cella)) ?? []) {
+        const q = pezzi[n];
+        if (salve.has(q.i) || Math.abs(q.h - h) > 2.5) continue;
+        const u = (x - q.ax) * q.tx + (y - q.ay) * q.ty;
+        if (u < -0.02 || u > q.l + 0.02) continue;
+        if (Math.abs((x - q.ax) * q.ty - (y - q.ay) * q.tx) < q.mezza + margine) return q;
+      }
+      return null;
+    },
     /** Se il punto sta sull'asfalto della via [i] (a [margine] metri dal bordo). */
     diVia(x, y, h, i, margine = 0.3) {
       for (const n of griglia.get(Math.floor(x / cella) * 100003 + Math.floor(y / cella)) ?? []) {
@@ -1019,8 +1033,20 @@ export function allineaICapi(strade, ricche, tocchi, chiave) {
  * la lama d'acciaio sui suoi paletti, mezzo metro oltre l'asfalto. Non dove
  * accanto c'è altro asfalto (una rampa che entra o esce, una corsia che
  * corre vicina): lì non c'è.
+ *
+ * «Una barriera grigia corta in mezzo alla strada, fra la carreggiata e la
+ * corsia che esce.» Il guardrail guardava solo i primi due metri oltre il
+ * bordo: dove la rampa d'uscita (o d'entrata) si stacca, appena il
+ * triangolo della cuspide passava i due metri cominciava un pezzo di lama
+ * lì in mezzo, fra due strade nello stesso verso, e la fascia del percorso
+ * che va verso l'uscita ci passava sopra. Il guardrail ora vuole libero
+ * tutto [GUARDRAIL.libero] (quanto lo spartitraffico, [SPARTITRAFFICO_M]),
+ * i pezzi più corti di [GUARDRAIL.minimo] non si fanno, e dopo il nodo di
+ * un'uscita (`motorway_junction`) per [GUARDRAIL.cuspide] metri nemmeno:
+ * lì la rampa si stacca, e quella di un'area di servizio fra le corsie non
+ * c'è proprio (è una strada di servizio), ma la mappa la disegna.
  */
-/** La barriera New Jersey (m): alta, mezza base, e quanto resta almeno fra lei e il bordo delle corsie. */
+/** La barriera New Jersey (m): alta, mezza base, e quanto resta almeno fra lei e il bordo delle corsie (anche di ogni altra via). */
 export const JERSEY = { alta: 0.95, base: 0.3, stacco: 0.3 };
 /** Il profilo di mezza barriera: `[dal mezzo verso la carreggiata, quota]` (m). */
 export const PROFILO_JERSEY = [
@@ -1030,8 +1056,13 @@ export const PROFILO_JERSEY = [
   [0.075, 0.95],
   [0, 0.95],
 ];
-/** Il guardrail (m): oltre il bordo dell'asfalto, la lama (da, a), i paletti (ogni, alti, larghi). */
-export const GUARDRAIL = { fuori: 0.5, da: 0.45, a: 0.78, ogni: 4, alti: 0.8, largo: 0.12, libero: 2.2 };
+/**
+ * Il guardrail (m): oltre il bordo dell'asfalto, la lama (da, a), i paletti
+ * (ogni, alti, larghi); quanto deve restare libero oltre il bordo, quanto è
+ * lungo almeno un pezzo, e per quanti metri dopo il nodo di un'uscita non
+ * c'è (la cuspide).
+ */
+export const GUARDRAIL = { fuori: 0.5, da: 0.45, a: 0.78, ogni: 4, alti: 0.8, largo: 0.12, libero: SPARTITRAFFICO_M, minimo: 24, cuspide: 120 };
 /** Ogni quanti metri si guarda il varco, e quanto è corta al più una barriera che non si fa. */
 const PASSO_BARRIERA_M = 2;
 const BARRIERA_MINIMA_M = 12;
@@ -1044,10 +1075,12 @@ const PALETTO = [[120, 126, 134], [118, 124, 138]];
  * Le barriere di una tessera, in [segnali] (e le ombre in [ombre], se c'è):
  * vedi sopra. [strade], [ricche], [bordiAsfalto], [copertura] e [sopra] come
  * in [costruisciSegnaletica]; [meta]: mezzo lato della tessera; [sole]:
- * di quanto si sposta l'ombra di un punto alto un metro (`[x, y]`).
- * Restituisce quante barriere e quanti guardrail ha fatto (i pezzi).
+ * di quanto si sposta l'ombra di un punto alto un metro (`[x, y]`);
+ * [uscite]: per via (l'indice), i metri lungo la sua linea dove ha il nodo
+ * di un'uscita. Restituisce quante barriere e quanti guardrail ha fatto (i
+ * pezzi).
  */
-export function barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta, segnali, ombre = null, sole = [0.5, 0.5] }) {
+export function barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta, segnali, ombre = null, sole = [0.5, 0.5], uscite = new Map() }) {
   // (Non sulle vie stimate dalla mappa: lì non si sa abbastanza, e niente si inventa.)
   const carreggiata = (v) => v.senso && grande(v.hw) && !rampa(v.hw) && !v.anello && !v.galleria && !v.stimata;
   const dentro = (x, y) => Math.abs(x) <= meta && Math.abs(y) <= meta;
@@ -1055,6 +1088,18 @@ export function barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta,
   const tinte = (c, k) => [tinta(c[0], k), tinta(c[1], k)];
   const conti = { barriere: 0, guardrail: 0 };
   const L0 = PROFILO_JERSEY.length;
+  // Le sole corsie di ogni via (senza le banchine), fatte una volta e solo se
+  // servono: niente barriera di traverso alle corsie di un'altra via.
+  let corsieSole = null;
+  const soloCorsie = () =>
+    (corsieSole ??= asfaltoDelleVie(
+      strade,
+      ricche,
+      strade.map((w) => {
+        const B = bordiCorsie(w);
+        return [B.sinistra, B.destra];
+      }),
+    ));
   strade.forEach((v, i) => {
     if (!carreggiata(v)) return;
     const r = ricche[i];
@@ -1077,11 +1122,17 @@ export function barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta,
       const limite = mS + SPARTITRAFFICO_M;
       let e = null;
       let q = null;
+      const salve = new Set([i]);
       for (let d = 0.05; d <= limite; d += 0.15) {
         const t = copertura.sullaStriscia(x + nx * d, y + ny * d, h, i);
         if (!t) continue;
-        // La via che continua questa (allo stesso nodo) sulla sua banchina: si va oltre.
-        if (t.tx * tx + t.ty * ty > 0.8 && d <= mS + 0.3) continue;
+        // La via che continua questa (allo stesso nodo) sulla sua banchina:
+        // si va oltre. Solo la carreggiata che la continua, non una rampa né
+        // un ramo d'altra classe che si stacca (lì c'è la cuspide, vedi sotto).
+        if (t.tx * tx + t.ty * ty > 0.8 && d <= mS + 0.3 && carreggiata(strade[t.i]) && base(strade[t.i].hw) === base(v.hw)) {
+          salve.add(t.i);
+          continue;
+        }
         // Il bordo vero, un poco più su.
         let a = Math.max(0, d - 0.15);
         let b = d;
@@ -1103,8 +1154,23 @@ export function barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta,
       if (G < 2 * (JERSEY.base + JERSEY.stacco)) return null;
       // In quota, col varco largo, ci sono i parapetti dei due viadotti.
       if ((h > 0.35 || q.quota > 0.35) && e - mS > 4.5) return null;
+      /* «Una barriera di cemento in mezzo alla carreggiata, accanto alla
+       * freccia, fra le corsie che vanno nello stesso verso.» Il varco si
+       * misura a una sola altezza della via; dove un'altra strada ci passa
+       * (il ramo che si stacca verso sinistra, la rampa che entra o esce
+       * dalla parte del varco, la carreggiata che si divide) la barriera
+       * stava sul suo asfalto, nella cuspide o di traverso a una corsia, col
+       * percorso sopra. La barriera intera (le due metà) sta solo fra le due
+       * carreggiate: non sull'asfalto di una terza via, e mai sulle corsie
+       * di nessun'altra. */
+      salve.add(q.i);
+      const o = B.sinistra + G / 2;
+      for (const po of [-JERSEY.base, 0, JERSEY.base]) {
+        const [bx, by] = puntoA(r, s, o + po);
+        if (copertura.diUnAltra(bx, by, h, salve) || soloCorsie().diUnAltra(bx, by, h, new Set([i, q.i]), JERSEY.stacco)) return null;
+      }
       const zMio = h + z0;
-      return { s: 0, o: B.sinistra + G / 2, z: zMio, zMezzo: (zMio + q.quota + sopraAsfalto(w, sopra)) / 2 };
+      return { s: 0, o, z: zMio, zMezzo: (zMio + q.quota + sopraAsfalto(w, sopra)) / 2 };
     });
     mezzi.forEach((m, k) => m && (m.s = ss[k]));
     // I buchi di un campione o due (un nodo, un capo tondo) si chiudono.
@@ -1220,11 +1286,18 @@ export function barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta,
     // ── Il guardrail, sul bordo di fuori (solo in autostrada) ──────────
     if (base(v.hw) !== 'motorway') return;
     const bordoD = bordiAsfalto[i][1];
+    // Ogni campione: `{s, h}`, o `null` dove accanto c'è altro asfalto (o la
+    // via sale), o `false` fuori dalla tessera (lì non si sa).
+    const usciteQui = uscite.get(i) ?? [];
     const lame = ss.map((s) => {
       const [x, y, h, tx, ty] = puntoA(r, s, bordoD);
-      if (Math.abs(x) > fuori || Math.abs(y) > fuori || h > 0.35) return null;
-      // A destra di chi va: (ty, -tx).
-      for (const d of [0.25, 0.8, 1.5, GUARDRAIL.libero]) if (copertura.sullaStriscia(x + ty * d, y - tx * d, h, i)) return null;
+      if (Math.abs(x) > fuori || Math.abs(y) > fuori) return false;
+      if (h > 0.35) return null;
+      // Dopo un'uscita la cuspide, anche se la rampa (o la strada di servizio
+      // dell'area, che fra le corsie non c'è) qui non si vede.
+      if (usciteQui.some((su) => s >= su - PASSO_BARRIERA_M && s - su <= GUARDRAIL.cuspide)) return null;
+      // A destra di chi va: (ty, -tx), fino a [GUARDRAIL.libero] oltre il bordo.
+      for (let d = 0.25; d < GUARDRAIL.libero + 0.3; d += 0.65) if (copertura.sullaStriscia(x + ty * d, y - tx * d, h, i)) return null;
       return { s, h };
     });
     let ultimoPalo = -Infinity;
@@ -1269,6 +1342,11 @@ export function barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta,
         lungo.push(lame[k]);
         continue;
       }
+      // Un pezzo corto fra due ostacoli (fra un'uscita e un'entrata, nella
+      // cuspide) non si fa; quello che finisce col bordo della tessera o con
+      // la via (continua nella tessera accanto, o nella via dopo) sì.
+      const chiuso = lungo.length && k < n && lame[k] === null && k - lungo.length > 0 && lame[k - lungo.length - 1] === null;
+      if (chiuso && lungo[lungo.length - 1].s - lungo[0].s < GUARDRAIL.minimo) lungo.length = 0;
       if (lungo.length >= 2) {
         const punti = lungo.map((l) => [...puntoA(r, l.s, bordoD - GUARDRAIL.fuori), l]);
         for (const [ka, kb] of pezziDiritti(punti.map((q) => [q[0], q[1], q[2], q[2]]), dentro)) mettiLama(punti[ka], punti[kb]);
@@ -1881,7 +1959,19 @@ export function costruisciSegnaletica({ strade, nodi = [], sopra = () => 0.2, me
 
   // ── Lo spartitraffico e il guardrail (vedi [barriere]) ─────────────
   copertura ??= asfaltoDelleVie(strade, ricche, bordiAsfalto);
-  const conti = barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta, segnali, ombre, sole });
+  // Le uscite (`highway=motorway_junction`): per ogni via, i metri dove ne ha una.
+  const uscite = new Map();
+  for (const n of nodi) {
+    if (n.highway !== 'motorway_junction') continue;
+    for (const { i, k } of tocchi.get(chiave(n.xy)) ?? []) {
+      const v = strade[i];
+      const L = ricche[i][ricche[i].length - 1][5];
+      const Lvia = v.sVia[v.sVia.length - 1] || L;
+      if (!uscite.has(i)) uscite.set(i, []);
+      uscite.get(i).push((v.sVia[k] * L) / Lvia);
+    }
+  }
+  const conti = barriere({ strade, ricche, bordiAsfalto, copertura, sopra, meta, segnali, ombre, sole, uscite });
 
   // ── Strisce, linee d'arresto, semafori ─────────────────────────────
   const fatti = new Set();

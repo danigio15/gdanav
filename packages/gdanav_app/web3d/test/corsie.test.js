@@ -13,6 +13,7 @@ import {
   frecceCorsie,
   larghezzaCorsia,
   liscia,
+  raggiDellaLevigatura,
   normalizza,
   preparaCorsie,
   raccordi,
@@ -487,4 +488,53 @@ test('in autostrada il cambio di corsia è lungo e morbido; in città più corto
   assert.ok(auto.salto < -3 && citta.salto < -3, 'una corsia a destra');
   assert.ok(auto.metri >= 70, `in autostrada ${auto.metri} m`);
   assert.ok(citta.metri <= 40, `in città ${citta.metri} m`);
+});
+
+test('la levigatura col raggio che cambia non fa onde: i buchi prendono il raggio largo, e cambia piano', () => {
+  // Una carreggiata d'autostrada (raggio 10) con dei buchi (la via non si sa),
+  // poi la rampa (raggio 4).
+  const via = Int32Array.from({ length: 80 }, (_, k) => (k >= 60 ? 1 : k % 7 < 2 ? -1 : 0));
+  const raggi = raggiDellaLevigatura(via, (i) => (i === 0 ? 10 : 4), 4);
+  for (let k = 0; k < 60; k++) assert.equal(raggi[k], 10, `il buco a ${k} prende il raggio della carreggiata`);
+  for (let k = 1; k < 80; k++) assert.ok(Math.abs(raggi[k] - raggi[k - 1]) <= 1, `da ${k - 1} a ${k}: ${raggi[k - 1]} → ${raggi[k]}`);
+  assert.equal(raggi[79], 4);
+  // Un cambio di corsia di 3,75 m: con questi raggi una salita sola; coi
+  // raggi di prima (quattro nei buchi) andava avanti e indietro.
+  const scalino = Float64Array.from({ length: 80 }, (_, k) => (k < 40 ? 0 : 3.75));
+  const discese = (l) => l.filter((v, k) => k && v < l[k - 1] - 1e-9).length;
+  assert.equal(discese(liscia(scalino, raggi)), 0);
+  const diPrima = Int32Array.from(via, (i) => (i === 0 ? 10 : 4));
+  assert.ok(discese(liscia(scalino, diPrima)) > 0, 'la prova vede il difetto di prima');
+});
+
+test('prima di un\'uscita con un pezzetto di via in mezzo il percorso resta a destra, non va a sinistra e torna', () => {
+  // Una superstrada a tre corsie; otto metri prima del nodo dell'uscita un
+  // pezzetto di via (OpenStreetMap la taglia lì), e la rampa a una corsia.
+  // Il pezzetto non si sa: senza la manovra la rampa sembrava la stessa
+  // strada con una corsia sola, e il percorso stringeva a sinistra («chi va
+  // dritto non prende la corsia che finisce») per poi tornare a destra.
+  const strade = [
+    { id: 1, hw: 'trunk', lanes: '3', oneway: 'yes', g: [-1500, 0, -8, 0] },
+    { id: 2, hw: 'trunk', lanes: '3', oneway: 'yes', g: [-8, 0, 0, 0] },
+    { id: 3, hw: 'trunk', lanes: '3', oneway: 'yes', g: [0, 0, 800, 0] },
+    { id: 4, hw: 'trunk_link', oneway: 'yes', g: [0, 0, 60, -6, 200, -40] },
+  ].map(normalizza);
+  for (const v of strade) {
+    v.xy = [];
+    for (let i = 0; i < v.ll.length; i += 2) v.xy.push([v.ll[i], v.ll[i + 1]]);
+    v.llVia = v.ll;
+  }
+  const rr = raccordi(strade);
+  strade.forEach((v, i) => (v.raccordo = rr[i]));
+  const punti = [];
+  for (let x = -1500; x <= 0; x += 4) punti.push([x, 0]);
+  for (let x = 4; x <= 160; x += 4) punti.push([x, x < 60 ? (-x * 6) / 60 : -6 - ((x - 60) * 34) / 140]);
+  const r = corsieLungoIlPercorso(punti, new IndiceCorsie(strade));
+  const y = punti.map((p, k) => p[1] + r.sposta[k] + r.resto[k]);
+  // Gli ultimi trecento metri prima del nodo: sulla corsia di destra, e mai verso sinistra.
+  for (let k = 300; k < 372; k++) {
+    if (r.corsie[k] >= 0) assert.equal(r.corsie[k], 2, `a ${punti[k][0]} m sulla corsia ${r.corsie[k]}`);
+    assert.ok(y[k] <= y[k - 1] + 0.02, `a ${punti[k][0]} m va a sinistra: ${y[k - 1].toFixed(2)} → ${y[k].toFixed(2)}`);
+  }
+  assert.ok(Math.abs(y[340] - centroCorsia(strade[0], 2)) < 0.05, `sulla corsia di destra: ${y[340].toFixed(2)}`);
 });
