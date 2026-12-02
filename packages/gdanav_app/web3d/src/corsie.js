@@ -96,6 +96,8 @@ const intero = (v) => {
 };
 const base = (hw) => String(hw ?? '').replace(/_link$/, '');
 const raccordo = (hw) => String(hw ?? '').endsWith('_link');
+/** (Lo stesso, dove `raccordo` è un'altra cosa: in `corsieLungoIlPercorso`.) */
+const unaRampa = raccordo;
 const grande = (hw) => base(hw) === 'motorway' || base(hw) === 'trunk';
 /** La carreggiata di un'autostrada o di una superstrada (non una rampa). */
 const carreggiataGrande = (hw) => grande(hw) && !raccordo(hw);
@@ -1537,8 +1539,15 @@ export function corsieLungoIlPercorso(punti, indice, { passo = 4, s0 = 0, orizzo
       const m = manovraFra(punti, dir, indice, via[ultimo], via[k], ultimo, k, avanti[ultimo], passo);
       if (m) manovre.push({ ...m, s: s0 + m.k * passo });
       else {
+        /* Dalla carreggiata a una rampa senza una manovra trovata (fra le
+         * due un pezzetto di via che non si sa, e il nodo coi rami resta lì):
+         * è un'uscita, non una corsia che finisce. Chi esce sta a destra, e
+         * la rampa (col suo raccordo) parte da lì; con una corsia sola dopo,
+         * il percorso andava sulla corsia di sinistra e tornava a destra
+         * proprio prima dell'uscita, di traverso alle righe. */
+        const a = strade[via[ultimo]];
         const b = strade[via[k]];
-        corsieDopo.fill(avanti[k] ? b.avanti : b.indietro, inizioTratto, k);
+        if (unaRampa(a.hw) || !unaRampa(b.hw)) corsieDopo.fill(avanti[k] ? b.avanti : b.indietro, inizioTratto, k);
       }
       inizioTratto = k;
     }
@@ -1718,7 +1727,7 @@ export function corsieLungoIlPercorso(punti, indice, { passo = 4, s0 = 0, orizzo
   // [MORBIDEZZA_GRANDE_M], come lo fa chi guida a cento all'ora.
   const r = Math.max(1, Math.round(morbidezza / passo / 2));
   const rGrande = Math.max(r, Math.round(MORBIDEZZA_GRANDE_M / passo / 2));
-  const raggi = Int32Array.from(via, (i) => (i >= 0 && carreggiataGrande(strade[i].hw) ? rGrande : r));
+  const raggi = raggiDellaLevigatura(via, (i) => (carreggiataGrande(strade[i].hw) ? rGrande : r), r);
   /** I raggi della levigatura del pezzo [lo]..[hi], coi [prima] e [dopo] punti fermi ai due capi. */
   const raggiDi = (lo, hi, prima, dopo) => {
     const out = new Int32Array(prima + hi + 1 - lo + dopo);
@@ -1895,8 +1904,45 @@ export function riempi(a) {
 }
 
 /**
+ * I raggi della levigatura punto per punto (vedi [liscia]), dalle vie sotto
+ * ([via]: indici, -1 dove non si sa) e da [raggioDi] (il raggio di una via);
+ * [r]: quello dove non si sa niente.
+ *
+ * «La linea del percorso va a zig-zag prima dell'uscita», «la fascia è
+ * ondulata invece di stare su una corsia». Il raggio cambiava di colpo:
+ * venti punti sulla carreggiata dell'autostrada, quattro nei buchi (un
+ * incrocio, un pezzetto di via fra due, il nodo dove si stacca la rampa) e
+ * sulla rampa. Una media mobile col raggio che salta non è più monotona:
+ * un cambio di corsia (o il passaggio alla rampa) diventava un'onda, avanti
+ * e indietro di mezzo metro e più, una volta a ogni buco. Adesso un buco
+ * prende il raggio più largo dei due capi, e da un punto all'altro il
+ * raggio cambia al più di uno: con raggi così la media mobile di una salita
+ * resta una salita (il passo dopo toglie i punti più bassi o aggiunge i più
+ * alti), e la S non fa onde.
+ */
+export function raggiDellaLevigatura(via, raggioDi, r) {
+  const n = via.length;
+  const out = new Int32Array(n);
+  let prima = -1;
+  for (let k = 0; k < n; k++) {
+    if (via[k] < 0) continue;
+    out[k] = raggioDi(via[k]);
+    // Il buco da [prima] a qui: il raggio più largo dei due capi.
+    const buco = Math.max(prima >= 0 ? out[prima] : 0, out[k]);
+    for (let j = prima + 1; j < k; j++) out[j] = prima >= 0 ? buco : out[k];
+    prima = k;
+  }
+  for (let j = prima + 1; j < n; j++) out[j] = prima >= 0 ? out[prima] : r;
+  // Al più uno di differenza fra due punti accanto (in su, mai in giù).
+  for (let k = 1; k < n; k++) out[k] = Math.max(out[k], out[k - 1] - 1);
+  for (let k = n - 2; k >= 0; k--) out[k] = Math.max(out[k], out[k + 1] - 1);
+  return out;
+}
+
+/**
  * Una media mobile di ±[r] punti (due volte: il cambio di corsia è una S
- * morbida). [r]: un numero, o uno per punto (più larga in autostrada).
+ * morbida). [r]: un numero, o uno per punto (più larga in autostrada; da un
+ * punto all'altro al più uno di differenza, vedi [raggiDellaLevigatura]).
  */
 export function liscia(a, r) {
   let x = Float64Array.from(a);
