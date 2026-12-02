@@ -68,6 +68,14 @@ la mappa scarica già (OpenFreeMap, schema OpenMapTiles).
   scrive il 3D sul pezzo in quota; quelli con un pezzo in galleria, fuori
   dalla galleria (o per niente, se è tutta in galleria); MapLibre li tace
   (`filtroNomi` in `src/stile3d.js`).
+- **Mai un palazzo sull'asfalto** (`src/sgombero.js`): ogni edificio a
+  terra si guarda contro l'asfalto come si disegna (i nastri della mappa
+  con le loro larghezze, anche quelli che entrano dalla tessera accanto, e
+  nella vista «Corsie» l'asfalto delle corsie). Se ci entra, i suoi muri si
+  ritirano al bordo della strada, dalla parte dove sta, anche in curva; se
+  la strada lo attraversa, o ne resterebbero meno di due quinti, non si fa. Contano
+  meno le strade di servizio (un capannone che una attraversa resta) e gli
+  ultimi metri dei vicoli ciechi.
 - Il **percorso** sta all'altezza della strada su cui passa
   (`src/percorso.js`): ogni pochi metri le quote delle strade sotto, e la
   sequenza più continua (chi è sul viadotto ci resta).

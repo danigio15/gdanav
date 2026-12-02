@@ -242,8 +242,9 @@ test('un casello: la pensilina sta su pilastri sopra le corsie, non è un palazz
       transportation: strato([
         // La tangenziale a pedaggio, da ovest a est in mezzo alla tessera.
         { p: { class: 'motorway', oneway: 1, toll: 1 }, g: [[[0, 2048], [4096, 2048]]] },
-        // E una stradina che entra in un capannone: quello resta un capannone.
-        { p: { class: 'minor' }, g: [[[3000, 0], [3000, 1000]]] },
+        // E una stradina di servizio che entra in un capannone: quello resta
+        // un capannone (una via qualunque che lo attraversa no: vedi `sgombero.test.js`).
+        { p: { class: 'service' }, g: [[[3000, 0], [3000, 1000]]] },
       ]),
       building: strato([
         { tipo: 3, p: { render_height: 8 }, g: quadro(1950, 2010, 2150, 2090) },

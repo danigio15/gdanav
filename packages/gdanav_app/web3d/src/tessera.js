@@ -22,7 +22,8 @@ import {
   ritagliaLinea,
 } from './ritaglio.js';
 import { CHIOME, FACCIATE, TETTI, rgb, spostamentoOmbra } from './tavolozza.js';
-import { costruisciSegnaletica } from './segnaletica.js';
+import { costruisciSegnaletica, lineaRicca } from './segnaletica.js';
+import { nuovoAsfalto, sgomberaEdificio } from './sgombero.js';
 import earcut from 'earcut';
 
 /**
@@ -59,6 +60,10 @@ export const CAMPATA = 3.4;
 export const EDIFICIO_SULLA_STRADA_M2 = 60;
 /** Quanto dentro il bordo dell'asfalto (m) un punto sta sulla carreggiata, per gli edifici. */
 export const DENTRO_LA_CARREGGIATA_M = 1;
+/** Per gli edifici, l'asfalto più in alto di così (m) è un ponte: non si guarda (vedi [sgomberaEdificio]). */
+const IN_ALTO_PER_GLI_EDIFICI = 2.5;
+/** Fin dove oltre il bordo della tessera (m) si guarda l'asfalto per gli edifici: le strade di là che entrano qui. */
+const OLTRE_PER_GLI_EDIFICI = 20;
 /** Quanto resta libero sotto la pensilina di un casello, sopra la strada. */
 const LUCE_PENSILINA = 5.4;
 /** E quanto è spesso il suo tetto. */
@@ -450,6 +455,9 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
   const dentro = (px, py, m = 0) => px >= -meta - m && px <= meta + m && py >= -meta - m && py <= meta + m;
 
   const nastri = Object.fromEntries(NASTRI.map((t) => [t, new Costruttore({ uv: true })]));
+  // L'asfalto a terra, per tenerne fuori gli edifici (vedi [sgomberaEdificio]).
+  const asfaltoPerGliEdifici = nuovoAsfalto();
+  const disegnate = new Set(visibili.filter((f) => f.cls !== 'rail'));
   const opere = new Costruttore({ colori: true });
   const ombre = new Costruttore();
   // Sotto i ponti un'ombra in più, un po' più larga dell'impalcato. Uno
@@ -679,6 +687,29 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
       }
     }
 
+    /* L'asfalto per gli edifici (vedi [sgomberaEdificio]): il nastro a terra
+     * come si disegna qui sotto, dove si disegna, e anche quello che entra
+     * qui dalla tessera accanto. Quello lo disegna lei, stretto fra i palazzi
+     * che vede lei (i veri, di Overture, arrivano solo per la tessera di
+     * mezzo): di là dal bordo lo si conta largo almeno quanto la sua classe. */
+    if (!f.galleria && f.cls !== 'rail' && tutta.some((q) => q[2] <= IN_ALTO_PER_GLI_EDIFICI)) {
+      const oltre = meta + OLTRE_PER_GLI_EDIFICI;
+      // Un capo cieco: nessun'altra strada disegnata ci arriva (un parcheggio o un accesso non contano).
+      const capo = (e) => nodi[f.nodi[e ? n0 - 1 : 0]].feats.every((j) => feats[j] === f || !disegnate.has(feats[j]));
+      for (const pezzo of ritagliaLinea(ricca, -oltre, -oltre, oltre, oltre)) {
+        const lati = latiDelNastro(pezzo, f.w / 2, (q) => !dentro(q[0], q[1]));
+        const coperto = conCorsie ? pezzo.map((q) => conCorsie.copre(q[0], q[1], q[3], q[4], q[2])) : null;
+        asfaltoPerGliEdifici.nastro(lati.sinistra, lati.destra, {
+          salta: (k) =>
+            (pezzo[k - 1][2] > IN_ALTO_PER_GLI_EDIFICI && pezzo[k][2] > IN_ALTO_PER_GLI_EDIFICI) ||
+            !!(coperto && coperto[k - 1] && coperto[k]) ||
+            !!(senza && nascostoA(pezzo[k - 1][5] + 0.01) && nascostoA(pezzo[k][5] - 0.01)),
+          capi: [pezzo[0][5] === 0 && capo(0), pezzo[pezzo.length - 1][5] === lungo[n0 - 1] && capo(1)],
+          servizio: f.cls === 'service',
+        });
+      }
+    }
+
     for (const pezzo of ritagliaLinea(ricca, -meta, -meta, meta, meta)) {
       const n = pezzo.length;
       const hw = f.w / 2;
@@ -692,29 +723,14 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
       const gb = nastri[f.galleria ? 'galleria' : tipo + (f.ponte ? '-ponte' : '')];
       const L = [];
       const R = [];
+      const lati = latiDelNastro(pezzo, hw);
       for (let k = 0; k < n; k++) {
-        let tx = pezzo[k][3];
-        let ty = pezzo[k][4];
-        const tl = Math.hypot(tx, ty) || 1;
-        tx /= tl;
-        ty /= tl;
-        pezzo[k][3] = tx;
-        pezzo[k][4] = ty;
-        const nx = -ty;
-        const ny = tx;
-        let m = 1;
-        if (k > 0 && k < n - 1) {
-          const sx = pezzo[k + 1][0] - pezzo[k][0];
-          const sy = pezzo[k + 1][1] - pezzo[k][1];
-          const sl = Math.hypot(sx, sy);
-          // (Un tratto lungo zero non ha direzione: il bordo resta dov'è.)
-          if (sl > 1e-6) m = 1 / Math.max(0.5, Math.abs((-sy / sl) * nx + (sx / sl) * ny));
-        }
+        const tl = Math.hypot(pezzo[k][3], pezzo[k][4]) || 1;
+        pezzo[k][3] /= tl;
+        pezzo[k][4] /= tl;
         const v = pezzo[k][5] / PERIODO_STRADA;
-        const hs = pezzo[k][6] ?? hw;
-        const hd = pezzo[k][7] ?? hw;
-        L.push([pezzo[k][0] + nx * hs * m, pezzo[k][1] + ny * hs * m, (pezzo[k][9] ?? pezzo[k][2]) + zs, 0, v]);
-        R.push([pezzo[k][0] - nx * hd * m, pezzo[k][1] - ny * hd * m, (pezzo[k][10] ?? pezzo[k][2]) + zs, 1, v]);
+        L.push([lati.sinistra[k][0], lati.sinistra[k][1], (pezzo[k][9] ?? pezzo[k][2]) + zs, 0, v]);
+        R.push([lati.destra[k][0], lati.destra[k][1], (pezzo[k][10] ?? pezzo[k][2]) + zs, 1, v]);
       }
       // Dove c'è la via con le corsie, il nastro di sempre non c'è.
       const coperto = conCorsie ? pezzo.map((q) => conCorsie.copre(q[0], q[1], q[3], q[4], q[2])) : null;
@@ -1185,6 +1201,18 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
     });
   }
 
+  // L'asfalto delle corsie, per gli edifici: largo quanto le corsie e le
+  // banchine (vedi `costruisciSegnaletica`), anche delle vie che entrano qui
+  // dalle tessere accanto.
+  if (conCorsie) {
+    const altre = (datiCorsie.altre ?? []).map((a) => {
+      const out = [];
+      for (let i = 0; i + 1 < a.ll.length; i += 2) out.push(sys.daLonLat(a.ll[i], a.ll[i + 1]));
+      return out;
+    });
+    asfaltoDelleCorsie(asfaltoPerGliEdifici, conCorsie.strade, altre);
+  }
+
   // ── Gli edifici ───────────────────────────────────────────────────────
   const edificiOut = [];
   const B = centro.building;
@@ -1492,6 +1520,8 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
   let triEdifici = 0;
   let edificiFatti = 0;
   let edificiLeggeri = 0;
+  let edificiRitagliati = 0;
+  let edificiSullaStrada = 0;
   const seme = semeTessera(z, x, y);
   for (const [bi, b] of edificiOut.entries()) {
     if (triEdifici > lim.triangoliEdifici) break;
@@ -1514,6 +1544,17 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
     }
     // Sulle corsie, a terra: lì c'è la strada (vedi [sullaCarreggiata]).
     if (b.mh < 3 && sullaCarreggiata(b.anelli.map((a) => a.pts))) continue;
+    // E fuori dall'asfalto che si disegna, di qualunque strada: ritagliato al
+    // bordo, o niente (vedi [sgomberaEdificio]).
+    if (b.mh < IN_ALTO_PER_GLI_EDIFICI + 1.5) {
+      const fuori = sgomberaEdificio(b.anelli, asfaltoPerGliEdifici);
+      if (!fuori) {
+        edificiSullaStrada++;
+        continue;
+      }
+      if (fuori !== b.anelli) edificiRitagliati++;
+      b.anelli = fuori;
+    }
     const ventre = sottoIlPonte(b.anelli.map((a) => a.pts));
     const h = Math.min(b.h, ventre - 0.6);
     const m0 = b.mh;
@@ -1815,6 +1856,8 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
     edifici: triEdifici,
     edificiFatti,
     edificiLeggeri,
+    edificiRitagliati,
+    edificiSullaStrada,
     edificiTotali: edificiOut.length,
     piloni: piloni.length,
     alberi: alberi.length,
@@ -1826,6 +1869,44 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
   out.conti.triangoli = stimaTriangoli(out);
   if (grafoPerIlCollaudo) out.grafo = { ...grafoPerIlCollaudo, corsie: conCorsie?.strade ?? null, latiSegmenti };
   return out;
+}
+
+/**
+ * I due bordi di un pezzo di nastro (`[x, y, h, tx, ty, s, sinistra,
+ * destra, …]`, vedi `ricca` in [costruisciTessera]), come si disegna:
+ * `{sinistra, destra}`, un `[x, y]` per punto. Le mezze larghezze del punto
+ * (o [hw]), spostate lungo la normale e allungate dove la strada piega,
+ * perché la larghezza resti quella anche in curva. Dove [piuLarga(punto)],
+ * almeno [hw] per parte (vedi l'asfalto per gli edifici).
+ */
+function latiDelNastro(pezzo, hw, piuLarga = null) {
+  const n = pezzo.length;
+  const sinistra = [];
+  const destra = [];
+  for (let k = 0; k < n; k++) {
+    const tl = Math.hypot(pezzo[k][3], pezzo[k][4]) || 1;
+    const tx = pezzo[k][3] / tl;
+    const ty = pezzo[k][4] / tl;
+    const nx = -ty;
+    const ny = tx;
+    let m = 1;
+    if (k > 0 && k < n - 1) {
+      const sx = pezzo[k + 1][0] - pezzo[k][0];
+      const sy = pezzo[k + 1][1] - pezzo[k][1];
+      const sl = Math.hypot(sx, sy);
+      // (Un tratto lungo zero non ha direzione: il bordo resta dov'è.)
+      if (sl > 1e-6) m = 1 / Math.max(0.5, Math.abs((-sy / sl) * nx + (sx / sl) * ny));
+    }
+    let hs = pezzo[k][6] ?? hw;
+    let hd = pezzo[k][7] ?? hw;
+    if (piuLarga?.(pezzo[k])) {
+      hs = Math.max(hs, hw);
+      hd = Math.max(hd, hw);
+    }
+    sinistra.push([pezzo[k][0] + nx * hs * m, pezzo[k][1] + ny * hs * m]);
+    destra.push([pezzo[k][0] - nx * hd * m, pezzo[k][1] - ny * hd * m]);
+  }
+  return { sinistra, destra };
 }
 
 /** Mai più stretta di così una strada fra le case (m). */
@@ -3307,6 +3388,42 @@ function corsieDellaTessera(corsie, sys, linee, visibili, meta) {
   // Mai sull'asfalto (un nodo messo male, o la strada disegnata più larga).
   const alberi = puntiAlberi.filter((q) => nellaTessera(q) && !sullAsfalto(q[0], q[1])).map((q) => [q[0], q[1], 0.6 + mescola(Math.round(q[0] * 7), Math.round(q[1] * 7)) * 0.25]);
   return { strade, nodi, copre, doppia, sullAsfalto, inMezzoAllAsfalto, asfaltoQui, carreggiataQui, alberi, tettoQui, quotaCorsie, bordiQui };
+}
+
+/**
+ * L'asfalto delle vie con le corsie [strade] (vedi [corsieDellaTessera]) in
+ * [asfalto] (vedi `nuovoAsfalto`): fra i due bordi, come `costruisciSegnaletica`
+ * (le rastremature e i capi tondi no: le une lo stringono appena, gli altri
+ * stanno sull'asfalto di un'altra via, o in fondo a un vicolo cieco). Non le
+ * gallerie né i pezzi in alto. [altre]: le linee delle vie senza corsie (le
+ * strade di servizio del relay), per sapere dove una via finisce nel nulla.
+ */
+function asfaltoDelleCorsie(asfalto, strade, altre = []) {
+  const chiave = (q) => Math.round(q[0] * 2) + ',' + Math.round(q[1] * 2);
+  const quante = new Map();
+  [...strade.map((v) => v.xyVia), ...altre].forEach((xy, i) => {
+    for (const q of xy) {
+      const k = chiave(q);
+      if (!quante.has(k)) quante.set(k, new Set());
+      quante.get(k).add(i);
+    }
+  });
+  strade.forEach((v, i) => {
+    if (v.galleria || v.xy.length < 2 || v.h.every((h) => h > IN_ALTO_PER_GLI_EDIFICI)) return;
+    const B = bordiCorsie(v);
+    const s = B.sinistra + v.margini[0];
+    const d = B.destra - v.margini[1];
+    const r = lineaRicca(v.xy, v.h);
+    const sinistra = r.map((p) => [p[0] + p[3] * s, p[1] + p[4] * s]);
+    const destra = r.map((p) => [p[0] + p[3] * d, p[1] + p[4] * d]);
+    // Un capo cieco: nessun'altra via lo tocca (e la via non torna su sé stessa, come un anello).
+    const chiusa = chiave(v.xyVia[0]) === chiave(v.xyVia[v.xyVia.length - 1]);
+    const cieco = (q) => !chiusa && (quante.get(chiave(q))?.size ?? 1) <= 1;
+    asfalto.nastro(sinistra, destra, {
+      salta: (k) => v.h[k - 1] > IN_ALTO_PER_GLI_EDIFICI && v.h[k] > IN_ALTO_PER_GLI_EDIFICI,
+      capi: [cieco(v.xyVia[0]), cieco(v.xyVia[v.xyVia.length - 1])],
+    });
+  });
 }
 
 /** La classe della mappa (OpenMapTiles) di una via di OpenStreetMap. */
