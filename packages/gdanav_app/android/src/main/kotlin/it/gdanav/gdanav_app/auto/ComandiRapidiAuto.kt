@@ -31,6 +31,12 @@ package it.gdanav.gdanav_app.auto
  *
  * Senza guida tutto come prima: in alto ⏯ ⏭, «Cerca», la casa e «Menu»; a lato
  * sposta, + e −, la vista (o «Centra»).
+ *
+ * Dal campo, in guida: «i tasti a sinistra non devono uscire, anche perché
+ * devono uscire le indicazioni stradali». Sulle auto che mandano i tocchi i
+ * tasti allora si tolgono ([nascosti]) e tornano per [IN_VISTA_MS] a ogni
+ * tocco sulla mappa; resta solo il Menu ([ridotta]), perché Android Auto
+ * vuole almeno un tasto in alto.
  */
 object ComandiRapidiAuto {
     enum class Tasto { MUSICA, AVANTI, CERCA, CASA, SEGNALA, AUDIO, MENU, FINE, SPOSTA, PIU, MENO, VISTA, CENTRA }
@@ -105,6 +111,22 @@ object ComandiRapidiAuto {
         val ordinati = aLato.filter { it != ultimo } + aLato.filter { it == ultimo }
         return Disposizione(ordineInAlto.filter { it in alto }, mappa + ordinati)
     }
+
+    /** Per quanto, in guida, i tasti restano in vista dopo un tocco sulla mappa. */
+    const val IN_VISTA_MS = 10_000L
+
+    /**
+     * In guida i tasti stanno nascosti, e un tocco sulla mappa li riporta
+     * per [IN_VISTA_MS]. [toccatoMs]: l'ultimo tocco (o quando la guida è
+     * partita, o la mappa è tornata in cima). Solo se l'auto manda i tocchi
+     * ([tocchi]): su un'auto con la sola manopola non tornerebbero più, e
+     * «Fine» non si raggiungerebbe; lì restano come prima.
+     */
+    fun nascosti(guida: Boolean, tocchi: Boolean, toccatoMs: Long, oraMs: Long): Boolean =
+        guida && tocchi && oraMs - toccatoMs >= IN_VISTA_MS
+
+    /** I tasti nascosti: in alto il solo Menu (Android Auto ne vuole almeno uno), a lato niente. */
+    val ridotta = Disposizione(listOf(Tasto.MENU), emptyList())
 
     /** Il modo dell'audio dopo [adesso], come il tasto del telefono: tutto → avvisi → silenzio → tutto. */
     fun audioDopo(adesso: String): String = when (adesso) {

@@ -3,6 +3,9 @@ package it.gdanav.gdanav_app.auto
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
@@ -67,12 +70,45 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
         PonteAuto.stradaNeiTasti,
         // In guida il tasto dell'audio mostra com'è adesso.
         if (PonteAuto.guida != null) audioAdesso() else null,
+        // In guida i tasti si nascondono, e tornano a un tocco.
+        tastiNascosti(),
     )
+
+    /** L'ultimo tocco sulla mappa (o la guida partita, o la mappa tornata in cima). */
+    private var toccatoMs = 0L
+
+    /** Si navigava al giro di prima: alla partenza i tasti si vedono un po'. */
+    private var eraInGuida = false
+
+    private val filo = Handler(Looper.getMainLooper())
+
+    /** Passato il tempo, i tasti si tolgono anche da fermi, senza novità dal telefono. */
+    private val nascondi = Runnable { PonteAuto.rinfresca() }
+
+    /** In guida i tasti stanno nascosti, finché non si tocca la mappa ([ComandiRapidiAuto.nascosti]). */
+    private fun tastiNascosti() = ComandiRapidiAuto.nascosti(
+        guida = PonteAuto.guida != null,
+        tocchi = MusicaInAuto.coiTasti && MusicaInAuto.tocchi,
+        toccatoMs = toccatoMs,
+        oraMs = SystemClock.elapsedRealtime(),
+    )
+
+    /** I tasti in vista da adesso, e via dopo [ComandiRapidiAuto.IN_VISTA_MS]. */
+    private fun mostraTasti() {
+        val erano = tastiNascosti()
+        toccatoMs = SystemClock.elapsedRealtime()
+        filo.removeCallbacks(nascondi)
+        filo.postDelayed(nascondi, ComandiRapidiAuto.IN_VISTA_MS + 200)
+        if (erano) PonteAuto.rinfresca()
+    }
 
     private var disegnata: Any? = null
     private var daAggiornare = false
     private val aggiorna: () -> Unit = {
         fermaSeVecchia()
+        val inGuida = PonteAuto.guida != null
+        if (inGuida && !eraInGuida) mostraTasti()
+        eraInGuida = inGuida
         PonteAuto.stradaNeiTasti = stradaNeiTasti()
         renderer.aggiorna()
         sincronizzaNavigazione()
@@ -317,6 +353,7 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
         MusicaInAuto.api5 = carContext.carAppApiLevel >= 5
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
         renderer.alCambio = { invalidate() }
+        renderer.alTocco = { mostraTasti() }
         // Tocco su un distributore, una colonnina o un ristorante: la scheda.
         // Toccandone un altro con la scheda aperta sopra la mappa, la scheda
         // cambia: non se ne impilano due.
@@ -399,11 +436,14 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
      * della musica si riguarda.
      */
     override fun onStart(owner: LifecycleOwner) {
+        // Tornati dal Menu: i tasti restano un po', come dopo un tocco.
+        mostraTasti()
         ArbitroAvvisi.mappaTornata()
         LettoreTelefono.ricontrolla(carContext)
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
+        filo.removeCallbacks(nascondi)
         PonteAuto.smetti(aggiorna)
         LettoreTelefono.smetti(musica)
         // Finita la sessione: l'avviso di casa tenuto per l'auto non vale
@@ -538,7 +578,7 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
     }
 
     /** Quali tasti, e dove: vedi [ComandiRapidiAuto]. */
-    private fun disposizione() = ComandiRapidiAuto.disponi(
+    private fun disposizione() = if (tastiNascosti()) ComandiRapidiAuto.ridotta else ComandiRapidiAuto.disponi(
         guida = PonteAuto.guida != null,
         musica = musicaInAlto(),
         avanti = LettoreTelefono.brano != null,
@@ -615,11 +655,13 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
     /**
      * A lato della mappa: sposta, + e −, e la vista (o Centra se la si è
      * spostata). In guida, se in alto non c'è posto, l'audio al posto della
-     * vista ([ComandiRapidiAuto]).
+     * vista ([ComandiRapidiAuto]). Coi tasti nascosti, in guida, niente.
      */
-    private fun azioniMappa(): ActionStrip {
+    private fun azioniMappa(): ActionStrip? {
+        val tasti = disposizione().sullaMappa
+        if (tasti.isEmpty()) return null
         val striscia = ActionStrip.Builder()
-        for (t in disposizione().sullaMappa) {
+        for (t in tasti) {
             when (t) {
                 Tasto.SPOSTA -> striscia.addAction(Action.PAN)
                 Tasto.PIU -> striscia.addAction(tasto(R.drawable.auto_piu) { renderer.zoom(1.0) })
@@ -651,7 +693,7 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
         val guida = PonteAuto.guida
         val modello = NavigationTemplate.Builder()
             .setActionStrip(azioni())
-            .setMapActionStrip(azioniMappa())
+        azioniMappa()?.let { modello.setMapActionStrip(it) }
         if (carContext.carAppApiLevel >= 2) {
             modello.setPanModeListener { inPan -> renderer.sposta(inPan) }
         }
