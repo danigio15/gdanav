@@ -95,5 +95,14 @@ fun main() {
     uguale("muto → voce", ComandiRapidiAuto.audioDopo("silenzio"), "tutto")
     uguale("la frase del muto", ComandiRapidiAuto.frase("silenzio"), "Audio: muto")
 
+    // --- in guida i tasti si nascondono, e tornano a un tocco ----------
+    val dieci = ComandiRapidiAuto.IN_VISTA_MS
+    vero("in guida, appena toccato: in vista", !ComandiRapidiAuto.nascosti(true, true, 1_000, 1_000 + dieci - 1))
+    vero("in guida, passato il tempo: nascosti", ComandiRapidiAuto.nascosti(true, true, 1_000, 1_000 + dieci))
+    vero("da fermi: mai nascosti", !ComandiRapidiAuto.nascosti(false, true, 0, 10 * dieci))
+    vero("auto senza tocchi: mai nascosti («Fine» deve restare)", !ComandiRapidiAuto.nascosti(true, false, 0, 10 * dieci))
+    uguale("nascosti: in alto il solo Menu", ComandiRapidiAuto.ridotta.inAlto, listOf(MENU))
+    uguale("nascosti: a lato niente", ComandiRapidiAuto.ridotta.sullaMappa, emptyList<ComandiRapidiAuto.Tasto>())
+
     println("ComandiRapidiAuto: $prove conti, tutti giusti")
 }

@@ -385,6 +385,13 @@ class RendererMappa(
     var alPunto: (Map<String, Any?>, Double, Double) -> Unit = { _, _, _ -> }
 
     /**
+     * Un tocco sulla mappa che non è del lettore musicale, o la mappa
+     * spostata col dito: in guida i tasti tornano per un po'
+     * ([ComandiRapidiAuto.nascosti]).
+     */
+    var alTocco: () -> Unit = {}
+
+    /**
      * Un tocco sulla mappa (Android Auto dalla versione 5 dell'auto), in
      * pixel della superficie. Se cade sul lettore musicale è suo (un tasto fa
      * il suo comando, il resto niente) e la mappa non lo vede
@@ -406,6 +413,7 @@ class RendererMappa(
         // Il lettore sta sopra la mappa, e sopra la scena 3D: prima lui.
         try {
             if (pannello?.tocco(x, y, larghezza, altezza) == true) return
+            if (!soloMappa) alTocco()
         } catch (_: Exception) {
             // Un comando che il lettore dell'altra app rifiuta male non
             // chiude la sessione dell'auto.
@@ -454,6 +462,7 @@ class RendererMappa(
 
     override fun onScroll(distanceX: Float, distanceY: Float) {
         toccoVisto()
+        if (!soloMappa) alTocco()
         // Con la scena 3D si sposta la scena («nemmeno lo spostamento con le
         // dita»: prima la scena seguiva l'auto e il dito non faceva niente).
         // Torna a seguire da sola dopo un po', o con «Centra».
