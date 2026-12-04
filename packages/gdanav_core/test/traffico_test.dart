@@ -84,6 +84,17 @@ void main() {
               'magnitudeOfDelay': 1,
               'delayInSeconds': 60,
             },
+            // Lavori in autostrada dove si scorre: restano, leggeri, per
+            // l'avviso.
+            {
+              'sectionType': 'TRAFFIC',
+              'startPointIndex': 70,
+              'endPointIndex': 74,
+              'simpleCategory': 'ROAD_WORK',
+              'magnitudeOfDelay': 0,
+              'delayInSeconds': 0,
+              'effectiveSpeedInKmh': 80,
+            },
             {
               'sectionType': 'TRAFFIC',
               'startPointIndex': 80,
@@ -98,12 +109,16 @@ void main() {
       ],
     };
     final code = TrafficoTomTom.codeDa(json, p.punti);
-    expect(code, hasLength(3));
+    expect(code, hasLength(4));
     expect(code.first.daM, closeTo(10000, 200));
     expect(code.first.aM, closeTo(15000, 200));
     expect(code.first.livello, 3);
     expect(code.first.ritardo, const Duration(minutes: 7));
     expect(code[1].tipo, 'Lavori');
+    expect(code[2].tipo, 'Lavori');
+    expect(code[2].livello, 1);
+    expect(code[2].ritardo, Duration.zero);
+    expect(code[2].daM, closeTo(35000, 300));
     expect(code.last.tipo, 'Strada chiusa');
     expect(code.last.livello, 4);
   });

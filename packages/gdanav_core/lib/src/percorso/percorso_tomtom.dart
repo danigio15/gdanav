@@ -597,7 +597,12 @@ class ClienteTomTom {
         daM: linea.cumulate[da.clamp(0, linea.cumulate.length - 1)],
         aM: linea.cumulate[a.clamp(0, linea.cumulate.length - 1)],
         ritardo: Duration(seconds: ((s['delayInSeconds'] as num?) ?? 0).round()),
-        livello: categoria == 'ROAD_CLOSURE' ? 4 : _livello(gravita),
+        // Lavori senza la grandezza del ritardo: si scorre, un rallentamento.
+        livello: categoria == 'ROAD_CLOSURE'
+            ? 4
+            : categoria == 'ROAD_WORK' && gravita == 0
+                ? 1
+                : _livello(gravita),
         // 0 km/h vuol dire fermi, non «non si sa».
         velocitaKmh: velocita != null && velocita >= 0 ? velocita : null,
         tipo: switch (categoria) {
