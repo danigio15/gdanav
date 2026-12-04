@@ -35,8 +35,8 @@ package it.gdanav.gdanav_app.auto
  * Dal campo, in guida: «i tasti a sinistra non devono uscire, anche perché
  * devono uscire le indicazioni stradali». Sulle auto che mandano i tocchi i
  * tasti allora si tolgono ([nascosti]) e tornano per [IN_VISTA_MS] a ogni
- * tocco sulla mappa; resta solo il Menu ([ridotta]), perché Android Auto
- * vuole almeno un tasto in alto.
+ * tocco sulla mappa; restano il Menu, perché Android Auto vuole almeno un
+ * tasto in alto, e un tasto a lato ([ridotta]).
  */
 object ComandiRapidiAuto {
     enum class Tasto { MUSICA, AVANTI, CERCA, CASA, SEGNALA, AUDIO, MENU, FINE, SPOSTA, PIU, MENO, VISTA, CENTRA }
@@ -125,8 +125,20 @@ object ComandiRapidiAuto {
     fun nascosti(guida: Boolean, tocchi: Boolean, toccatoMs: Long, oraMs: Long): Boolean =
         guida && tocchi && oraMs - toccatoMs >= IN_VISTA_MS
 
-    /** I tasti nascosti: in alto il solo Menu (Android Auto ne vuole almeno uno), a lato niente. */
-    val ridotta = Disposizione(listOf(Tasto.MENU), emptyList())
+    /**
+     * I tasti nascosti: in alto il solo Menu (Android Auto ne vuole almeno
+     * uno), e a lato uno solo, «sposta» (o «+» sulle auto che non lo
+     * conoscono).
+     *
+     * A lato prima non restava niente. Dal campo: «prima era sul margine
+     * sinistro, poi hai spostato la barra del menu e si è spostato anche
+     * quello». Senza la striscia a lato, Android Auto rifà la disposizione:
+     * il Menu va nella colonna a sinistra e la scheda del viaggio gli finisce
+     * accanto, staccata dal margine. Con un tasto a lato la disposizione resta
+     * quella di prima.
+     */
+    fun ridotta(sposta: Boolean = true) =
+        Disposizione(listOf(Tasto.MENU), listOf(if (sposta) Tasto.SPOSTA else Tasto.PIU))
 
     /** Il modo dell'audio dopo [adesso], come il tasto del telefono: tutto → avvisi → silenzio → tutto. */
     fun audioDopo(adesso: String): String = when (adesso) {
