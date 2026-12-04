@@ -276,6 +276,7 @@ class RendererMappa(
      * dov'era. Con misure diverse (lo schermo diviso, un'altra densità) la
      * Presentation non sopravvive al cambio, e si rifà tutto come prima;
      * passato [PAUSA_MS] si butta via tutto, per non tenere la memoria.
+     * Con la scena 3D aperta la pausa non c'è: vedi [onSurfaceDestroyed].
      */
     private var inPausa = false
 
@@ -290,7 +291,11 @@ class RendererMappa(
     }
 
     override fun onSurfaceDestroyed(contenitore: SurfaceContainer) {
-        if (display != null && presentazione != null && !inPausa) {
+        /* Solo con la mappa di MapLibre. Dal campo, con la scena 3D aperta:
+         * «dopo la modifica non si vede più nulla» — tornando da un'altra app
+         * la scena ripresa disegnava il percorso e la freccia, ma niente
+         * strade né palazzi. Con la scena si butta via tutto, come prima. */
+        if (display != null && presentazione != null && !inPausa && scena == null) {
             mettiInPausa()
             return
         }
