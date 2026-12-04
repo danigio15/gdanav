@@ -148,12 +148,15 @@ internal class DisegnoMusica(private val dp: (Float) -> Float) {
         val brano = b?.titolo?.ifEmpty { null } ?: if (b?.suona == true) "In riproduzione" else "In pausa"
         when (d.forma) {
             Forma.APERTO -> {
-                b?.app?.takeIf { it.isNotEmpty() }?.let {
-                    canvas.drawText(taglia(it.uppercase(), app, d.appLargo), d.testoX, d.lineaApp ?: 0f, app)
+                d.lineaApp?.let { y ->
+                    b?.app?.takeIf { it.isNotEmpty() }?.let {
+                        canvas.drawText(taglia(it.uppercase(), app, d.appLargo), d.testoX, y, app)
+                    }
                 }
-                canvas.drawText(taglia(brano, titolo, d.testoLargo), d.testoX, d.lineaTitolo ?: 0f, titolo)
+                // La striscia è bassa: titolo e artista coi caratteri del compatto.
+                canvas.drawText(taglia(brano, titoloCompatto, d.testoLargo), d.testoX, d.lineaTitolo ?: 0f, titoloCompatto)
                 b?.artista?.takeIf { it.isNotEmpty() }?.let {
-                    canvas.drawText(taglia(it, artista, d.testoLargo), d.testoX, d.lineaArtista ?: 0f, artista)
+                    canvas.drawText(taglia(it, artistaSolo, d.testoLargo), d.testoX, d.lineaArtista ?: 0f, artistaSolo)
                 }
             }
             Forma.COMPATTO ->
@@ -196,7 +199,7 @@ internal class DisegnoMusica(private val dp: (Float) -> Float) {
                 suona = b?.suona == true,
                 acceso = b?.puoPlayPausa != false,
                 premuto = premuta == Zona.PLAY_PAUSA,
-                diametro = dp(if (d.forma == Forma.APERTO) 60f else 54f),
+                diametro = dp(54f),
                 inCorso = b == null && avvio?.inCorso == true,
             )
         }
@@ -311,27 +314,18 @@ internal class DisegnoMusica(private val dp: (Float) -> Float) {
     }
 
     /**
-     * La linguetta: aperto, una freccia in su nell'angolo (richiudi); sulla
-     * copertina, un dischetto con la freccia (in su per richiudere, in giù
-     * per riaprire).
+     * La linguetta: sulla copertina, un dischetto con la freccia (in su per
+     * richiudere, in giù per riaprire).
      */
     private fun linguetta(canvas: Canvas, d: Disposta, dove: Riq, premuta: Boolean) {
         val cx = dove.cx
         val cy = dove.cy
         val r = dove.w / 2f
-        if (d.forma == Forma.APERTO) {
-            if (premuta) {
-                pieno.color = Color.argb(64, 255, 255, 255)
-                canvas.drawCircle(cx, cy, r + dp(4f), pieno)
-            }
-            filo.color = CHIARO
-        } else {
-            pieno.color = if (premuta) AZZURRO else Color.WHITE
-            canvas.drawCircle(cx, cy, r, pieno)
-            filo.color = SCURO
-        }
-        filo.strokeWidth = dp(if (d.forma == Forma.APERTO) 3f else 2.5f)
-        val s = r * if (d.forma == Forma.APERTO) 0.5f else 0.42f
+        pieno.color = if (premuta) AZZURRO else Color.WHITE
+        canvas.drawCircle(cx, cy, r, pieno)
+        filo.color = SCURO
+        filo.strokeWidth = dp(2.5f)
+        val s = r * 0.42f
         // In su per richiudere (va verso i tasti in alto), in giù per riaprire.
         val v = if (d.forma == Forma.PILLOLA) 1f else -1f
         via.reset()

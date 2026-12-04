@@ -16,8 +16,12 @@ import kotlin.math.pow
  * Quattro forme, dalla più grande alla più piccola; si prende la prima che
  * ci sta senza coprire niente:
  *
- * - [Forma.APERTO]: copertina, app, titolo, artista, la barra del brano e
- *   ⏮ ⏯ ⏭. Solo sugli schermi larghi;
+ * - [Forma.APERTO]: una striscia bassa, copertina, titolo, artista, la barra
+ *   del brano, ⏯ e ⏭. Solo sugli schermi larghi. Dal campo: «info canzoni,
+ *   cerca di ridurre il formato e farlo più piccolo: occupa troppo spazio e
+ *   toglie visuale al percorso». Era alto 192 punti, col nome dell'app e ⏮
+ *   su una riga loro; ora è alto 80, appena sopra i 76 di un tasto, e la
+ *   copertina fa da maniglia per richiuderlo;
  * - [Forma.COMPATTO]: il titolo su una riga, e sotto copertina, ⏯ e ⏭. Per la
  *   mappa a mezzo schermo;
  * - [Forma.PILLOLA]: copertina e ⏯. Quando lo si richiude e quando lo spazio
@@ -121,10 +125,13 @@ object DisposizioneMusica {
     /** Il lato minimo di una zona di tocco, in punti. */
     const val TOCCO_DP = 76f
 
-    /** Aperto: largo da 320 a 380 punti, e mai più di questa parte dello schermo. */
-    const val APERTO_MIN_DP = 320f
-    const val APERTO_MAX_DP = 380f
-    const val APERTO_ALTO_DP = 192f
+    /**
+     * Aperto: largo da 330 a 440 punti, e mai più di questa parte dello
+     * schermo. Basso com'è, la larghezza va al titolo: ⏯ e ⏭ ne prendono 152.
+     */
+    const val APERTO_MIN_DP = 330f
+    const val APERTO_MAX_DP = 440f
+    const val APERTO_ALTO_DP = 80f
     private const val APERTO_PARTE = 0.38f
 
     const val COMPATTO_MIN_DP = 252f
@@ -275,24 +282,26 @@ object DisposizioneMusica {
         val l = box.l
         val t = box.t
         val r = box.r
-        val terzo = box.w / 3f
-        val tasti = t + 108f * k
+        val tasto = TOCCO_DP * k
+        val testoX = l + 82f * k
+        val testoFine = r - tasto * 2f - 6f * k
         return Disposta(
             forma = Forma.APERTO,
             box = box,
-            copertina = Riq(l + 12f * k, t + 12f * k, l + 88f * k, t + 88f * k),
-            testoX = l + 100f * k,
-            testoLargo = r - 12f * k - (l + 100f * k),
-            appLargo = r - 56f * k - (l + 100f * k),
-            lineaApp = t + 29f * k,
-            lineaTitolo = t + 58f * k,
-            lineaArtista = t + 82f * k,
-            avanzamento = Riq(l + 12f * k, t + 99f * k, r - 12f * k, t + 103f * k),
-            precedente = Riq(l, tasti, l + terzo, box.b),
-            playPausa = Riq(l + terzo, tasti, l + terzo * 2f, box.b),
-            successivo = Riq(l + terzo * 2f, tasti, r, box.b),
-            linguetta = Riq(r - TOCCO_DP * k, t, r, t + TOCCO_DP * k),
-            freccia = Riq(r - 40f * k, t + 12f * k, r - 12f * k, t + 40f * k),
+            copertina = Riq(l + 10f * k, t + 10f * k, l + 70f * k, t + 70f * k),
+            testoX = testoX,
+            testoLargo = testoFine - testoX,
+            appLargo = testoFine - testoX,
+            lineaApp = null,
+            lineaTitolo = t + 33f * k,
+            lineaArtista = t + 55f * k,
+            avanzamento = Riq(testoX, t + 66f * k, testoFine, t + 69f * k),
+            precedente = null,
+            playPausa = Riq(r - tasto * 2f, t, r - tasto, box.b),
+            successivo = Riq(r - tasto, t, r, box.b),
+            // La copertina fa da maniglia: toccata, il lettore si richiude.
+            linguetta = Riq(l, t, l + tasto, box.b),
+            freccia = Riq(l + 52f * k, t + 52f * k, l + 74f * k, t + 74f * k),
             k = k,
         )
     }
