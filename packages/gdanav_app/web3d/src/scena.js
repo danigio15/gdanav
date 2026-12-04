@@ -481,7 +481,7 @@ export const BIT_OMBRA_PONTE = 0x40;
 const SPINTA_DI_SBIECO = 0;
 /**
  * Quanto si vede di un ponte (o di un pilone) fra la telecamera e l'auto
- * nella vista «Corsie»: tre pixel su sedici (vedi [Scena.tagliaSopra]).
+ * (anche nella vista di sempre): tre pixel su sedici (vedi [Scena.tagliaSopra]).
  * Erano cinque: sopra la strada restava una fascia chiara che si leggeva
  * come un'altra strada.
  */
@@ -1178,14 +1178,19 @@ export class Scena {
     m.trafficoCorsia = nastro(FRAMMENTO_TRAFFICO_CORSIA, { uNotte: { value: notte ? 1 : 0 } }, { polygonOffset: true, polygonOffsetFactor: SPINTA_DI_SBIECO, polygonOffsetUnits: -2 });
     // Strade, ponti, piloni, corsie e marciapiedi: niente sopra l'auto fra lei
     // e la telecamera (vedi [tagliaSopra]).
-    // Solo nella vista «Corsie», dove la telecamera sta bassa dietro l'auto:
-    // in quella di sempre, da più in alto, il ponte sopra si vede (e il
-    // percorso sotto è tratteggiato), e tagliarlo lasciava i piloni nudi.
-    if (this.corsie) {
-      for (const [nome, mat] of Object.entries(m)) {
-        if (nome === 'opere' || nome === 'fusto' || nome === 'capitello' || (nome.startsWith('strada-') && nome !== 'strada-galleria') || nome.startsWith('corsie-')) {
-          this.tagliaSopra(mat, nome);
-        }
+    //
+    // Prima solo nella vista «Corsie»: in quella di sempre l'auto sotto un
+    // ponte si disegnava dentro la scena, coperta dal ponte, e se ne vedeva
+    // la sagoma. «Il ponte che sta sopra fa vedere male dove sono io che sto
+    // sotto»: in coda sulla rampa, sotto il viadotto, dell'auto restava
+    // un'ombra rossa. Adesso anche lì il ponte fra la telecamera e l'auto è
+    // un fantasma a puntini, con la finestra libera attorno all'auto, e
+    // l'auto sta sempre sopra a tutto. Il fantasma è un tubo stretto (al più
+    // otto metri, vedi [TUBO_FANTASMA]): il resto del ponte, e i piloni
+    // fuori dal tubo, restano pieni.
+    for (const [nome, mat] of Object.entries(m)) {
+      if (nome === 'opere' || nome === 'fusto' || nome === 'capitello' || (nome.startsWith('strada-') && nome !== 'strada-galleria') || nome.startsWith('corsie-')) {
+        this.tagliaSopra(mat, nome);
       }
     }
     return m;
@@ -1787,7 +1792,7 @@ export class Scena {
   /** Mette [g] al posto di [vecchia], nello stesso punto, e la butta. */
   sostituisciAuto(g, vecchia) {
     // L'auto si disegna nel suo strato, sopra i nomi di MapLibre (livello 1).
-    g.traverse((o) => o.layers.set(this.autoCoperta ? 0 : 1));
+    g.traverse((o) => o.layers.set(1));
     g.visible = vecchia ? vecchia.visible : false;
     if (vecchia) {
       g.position.copy(vecchia.position);

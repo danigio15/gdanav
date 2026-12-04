@@ -66,11 +66,24 @@ const STACCO_MS = 250;
  * porta alla grandezza dello schermo.
  */
 
+/*
+ * «Corsie non renderizza bene, va sempre a scatto, va sempre peggio invece di
+ * migliorare.» Col telefono in uso, o caldo dopo un po' di strada, la scena
+ * scendeva a venti, quindici, dieci fotogrammi al secondo: nella vista di
+ * sempre, da lontano, si notava poco; in quella «Corsie», con la telecamera
+ * cinque volte più vicina, la strada sullo schermo saltava di decine di
+ * pixel a ogni fotogramma. E più si guidava, più il telefono si scaldava, più
+ * scendevano. Adesso col carico scende prima la risoluzione (un'immagine un
+ * po' più morbida si nota meno di una che salta), e i fotogrammi solo dopo:
+ * pixel per fotogrammi, il lavoro della scheda grafica per secondo resta
+ * quello di prima a ogni livello.
+ */
+
 /** I fotogrammi al secondo al più, sull'auto, per livello di carico (0–3). */
-export const FPS_IN_AUTO = [30, 20, 15, 10];
+export const FPS_IN_AUTO = [30, 30, 20, 15];
 
 /** I pixel della tela al più, sull'auto, per livello di carico (0–3). */
-export const PIXEL_IN_AUTO = [1.5e6, 1.1e6, 0.8e6, 0.55e6];
+export const PIXEL_IN_AUTO = [1.5e6, 0.8e6, 0.55e6, 0.4e6];
 
 const livelloDi = (l) => Math.min(3, Math.max(0, Math.round(Number.isFinite(l) ? l : 0)));
 
@@ -89,12 +102,14 @@ export function livelloDiCarico(carico) {
  * all'ora venti, più svelti trenta. Tutti divisori di sessanta: su uno
  * schermo a sessanta giri i fotogrammi cadono sempre allo stesso passo.
  * [svelto]: la telecamera si sta muovendo da sé (un tasto dello zoom,
- * l'arrivo sull'auto): fino al tetto del livello.
+ * l'arrivo sull'auto): fino al tetto del livello. [vicinanza]: quante volte
+ * la telecamera è più vicina di quella di sempre (la vista «Corsie», più
+ * zoom): conta quanto si sposta la strada sullo schermo, non sulla strada.
  */
-export function fpsInAuto(velocita, livello = 0, svelto = false) {
+export function fpsInAuto(velocita, livello = 0, svelto = false, vicinanza = 1) {
   const tetto = FPS_IN_AUTO[livelloDi(livello)];
   if (svelto) return tetto;
-  const v = Number.isFinite(velocita) ? velocita : 0;
+  const v = (Number.isFinite(velocita) ? velocita : 0) * (Number.isFinite(vicinanza) && vicinanza > 1 ? vicinanza : 1);
   const voluti = v < 1.5 ? 15 : v < 8 ? 20 : 30;
   return Math.min(voluti, tetto);
 }
@@ -158,8 +173,8 @@ export class Ritmo {
    * Il passo voluto (ms), andando a [velocita] m/s: sul telefono da fermi
    * trenta; sull'auto [fpsInAuto] ([svelto]: la telecamera che si muove da sé).
    */
-  intervallo(velocita, svelto = false) {
-    if (this.fisso30) return 1000 / fpsInAuto(velocita, this.livello, svelto);
+  intervallo(velocita, svelto = false, vicinanza = 1) {
+    if (this.fisso30) return 1000 / fpsInAuto(velocita, this.livello, svelto, vicinanza);
     return this.svelto && velocita > 2 ? PASSO_60 : PASSO_30;
   }
 

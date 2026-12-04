@@ -110,10 +110,12 @@ test("sull'auto mai sessanta: in autostrada trenta, piano di meno", () => {
   assert.equal(r.intervallo(0.5), 1000 / 15);
   // La telecamera che si muove da sé (il tasto dello zoom): fluida anche da fermi.
   assert.equal(r.intervallo(0, true), PASSO_30);
-  // Col telefono caldo, o in mano: meno fotogrammi.
+  // Col telefono in mano: meno pixel, gli stessi fotogrammi; caldo: meno fotogrammi.
+  r.livello = 1;
+  assert.equal(r.intervallo(20), PASSO_30);
   r.livello = 2;
-  assert.equal(r.intervallo(20), 1000 / 15);
-  assert.equal(r.intervallo(0, true), 1000 / 15);
+  assert.equal(r.intervallo(20), 1000 / 20);
+  assert.equal(r.intervallo(0, true), 1000 / 20);
 });
 
 test('il carico dal telefono: il calore, e il telefono in uso vale almeno uno', () => {
@@ -122,8 +124,12 @@ test('il carico dal telefono: il calore, e il telefono in uso vale almeno uno', 
   assert.equal(livelloDiCarico({ livello: 0, telefono: true }), 1);
   assert.equal(livelloDiCarico({ livello: 2, telefono: true }), 2);
   assert.equal(livelloDiCarico({ livello: 9 }), 3);
-  assert.deepEqual(FPS_IN_AUTO.map((_, l) => fpsInAuto(30, l)), [30, 20, 15, 10]);
+  assert.deepEqual(FPS_IN_AUTO.map((_, l) => fpsInAuto(30, l)), [30, 30, 20, 15]);
   assert.equal(fpsInAuto(NaN), 15);
+  // Col carico scende prima la risoluzione, poi i fotogrammi: pixel per
+  // fotogrammi, il lavoro per secondo non cresce rispetto a prima.
+  const prima = [30 * 1.5e6, 20 * 1.1e6, 15 * 0.8e6, 10 * 0.55e6];
+  FPS_IN_AUTO.forEach((f, l) => assert.ok(f * PIXEL_IN_AUTO[l] <= prima[l] * 1.1, `livello ${l}`));
   assert.ok(decodifica({ v: 1, tipo: 'carico', livello: 1, telefono: true }));
   assert.equal(decodifica({ v: 1, tipo: 'carico', livello: 4 }), null);
   assert.equal(decodifica({ v: 1, tipo: 'carico', livello: 1.5 }), null);
@@ -184,4 +190,20 @@ test('dall\'auto: il dito che sposta la scena, e «Centra»', () => {
   const p = { v: 1, tipo: 'posizione', lat: 45, lon: 9, rotta: 0, metri: null, velocita: 0, quando: 1, zoom: 18 };
   assert.ok(decodifica({ ...p, zoomScelto: -1.5 }));
   assert.equal(decodifica({ ...p, zoomScelto: 'meno' }), null);
+});
+
+test('nella vista «Corsie», più vicina, i fotogrammi seguono la strada sullo schermo', () => {
+  // A dieci all'ora la vista di sempre ne vuole venti; quella «Corsie»,
+  // con la telecamera 2^2,5 volte più vicina, trenta.
+  assert.equal(fpsInAuto(2.8), 20);
+  assert.equal(fpsInAuto(2.8, 0, false, 2 ** 2.5), 30);
+  // A passo d'uomo anche lei di più, ma da ferma no.
+  assert.equal(fpsInAuto(0.5, 0, false, 2 ** 2.5), 20);
+  assert.equal(fpsInAuto(0, 0, false, 2 ** 2.5), 15);
+  // Più lontana (in autostrada) non ne vuole meno di prima.
+  assert.equal(fpsInAuto(30, 0, false, 0.5), 30);
+  // Il tetto del carico vale sempre.
+  assert.equal(fpsInAuto(2.8, 3, false, 2 ** 2.5), 15);
+  const r = new Ritmo({ fisso30: true });
+  assert.equal(r.intervallo(2.8, false, 2 ** 2.5), 1000 / 30);
 });
