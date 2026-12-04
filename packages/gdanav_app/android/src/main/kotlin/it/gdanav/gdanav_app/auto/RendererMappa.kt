@@ -168,6 +168,7 @@ class RendererMappa(
 
     override fun onSurfaceAvailable(contenitore: SurfaceContainer) {
         val superficie = contenitore.surface ?: return
+        if (riprendi(contenitore)) return
         val gestore = carContext.getSystemService(DisplayManager::class.java)
         val d = gestore.createVirtualDisplay(
             if (soloMappa) "gdanav-quadro" else "gdanav-auto",
@@ -178,6 +179,7 @@ class RendererMappa(
             DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY,
         )
         display = d
+        dpi = contenitore.dpi
         vivi.add(this)
         val cambiata = contenitore.width != larghezza || contenitore.height != altezza
         larghezza = contenitore.width
@@ -260,7 +262,119 @@ class RendererMappa(
         }
     }
 
+    /*
+     * Dal campo: «se cambio app, quando ritorno su GdAHome ci mette tempo a
+     * rendere le strade». Su quell'auto, passando a un'altra app a tutto
+     * schermo, Android Auto toglie la superficie, e qui si buttava via tutto:
+     * la mappa, lo stile, la scena 3D coi suoi palazzi. Al ritorno si rifaceva
+     * da capo, e per qualche secondo la mappa restava vuota.
+     *
+     * Adesso, tolta la superficie, la mappa e la scena restano vive ma ferme
+     * ([inPausa]): niente fotogrammi, la scena 3D sa di essere nascosta, il
+     * display virtuale senza superficie. Se la superficie torna con le stesse
+     * misure entro [PAUSA_MS] il display la riprende e la mappa riparte da
+     * dov'era. Con misure diverse (lo schermo diviso, un'altra densità) la
+     * Presentation non sopravvive al cambio, e si rifà tutto come prima;
+     * passato [PAUSA_MS] si butta via tutto, per non tenere la memoria.
+     */
+    private var inPausa = false
+
+    /** La densità della superficie su cui è fatto il display. */
+    private var dpi = 0
+
+    private val chiudiLaPausa = Runnable {
+        if (inPausa) {
+            inPausa = false
+            smonta()
+        }
+    }
+
     override fun onSurfaceDestroyed(contenitore: SurfaceContainer) {
+        if (display != null && presentazione != null && !inPausa) {
+            mettiInPausa()
+            return
+        }
+        smonta()
+    }
+
+    /** La superficie è andata: tutto resta, fermo (vedi [inPausa]). */
+    private fun mettiInPausa() {
+        inPausa = true
+        principale.removeCallbacks(torna)
+        principale.removeCallbacks(chiudi)
+        principale.removeCallbacks(contaTraffico)
+        principale.removeCallbacks(attesaScena)
+        chiudendo = false
+        liberaPrima = false
+        if (libera) {
+            libera = false
+            eraLibera = false
+            alCambio()
+        }
+        if (!soloMappa) DiagnosiTraffico.salva()
+        spegniFotogrammi()
+        inVolo = false
+        inAttesaDaMs = 0L
+        // Al ritorno l'auto è altrove: la telecamera ci salta, non ci vola.
+        moto.dimentica()
+        cameraPronta = false
+        diciLaVista()
+        mappaView?.let {
+            it.onPause()
+            it.onStop()
+        }
+        try {
+            display?.surface = null
+        } catch (_: Exception) {
+        }
+        principale.postDelayed(chiudiLaPausa, PAUSA_MS)
+    }
+
+    /**
+     * La superficie è tornata: se è come quella di prima la mappa in pausa la
+     * riprende e si è finito; se no, quella in pausa si butta e si rifà.
+     */
+    private fun riprendi(contenitore: SurfaceContainer): Boolean {
+        if (!inPausa) return false
+        principale.removeCallbacks(chiudiLaPausa)
+        inPausa = false
+        val d = display
+        val stessa = contenitore.width == larghezza && contenitore.height == altezza && contenitore.dpi == dpi
+        if (d == null || presentazione == null || !stessa) {
+            smonta()
+            return false
+        }
+        try {
+            d.surface = contenitore.surface
+        } catch (_: Exception) {
+            smonta()
+            return false
+        }
+        mappaView?.let {
+            it.onStart()
+            it.onResume()
+        }
+        diciLaVista()
+        stato3dDetto = null
+        aggiorna()
+        if (scena?.haParlato == false) principale.postDelayed(attesaScena, ATTESA_SCENA_MS)
+        if (!soloMappa) principale.postDelayed(contaTraffico, CONTA_TRAFFICO_MS)
+        return true
+    }
+
+    /** Lo schermo è finito: anche quella in pausa si butta subito. */
+    fun fine() {
+        principale.removeCallbacks(chiudiLaPausa)
+        if (inPausa || display != null) {
+            inPausa = false
+            smonta()
+        }
+    }
+
+    /** Tutto via: la mappa, la scena, la Presentation e il display. */
+    private fun smonta() {
+        principale.removeCallbacks(chiudiLaPausa)
+        inPausa = false
         vivi.remove(this)
         principale.removeCallbacks(torna)
         principale.removeCallbacks(chiudi)
@@ -684,6 +798,8 @@ class RendererMappa(
 
     /** Chiamata a ogni novità dal telefono. */
     fun aggiorna() {
+        // In pausa non si disegna niente: al ritorno [riprendi] rifà il giro.
+        if (inPausa) return
         pannello?.notte = carContext.isDarkMode
         pannello?.aggiorna()
         aggiornaScena()
@@ -1267,7 +1383,7 @@ class RendererMappa(
     /** Alla pagina 3D: se GdANav si vede sull'auto ([inVista]). */
     private fun diciLaVista() {
         val s = scena ?: return
-        s.esegui("window.gdanav3d&&window.gdanav3d.ricevi({v:1,tipo:'nascosta',si:${!vistoSullAuto}})")
+        s.esegui("window.gdanav3d&&window.gdanav3d.ricevi({v:1,tipo:'nascosta',si:${!vistoSullAuto || inPausa}})")
     }
 
     companion object {
@@ -1299,6 +1415,9 @@ class RendererMappa(
 
         /** Se la pagina 3D non dice niente entro questo tempo, la mappa di sempre. */
         private const val ATTESA_SCENA_MS = 20_000L
+
+        /** Quanto resta viva la mappa senza superficie, aspettando che torni ([inPausa]). */
+        private const val PAUSA_MS = 5 * 60_000L
 
         /** Il tetto dei fotogrammi della mappa sull'auto. */
         private const val FPS_MASSIMI = 30

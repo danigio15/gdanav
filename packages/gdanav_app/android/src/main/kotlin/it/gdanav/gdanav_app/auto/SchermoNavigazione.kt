@@ -444,6 +444,8 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
 
     override fun onDestroy(owner: LifecycleOwner) {
         filo.removeCallbacks(nascondi)
+        // La mappa tenuta in pausa per il ritorno: lo schermo è finito.
+        renderer.fine()
         PonteAuto.smetti(aggiorna)
         LettoreTelefono.smetti(musica)
         // Finita la sessione: l'avviso di casa tenuto per l'auto non vale

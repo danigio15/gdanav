@@ -38,6 +38,7 @@ class SchermoQuadro(carContext: CarContext) : Screen(carContext), DefaultLifecyc
 
     override fun onDestroy(owner: LifecycleOwner) {
         PonteAuto.smetti(aggiorna)
+        renderer.fine()
     }
 
     // Il modello vuole una striscia di tasti; il quadro non la mostra (non
