@@ -125,9 +125,12 @@ object DisposizioneMusica {
     /** Il lato minimo di una zona di tocco, in punti. */
     const val TOCCO_DP = 76f
 
-    /** Aperto: largo da 330 a 400 punti, e mai più di questa parte dello schermo. */
+    /**
+     * Aperto: largo da 330 a 440 punti, e mai più di questa parte dello
+     * schermo. Basso com'è, la larghezza va al titolo: ⏯ e ⏭ ne prendono 152.
+     */
     const val APERTO_MIN_DP = 330f
-    const val APERTO_MAX_DP = 400f
+    const val APERTO_MAX_DP = 440f
     const val APERTO_ALTO_DP = 80f
     private const val APERTO_PARTE = 0.38f
 
@@ -290,9 +293,9 @@ object DisposizioneMusica {
             testoLargo = testoFine - testoX,
             appLargo = testoFine - testoX,
             lineaApp = null,
-            lineaTitolo = t + 34f * k,
-            lineaArtista = t + 57f * k,
-            avanzamento = Riq(testoX, t + 67f * k, testoFine, t + 70f * k),
+            lineaTitolo = t + 33f * k,
+            lineaArtista = t + 55f * k,
+            avanzamento = Riq(testoX, t + 66f * k, testoFine, t + 69f * k),
             precedente = null,
             playPausa = Riq(r - tasto * 2f, t, r - tasto, box.b),
             successivo = Riq(r - tasto, t, r, box.b),

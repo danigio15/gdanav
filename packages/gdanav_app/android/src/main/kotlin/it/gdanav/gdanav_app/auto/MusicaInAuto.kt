@@ -153,9 +153,10 @@ internal class DisegnoMusica(private val dp: (Float) -> Float) {
                         canvas.drawText(taglia(it.uppercase(), app, d.appLargo), d.testoX, y, app)
                     }
                 }
-                canvas.drawText(taglia(brano, titolo, d.testoLargo), d.testoX, d.lineaTitolo ?: 0f, titolo)
+                // La striscia è bassa: titolo e artista coi caratteri del compatto.
+                canvas.drawText(taglia(brano, titoloCompatto, d.testoLargo), d.testoX, d.lineaTitolo ?: 0f, titoloCompatto)
                 b?.artista?.takeIf { it.isNotEmpty() }?.let {
-                    canvas.drawText(taglia(it, artista, d.testoLargo), d.testoX, d.lineaArtista ?: 0f, artista)
+                    canvas.drawText(taglia(it, artistaSolo, d.testoLargo), d.testoX, d.lineaArtista ?: 0f, artistaSolo)
                 }
             }
             Forma.COMPATTO ->

@@ -103,7 +103,7 @@ fun main() {
         val s = schermo(1333f, k = k)
         val d = disponi(s)!!
         uguale("largo, k=$k: la forma", d.forma, Forma.APERTO)
-        uguale("largo, k=$k: largo 400 punti", d.box.w / k, 400f)
+        uguale("largo, k=$k: largo 440 punti", d.box.w / k, 440f)
         uguale("largo, k=$k: alto 80 punti, poco più di un tasto", d.box.h / k, 80f)
         uguale("largo, k=$k: in alto a destra", d.box.r to d.box.t, s.destra to s.alto)
         uguale("largo, k=$k: le zone", d.zone.map { it.first }, listOf(Zona.PLAY_PAUSA, Zona.SUCCESSIVO, Zona.LINGUETTA))
@@ -111,7 +111,7 @@ fun main() {
         // ⏯ e ⏭ in fondo a destra, il testo fra la copertina e loro.
         vero("largo, k=$k: ⏯ ⏭ da sinistra, in fondo", d.playPausa!!.cx < d.successivo!!.cx && d.successivo!!.r == d.box.r)
         vero("largo, k=$k: il testo prima dei tasti", d.testoX + d.testoLargo <= d.playPausa!!.l && d.testoX >= d.copertina.r)
-        vero("largo, k=$k: posto per il titolo (${d.testoLargo / k})", d.testoLargo / k >= 90f)
+        vero("largo, k=$k: posto per il titolo (${d.testoLargo / k})", d.testoLargo / k >= 190f)
         // La copertina richiude; il titolo e la barra: il tocco è del lettore, e non fa niente.
         uguale("largo, k=$k: sulla copertina", DisposizioneMusica.tocco(d, d.copertina.cx, d.copertina.cy), Zona.LINGUETTA)
         uguale("largo, k=$k: sul titolo", DisposizioneMusica.tocco(d, d.testoX + 20f * k, d.lineaTitolo!! - 5f * k), Zona.PANNELLO)
