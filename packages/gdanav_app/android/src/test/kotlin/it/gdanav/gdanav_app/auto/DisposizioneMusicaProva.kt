@@ -86,7 +86,10 @@ private fun regole(nome: String, d: Disposta, s: Spazio) {
     }
     // La copertina e la barra stanno dentro il lettore.
     vero("$nome: la copertina dentro", d.copertina.l >= d.box.l && d.copertina.r <= d.box.r && d.copertina.t >= d.box.t && d.copertina.b <= d.box.b)
-    d.avanzamento?.let { vero("$nome: la barra dentro", it.l >= d.box.l && it.r <= d.box.r && it.t > d.copertina.b && it.b < (d.playPausa?.t ?: d.box.b)) }
+    d.avanzamento?.let { barra ->
+        vero("$nome: la barra dentro", barra.l >= d.box.l && barra.r <= d.box.r && barra.t >= d.box.t && barra.b <= d.box.b)
+        vero("$nome: la barra fuori dai tasti", zone.none { it.second.tocca(barra) })
+    }
     // Fuori dal lettore il tocco è della mappa.
     uguale("$nome: a sinistra del lettore", DisposizioneMusica.tocco(d, d.box.l - 6f * k, d.box.cy), Zona.FUORI)
     uguale("$nome: sotto il lettore", DisposizioneMusica.tocco(d, d.box.cx, d.box.b + 6f * k), Zona.FUORI)
@@ -95,20 +98,22 @@ private fun regole(nome: String, d: Disposta, s: Spazio) {
 }
 
 fun main() {
-    // --- lo schermo largo: aperto, coi tre tasti e la linguetta ----------
+    // --- lo schermo largo: la striscia aperta, ⏯ ⏭ e la copertina-maniglia
     for (k in listOf(1f, 1.5f, 2f, 2.625f)) {
         val s = schermo(1333f, k = k)
         val d = disponi(s)!!
         uguale("largo, k=$k: la forma", d.forma, Forma.APERTO)
-        uguale("largo, k=$k: largo 380 punti", d.box.w / k, 380f)
-        uguale("largo, k=$k: alto 192 punti", d.box.h / k, 192f)
+        uguale("largo, k=$k: largo 400 punti", d.box.w / k, 400f)
+        uguale("largo, k=$k: alto 80 punti, poco più di un tasto", d.box.h / k, 80f)
         uguale("largo, k=$k: in alto a destra", d.box.r to d.box.t, s.destra to s.alto)
-        uguale("largo, k=$k: le zone", d.zone.map { it.first }, listOf(Zona.PRECEDENTE, Zona.PLAY_PAUSA, Zona.SUCCESSIVO, Zona.LINGUETTA))
+        uguale("largo, k=$k: le zone", d.zone.map { it.first }, listOf(Zona.PLAY_PAUSA, Zona.SUCCESSIVO, Zona.LINGUETTA))
         regole("largo, k=$k", d, s)
-        // I tre tasti, uno accanto all'altro, da sinistra.
-        vero("largo, k=$k: ⏮ ⏯ ⏭ da sinistra", d.precedente!!.cx < d.playPausa!!.cx && d.playPausa!!.cx < d.successivo!!.cx)
-        // La copertina, il titolo, la barra: il tocco è del lettore, e non fa niente.
-        uguale("largo, k=$k: sulla copertina", DisposizioneMusica.tocco(d, d.copertina.cx, d.copertina.cy), Zona.PANNELLO)
+        // ⏯ e ⏭ in fondo a destra, il testo fra la copertina e loro.
+        vero("largo, k=$k: ⏯ ⏭ da sinistra, in fondo", d.playPausa!!.cx < d.successivo!!.cx && d.successivo!!.r == d.box.r)
+        vero("largo, k=$k: il testo prima dei tasti", d.testoX + d.testoLargo <= d.playPausa!!.l && d.testoX >= d.copertina.r)
+        vero("largo, k=$k: posto per il titolo (${d.testoLargo / k})", d.testoLargo / k >= 90f)
+        // La copertina richiude; il titolo e la barra: il tocco è del lettore, e non fa niente.
+        uguale("largo, k=$k: sulla copertina", DisposizioneMusica.tocco(d, d.copertina.cx, d.copertina.cy), Zona.LINGUETTA)
         uguale("largo, k=$k: sul titolo", DisposizioneMusica.tocco(d, d.testoX + 20f * k, d.lineaTitolo!! - 5f * k), Zona.PANNELLO)
         uguale("largo, k=$k: sulla barra", DisposizioneMusica.tocco(d, d.avanzamento!!.cx, d.avanzamento!!.cy), Zona.PANNELLO)
         // Le stesse misure in punti a ogni densità: cambia solo la scala.
@@ -147,8 +152,10 @@ fun main() {
     uguale("230: niente", disponi(schermo(230f)), null)
     // Bassa: sotto i tasti non c'è altezza nemmeno per la pillola.
     uguale("alta 170: niente", disponi(schermo(1333f, alto = 170f)), null)
-    uguale("alta 200: la pillola", disponi(schermo(1333f, alto = 200f))?.forma, Forma.PILLOLA)
-    uguale("alta 300: il compatto", disponi(schermo(1333f, alto = 300f))?.forma, Forma.COMPATTO)
+    // La striscia aperta è più bassa del compatto: dove c'è largo, ci sta anche con poca altezza.
+    uguale("alta 180: la pillola", disponi(schermo(1333f, alto = 180f))?.forma, Forma.PILLOLA)
+    uguale("alta 200: la striscia", disponi(schermo(1333f, alto = 200f))?.forma, Forma.APERTO)
+    uguale("alta 300: la striscia", disponi(schermo(1333f, alto = 300f))?.forma, Forma.APERTO)
 
     // --- richiuso, senza brano, senza tocchi -----------------------------
     val largo = schermo(1333f)
@@ -215,12 +222,12 @@ fun main() {
         regole("striscia", d, s.copy(destra = tubo.l - 8f * k))
     }
     // Un'etichetta all'altezza del lettore lo sposta ancora; una più in basso no.
-    val etichettaAlta = Riq(1120f * k, 200f * k, 1201f * k, 240f * k)
+    val etichettaAlta = Riq(1120f * k, 150f * k, 1201f * k, 190f * k)
     val etichettaBassa = Riq(1120f * k, 400f * k, 1201f * k, 440f * k)
     uguale("etichetta alta: a sinistra dell'etichetta", disponi(schermo(1333f, schede = true, aDestra = listOf(tubo, etichettaAlta)))!!.box.r, etichettaAlta.l - 8f * k)
     uguale("etichetta bassa: non conta", disponi(schermo(1333f, schede = true, aDestra = listOf(tubo, etichettaBassa)))!!.box.r, tubo.l - 8f * k)
     // Appena sotto il lettore (a meno di otto punti) conta ancora.
-    val etichettaSotto = Riq(1120f * k, (102f + 192f + 4f) * k, 1201f * k, 340f * k)
+    val etichettaSotto = Riq(1120f * k, (102f + 80f + 4f) * k, 1201f * k, 240f * k)
     uguale("etichetta appena sotto: conta", disponi(schermo(1333f, schede = true, aDestra = listOf(tubo, etichettaSotto)))!!.box.r, etichettaSotto.l - 8f * k)
 
     // --- l'avviso in alto al centro: il lettore gli va sotto se lo tocca --
