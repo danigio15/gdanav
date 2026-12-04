@@ -115,7 +115,59 @@ class AvvisiStrada extends ChangeNotifier {
       if (avanti > 0 && (primo == null || avanti < primo.$2)) primo = (s, avanti);
       if (!s.fissa && avanti <= 0 && !_chieste.contains(s.id)) dietro = s;
     }
+    if (percorso != null && !guida.avvisi.spento(Avviso.lavori)) {
+      for (final (s, avanti) in lavoriSulPercorso(linea, percorsiM, percorso.code, finoM: entro)) {
+        if (primo == null || avanti < primo.$2) primo = (s, avanti);
+      }
+    }
     return (primo, dietro);
+  }
+
+  /// I lavori in corso che dice chi dà il traffico (TomTom), sul percorso
+  /// davanti entro [finoM]: come una segnalazione, con i metri che mancano
+  /// all'inizio del tratto.
+  ///
+  /// «In autostrada ho incontrato diversi tratti con lavori in corso ma non
+  /// ho mai avuto un avviso o un'indicazione in nessun caso.» I lavori
+  /// arrivavano col percorso, ma diventavano solo un colore sul nastro, uguale
+  /// a quello di una coda; la voce e il cartello parlavano soltanto delle
+  /// segnalazioni degli altri guidatori. Adesso sono un avviso come quelli:
+  /// detto una volta, «Lavori in corso tra 800 metri», sul telefono e
+  /// sull'auto, e spento con lo stesso interruttore («Lavori»). Non si
+  /// chiede «c'è ancora?»: non li ha segnalati nessuno ([Segnalazione.fissa]).
+  static Iterable<(Segnalazione, double)> lavoriSulPercorso(
+    Linea linea,
+    double percorsiM,
+    List<Coda> code, {
+    required double finoM,
+  }) sync* {
+    for (final c in code) {
+      if (c.tipo != 'Lavori' || c.vistaDallAuto) continue;
+      final avanti = c.daM - percorsiM;
+      if (avanti <= 0 || avanti > finoM) continue;
+      yield (
+        Segnalazione(
+          id: 'lavori-tomtom-${c.daM.round()}-${c.aM.round()}',
+          tipo: TipoSegnalazione.lavori,
+          punto: _puntoAl(linea, c.daM),
+          creata: DateTime.fromMillisecondsSinceEpoch(0),
+          fissa: true,
+        ),
+        avanti,
+      );
+    }
+  }
+
+  static Punto _puntoAl(Linea linea, double metri) {
+    final p = linea.punti, m = linea.cumulate;
+    if (p.length < 2 || metri <= 0) return p.first;
+    for (var i = 1; i < p.length; i++) {
+      if (m[i] < metri) continue;
+      final tratto = m[i] - m[i - 1];
+      final t = tratto <= 0 ? 0.0 : (metri - m[i - 1]) / tratto;
+      return Punto(p[i - 1].lat + (p[i].lat - p[i - 1].lat) * t, p[i - 1].lon + (p[i].lon - p[i - 1].lon) * t);
+    }
+    return p.last;
   }
 
   /// Senza percorso: quelle che si hanno davanti, nella direzione in cui si

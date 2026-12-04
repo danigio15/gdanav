@@ -102,17 +102,24 @@ class TrafficoTomTom {
       final grandezza = (s['magnitudeOfDelay'] as num?)?.toInt() ?? 0;
       final ritardo = ((s['delayInSeconds'] as num?) ?? 0).round();
       final velocita = (s['effectiveSpeedInKmh'] as num?)?.toDouble();
-      // Dove non si perde tempo e si va spediti (lavori di notte su un'altra
-      // corsia, chiusure dall'altra parte) non c'è niente da colorare.
-      if (ritardo < 30 && (velocita == null || velocita >= 50)) continue;
+      // Dove non si perde tempo e si va spediti (chiusure dall'altra parte)
+      // non c'è niente da colorare. I lavori sì, anche se si scorre: «in
+      // autostrada ho incontrato diversi tratti con lavori in corso ma non ho
+      // mai avuto un avviso». Restano un rallentamento (il livello più
+      // leggero), e la guida li dice a voce prima di arrivarci.
+      final scorre = ritardo < 30 && (velocita == null || velocita >= 50);
+      if (scorre && categoria != 'ROAD_WORK') continue;
       // «Chiusa» solo se lì non si passa davvero.
       final chiusa = categoria == 'ROAD_CLOSURE' && (velocita == null || velocita < 10);
       final livello = chiusa
           ? 4
-          : math.max(
-              1,
-              math.min(3, grandezza > 0 && grandezza < 4 ? grandezza : _livelloDaVelocita(velocita, ritardo, aM - daM)),
-            );
+          : scorre
+              ? 1
+              : math.max(
+                  1,
+                  math.min(
+                      3, grandezza > 0 && grandezza < 4 ? grandezza : _livelloDaVelocita(velocita, ritardo, aM - daM)),
+                );
       code.add(Coda(
         daM: daM,
         aM: aM,

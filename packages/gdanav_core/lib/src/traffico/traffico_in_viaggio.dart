@@ -248,8 +248,13 @@ class CodaVistaDallAuto {
       _lentoDa = null;
       return null;
     }
-    // Il traffico dice già qualcosa qui davanti: vale quello.
-    final davanti = code.any((c) => !c.vistaDallAuto && c.aM > percorsiM && c.daM < percorsiM + liberaPerM);
+    // Il traffico dice già qualcosa qui davanti: vale quello. Non i lavori
+    // dove si scorre (senza ritardo): ci si può essere fermi in coda lo stesso.
+    final davanti = code.any((c) =>
+        !c.vistaDallAuto &&
+        !(c.tipo == 'Lavori' && c.ritardo == Duration.zero) &&
+        c.aM > percorsiM &&
+        c.daM < percorsiM + liberaPerM);
     if (davanti) return _coda = null;
     final c = _coda;
     if (c != null) {
