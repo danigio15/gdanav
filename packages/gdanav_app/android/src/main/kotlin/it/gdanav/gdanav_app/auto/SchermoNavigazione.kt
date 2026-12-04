@@ -580,7 +580,7 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
     }
 
     /** Quali tasti, e dove: vedi [ComandiRapidiAuto]. */
-    private fun disposizione() = if (tastiNascosti()) ComandiRapidiAuto.ridotta else ComandiRapidiAuto.disponi(
+    private fun disposizione() = if (tastiNascosti()) ComandiRapidiAuto.ridotta(carContext.carAppApiLevel >= 2) else ComandiRapidiAuto.disponi(
         guida = PonteAuto.guida != null,
         musica = musicaInAlto(),
         avanti = LettoreTelefono.brano != null,
@@ -657,7 +657,7 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
     /**
      * A lato della mappa: sposta, + e −, e la vista (o Centra se la si è
      * spostata). In guida, se in alto non c'è posto, l'audio al posto della
-     * vista ([ComandiRapidiAuto]). Coi tasti nascosti, in guida, niente.
+     * vista ([ComandiRapidiAuto]). Coi tasti nascosti, in guida, uno solo.
      */
     private fun azioniMappa(): ActionStrip? {
         val tasti = disposizione().sullaMappa

@@ -101,8 +101,10 @@ fun main() {
     vero("in guida, passato il tempo: nascosti", ComandiRapidiAuto.nascosti(true, true, 1_000, 1_000 + dieci))
     vero("da fermi: mai nascosti", !ComandiRapidiAuto.nascosti(false, true, 0, 10 * dieci))
     vero("auto senza tocchi: mai nascosti («Fine» deve restare)", !ComandiRapidiAuto.nascosti(true, false, 0, 10 * dieci))
-    uguale("nascosti: in alto il solo Menu", ComandiRapidiAuto.ridotta.inAlto, listOf(MENU))
-    uguale("nascosti: a lato niente", ComandiRapidiAuto.ridotta.sullaMappa, emptyList<ComandiRapidiAuto.Tasto>())
+    uguale("nascosti: in alto il solo Menu", ComandiRapidiAuto.ridotta().inAlto, listOf(MENU))
+    // Senza striscia a lato Android Auto sposta il Menu a sinistra e stacca la scheda del viaggio dal margine.
+    uguale("nascosti: a lato il solo «sposta»", ComandiRapidiAuto.ridotta(sposta = true).sullaMappa, listOf(SPOSTA))
+    uguale("nascosti, senza «sposta»: a lato il solo «+»", ComandiRapidiAuto.ridotta(sposta = false).sullaMappa, listOf(PIU))
 
     println("ComandiRapidiAuto: $prove conti, tutti giusti")
 }
