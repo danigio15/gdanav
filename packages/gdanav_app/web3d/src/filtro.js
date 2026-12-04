@@ -49,12 +49,40 @@ const VELOCITA_VECCHIA_MS = 1500;
 /** Il ritardo della velocità dell'auto (s): poco, viene dal cruscotto. */
 const RITARDO_AUTO_S = 0.1;
 
-/** Quanto è svelta la freccia a raggiungere lo stato (rad/s): circa un secondo. */
+/** Da ferma, quanto è svelta la freccia a raggiungere lo stato (rad/s). */
 const OMEGA = 4.5;
-/** L'accelerazione della freccia, al più (m/s²). */
+/** L'accelerazione della freccia da ferma, al più (m/s²). */
 const ACC_MAX = 12;
-/** La frenata della freccia avanti alla stima, al più (m/s²). */
-const FRENATA_MAX = 30;
+/*
+ * In marcia la freccia va come un'auto.
+ *
+ * «La fluidità della freccia ancora non va bene: all'improvviso si ferma,
+ * precorre più della realtà.» La freccia era una molla tirata verso lo
+ * stato del filtro; a ogni lettura del GPS lo stato si sposta di qualche
+ * metro, e se la trovava avanti la freccia frenava fino a 30 m/s²: da trenta
+ * all'ora a ferma in un quarto di secondo, poi ripartiva. In un viaggio di
+ * città finto (GPS ogni secondo, col suo rumore) la freccia era ferma, con
+ * l'auto che andava, per secondi interi a ogni minuto, e la sua velocità
+ * saliva e scendeva della metà andando a velocità costante.
+ *
+ * Adesso la freccia segue la velocità della stima, e la distanza che le
+ * resta la recupera piano ([RECUPERO_S]): avanti alla stima rallenta, ma non
+ * più della metà ([RALLENTA_AL_PIU]); dietro, va un poco più svelta. Frena e
+ * accelera come un'auto ([FRENO_DOLCE], [SPINTA_DOLCE], più quanto accelera
+ * la stima). Quando la stima si ferma, la freccia frena quanto basta per
+ * fermarsi dove si fermerà lei ([FRENO_FORTE] al più), e non oltre.
+ */
+/** In quanto la freccia recupera la distanza dalla stima (s). */
+const RECUPERO_S = 0.9;
+/** Avanti alla stima che va, la freccia rallenta al più di tanto (della velocità). */
+const RALLENTA_AL_PIU = 0.5;
+/** In quanto la velocità della freccia raggiunge quella voluta (s). */
+const TAU_VEL = 0.35;
+/** La frenata e la spinta della freccia, oltre a quelle della stima (m/s²). */
+const FRENO_DOLCE = 4;
+const SPINTA_DOLCE = 4;
+/** La frenata più forte, per fermarsi dove si ferma la stima (m/s²). */
+const FRENO_FORTE = 12;
 /** Da ferma la freccia non si muove per meno di così (m). */
 const FERMO_TOLLERATO_M = 2.5;
 /** Avanti alla stima, fin qui la freccia non torna mai indietro: frena e
@@ -307,17 +335,34 @@ export class FiltroSullaStrada {
       resto -= h;
       const errore = sf + vf * (dt - resto - h) - this.mostrato;
       let acc;
-      if (vf <= FERMO_MS && Math.abs(errore) < FERMO_TOLLERATO_M) {
+      if (vf <= FERMO_MS && errore > -FERMO_TOLLERATO_M && errore < 1) {
         // Ferma: non si muove per il GPS che balla. Ma se è rimasta indietro
         // (si è fermata prima dell'auto) la raggiunge, piano, in avanti.
         acc = -2 * w * this.velMostrata + (errore > 1 ? Math.min(1.5, errore - 1) * 2 * w * 0.3 : 0);
-      } else acc = w * w * errore + 2 * w * (vf - this.velMostrata) + af;
-      // Avanti alla stima: mai più svelta di lei, anzi più piano finché non la
-      // riprende (prima la molla la portava oltre per slancio). Senza strappi.
-      if (errore < 0) acc = Math.min(acc, (Math.max(0, vf + 2 * errore) - this.velMostrata) / 0.3);
-      // Avanti alla stima (si è frenato, e il GPS lo dice tardi) frena più
-      // decisa: va oltre di meno, e da lì non torna indietro.
-      acc = Math.max(errore < 0 ? -FRENATA_MAX : -ACC_MAX, Math.min(ACC_MAX, acc));
+        acc = Math.max(-ACC_MAX, Math.min(ACC_MAX, acc));
+      } else {
+        // La velocità voluta: quella della stima, più quanto serve a
+        // riprendere la distanza in [RECUPERO_S]. Avanti alla stima rallenta,
+        // ma finché la stima va non si ferma (se non è avanti di molto).
+        const minimo = errore < -INDIETRO_AL_PIU_M / 2 ? -vf : -vf * RALLENTA_AL_PIU;
+        const corr = Math.max(minimo, Math.min(vf * 0.6 + Math.max(2, errore), errore / RECUPERO_S));
+        acc = (Math.max(0, vf + corr) - this.velMostrata) / TAU_VEL + af;
+        let freno = FRENO_DOLCE + Math.max(0, -af);
+        // La stima si sta fermando: la freccia si ferma dove si fermerà lei,
+        // e non oltre. Con la frenata che serve, e non di più.
+        if (af < -0.3 || vf < 1.5) {
+          const arresto = sf + vf * (dt - resto - h) + (af < -0.3 ? (vf * vf) / (2 * -af) : vf * 0.5);
+          const serve = (this.velMostrata * this.velMostrata) / (2 * Math.max(0.3, arresto - this.mostrato));
+          if (serve > FRENO_DOLCE / 2) {
+            acc = Math.min(acc, -serve);
+            freno = Math.max(freno, Math.min(FRENO_FORTE, serve));
+          }
+        }
+        // Rimasta indietro di molto (ferma prima dell'auto, una lettura che arriva
+        // dopo un buco): la riprende più svelta.
+        const spinta = SPINTA_DOLCE + Math.max(0, af) + 2 * Math.max(0, errore - FERMO_TOLLERATO_M);
+        acc = Math.max(-freno, Math.min(spinta, acc));
+      }
       this.velMostrata += acc * h;
       if (this.velMostrata < 0 && (vf > FERMO_MS || errore > -INDIETRO_AL_PIU_M)) this.velMostrata = 0;
       this.mostrato += this.velMostrata * h;

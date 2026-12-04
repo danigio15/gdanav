@@ -87,6 +87,8 @@ test('anche col GPS lento e rumoroso, e la velocità dell\'auto, resta vicina', 
 });
 
 test('non scatta: l\'accelerazione della freccia resta quella di un\'auto', () => {
+  // Prima fino a 30 m/s² (la freccia avanti alla stima frenava fino a
+  // fermarsi in un quarto di secondo); un\'auto frena al più a 10.
   for (const conAuto of [true, false]) {
     const f = guida({ conAuto }).filter((x) => x.t > 4);
     let peggio = 0;
@@ -95,7 +97,7 @@ test('non scatta: l\'accelerazione della freccia resta quella di un\'auto', () =
       const v0 = (f[i - 1].s - f[i - 2].s) / 0.016;
       peggio = Math.max(peggio, Math.abs(v1 - v0) / 0.016);
     }
-    assert.ok(peggio < 40, `${conAuto ? 'con' : 'senza'} l'auto: ${peggio.toFixed(0)} m/s²`);
+    assert.ok(peggio < 13, `${conAuto ? 'con' : 'senza'} l'auto: ${peggio.toFixed(0)} m/s²`);
   }
 });
 
@@ -229,4 +231,79 @@ test('fermi al semaforo con la freccia rimasta indietro: in pochi secondi va dov
     for (let q = 0; q < 20; q++) ultimo = f.passo(t + q * 50);
   }
   assert.ok(Math.abs(ultimo - 120) < 3, `la freccia e' a ${ultimo.toFixed(1)} m, l'auto a 120`);
+});
+
+test('in città, a strappi: la freccia non si ferma mentre l\'auto va, e non frena di colpo', () => {
+  // «All'improvviso si ferma, precorre più della realtà.» Semafori, code,
+  // ripartenze; il GPS ogni secondo, in ritardo e col suo errore che cambia
+  // piano; l'accelerometro del telefono.
+  const fasi = [
+    [3, 0], [4, 2.0], [6, 0], [3, -2.7], [4, 0],
+    [3, 2.5], [2, 0], [1.5, -2], [2, 0.5], [3, 1.5], [5, 0], [2, -1.2], [3, 0.8], [4, 0], [3.5, -2.8], [3, 0],
+    [2, 1.8], [1.5, -1.5], [1, 0], [2, 1.5], [3, 0], [2.5, -3], [5, 0],
+  ];
+  const vero = (t) => {
+    let s = 0, v = 0, a = 0, resto = t;
+    for (const [d, acc] of fasi) {
+      const q = Math.min(resto, d);
+      const vq = v + acc * q;
+      if (vq < 0) {
+        const t0 = v / -acc;
+        s += v * t0 + 0.5 * acc * t0 * t0;
+        v = 0;
+      } else {
+        s += v * q + 0.5 * acc * q * q;
+        v = vq;
+      }
+      a = v > 0 || acc > 0 ? acc : 0;
+      resto -= q;
+      if (resto <= 0) break;
+    }
+    return { s, v, a };
+  };
+  const durata = fasi.reduce((x, [d]) => x + d, 0);
+  for (const seme of [3, 5, 7, 11]) {
+    const g = rumore(seme);
+    let e = 0;
+    const f = new FiltroSullaStrada();
+    const T0 = 1_000_000;
+    const coda = [];
+    let fix = T0;
+    let acc = T0;
+    let prima = null;
+    let vPrima = [];
+    let ferma = 0;
+    let strappi = 0;
+    for (let t = T0; t <= T0 + durata * 1000; t += 16) {
+      const k = (t - T0) / 1000;
+      if (t >= fix) {
+        e = 0.8 * e + 0.6 * g();
+        const p = vero(Math.max(0, k - 0.9));
+        coda.push({ arriva: t + 150, metri: p.s + e * 4, alle: t, v: Math.max(0, p.v + g() * 0.3) });
+        fix += 1000;
+      }
+      while (coda.length && coda[0].arriva <= t) {
+        const l = coda.shift();
+        f.misura({ metri: l.metri, alle: l.alle, v: l.v, precisione: 5 }, t);
+      }
+      if (t >= acc) {
+        f.accelerazione(vero(Math.max(0, k - 0.1)).a * 0.93 + g() * 0.35, t, t, 0.9);
+        acc += 64;
+      }
+      const s = f.passo(t);
+      if (prima !== null && k > 6) {
+        const v = (s - prima) / 0.016;
+        const ora = vero(k);
+        if (v < 0.5 && ora.v > 3) ferma += 0.016;
+        vPrima.push(v);
+        if (vPrima.length > 7) vPrima.shift();
+        const a = (v - vPrima[0]) / (0.016 * (vPrima.length - 1));
+        // Frena più di quattro m/s² oltre l'auto vera.
+        if (vPrima.length === 7 && -a > -ora.a + 4 && -a > 4) strappi += 0.016;
+      }
+      prima = s;
+    }
+    assert.ok(ferma < 0.1, `seme ${seme}: ferma per ${ferma.toFixed(2)} s con l'auto che va`);
+    assert.ok(strappi < 0.5, `seme ${seme}: frenate di colpo per ${strappi.toFixed(2)} s`);
+  }
 });

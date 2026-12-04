@@ -78,10 +78,16 @@ const MARGINE_CORSIE = 0.002;
  * trenta, fissi. */
 const ritmo = new Ritmo();
 
+/** Lo zoom per cui valgono le velocità di `fpsInAuto` (la vista di sempre, in città). */
+const ZOOM_DEI_FOTOGRAMMI = 17.9;
+
 function intervalloDeiFotogrammi() {
   // La telecamera che si muove da sé (un tasto dello zoom, l'arrivo sull'auto): fluida.
   const svelta = !!S.transizione || performance.now() < (S.zoomSubitoFino ?? 0);
-  return ritmo.intervallo(moto.velocita, svelta);
+  // Quanto più vicina della vista di sempre: nella vista «Corsie» la strada
+  // sullo schermo scorre cinque volte più svelta, e vuole più fotogrammi.
+  const vicinanza = S.cam ? 2 ** (S.cam.zoom - ZOOM_DEI_FOTOGRAMMI) : 1;
+  return ritmo.intervallo(moto.velocita, svelta, vicinanza);
 }
 
 /*
@@ -98,6 +104,15 @@ function intervalloDeiFotogrammi() {
  * dove la mappa torna piatta.
  */
 const FINESTRA_AVANTI = 6500;
+/*
+ * Nella vista «Corsie» di meno: la telecamera è vicina e ne mostra poche
+ * centinaia di metri, e fare la fascia sulla corsia (il profilo ogni due
+ * metri, la corsia da tenere, l'asfalto attorno) costava per ogni metro.
+ * Misurato: 1,6 km di fascia, da 90 a 280 ms sul processore di un computer,
+ * fermando la scena (sul telefono tre, cinque volte tanto); e su un percorso
+ * lungo si arrivava a 6,5 km. Oltre, il percorso è la linea della mappa.
+ */
+const FINESTRA_AVANTI_CORSIE = 1500;
 const FINESTRA_DIETRO = 80;
 /** Davanti all'auto il nastro c'è sempre almeno per tanto, anche se la scena deve ancora arrivare. */
 const AVANTI_SEMPRE = 1200;
@@ -1281,13 +1296,14 @@ function pianifica() {
     indice.togli(k);
     S.costruite.delete(k);
     if (S.stimeCorsie.delete(k)) S.stimePronte = null;
-    S.sporco.profilo = true;
+    if (toccaIlPercorso(postoTessera(k))) S.sporco.profilo = true;
   }
   const disegno = daDisegnare(S.costruite, qui[0], qui[1], BUDGET, S.disegnate);
   // Cambiate le tessere che si disegnano, cambia fin dove arriva il nastro
   // del percorso (vedi `finDoveCELaScena`).
   const prima = S.disegnate ?? new Set();
-  if (disegno.si.size !== prima.size || [...disegno.si].some((k) => !prima.has(k))) S.sporco.profilo = true;
+  const cambiate = [...disegno.si].filter((k) => !prima.has(k)).concat([...prima].filter((k) => !disegno.si.has(k)));
+  if (cambiate.length && nastroDaRifare(cambiate, disegno.si)) S.sporco.profilo = true;
   // E cambia se, con la mappa spostata a mano, si guarda un altro tratto.
   const fuoco = fuocoSulPercorso(S.percorso);
   const fuocoDiPrima = S.percorso?.fuoco ?? null;
@@ -1415,6 +1431,15 @@ function prendiCorsie() {
   S.corsieAttesa = null;
   const nuovi = S.corsieInArrivo.splice(0);
   if (!nuovi.length) return;
+  const t0 = performance.now();
+  try {
+    mettiLeCorsie(nuovi);
+  } finally {
+    lento('corsie', t0);
+  }
+}
+
+function mettiLeCorsie(nuovi) {
   let senzaTessera = 0;
   for (const d of nuovi) {
     const k = Number.isInteger(d.x) && Number.isInteger(d.y) ? chiaveTessera(d.z ?? 14, d.x, d.y) : `altro/${S.corsieDati.size}/${senzaTessera++}`;
@@ -1458,8 +1483,9 @@ function prendiCorsie() {
     const chiavi = new Set(S.costruite.keys());
     if (S.lavoro?.chiave) chiavi.add(S.lavoro.chiave);
     rifaiTessere([...chiavi].filter((k) => r.some((q) => toccaTessera(q, k, MARGINE_CORSIE))));
+    // Le corsie servono al percorso solo nella vista «Corsie».
+    S.sporco.profilo = true;
   }
-  S.sporco.profilo = true;
   sveglia();
 }
 
@@ -1511,6 +1537,15 @@ function corsiePerTessera(z, x, y) {
  * delle tessere che non le hanno vere.
  */
 function indicizzaCorsie() {
+  const t0 = performance.now();
+  try {
+    indicizzaLeCorsie();
+  } finally {
+    lento('indice', t0);
+  }
+}
+
+function indicizzaLeCorsie() {
   const c = S.corsiePronte;
   const stimate = S.corsie ? corsieStimatePronte() : null;
   if ((!c && !stimate) || !S.origine) {
@@ -1588,7 +1623,7 @@ function allaTessera({ id, tessera, errore, stimate }) {
     rifare: lavoro.stantio === 'rifai',
   });
   annota('tessera', tessera.chiave, tessera.dettaglio, JSON.stringify(tessera.conti), Math.round(performance.now() - lavoro.da) + 'ms');
-  S.sporco.profilo = true;
+  if (toccaIlPercorso(posto)) S.sporco.profilo = true;
   S.sporco.traffico = true;
   S.sporco.segni = true;
   S.ultimaTessera = performance.now();
@@ -1666,6 +1701,25 @@ function aggiornaPercorso(adesso) {
   ultimoProfilo = adesso;
   S.sporco.profilo = false;
   S.rifatti.profilo++;
+  const t0 = performance.now();
+  try {
+    rifaiIlProfilo(p, s);
+  } finally {
+    lento('profilo', t0);
+  }
+}
+
+/**
+ * Un lavoro di [t0] durato più di un fotogramma: nel registro, che dalla
+ * diagnosi si veda cosa ha fatto scattare la scena.
+ */
+function lento(cosa, t0) {
+  const ms = performance.now() - t0;
+  if (ms > 16) annota('lento', cosa, Math.round(ms) + 'ms', S.corsie ? 'corsie' : '');
+}
+
+/** Il profilo del percorso [p] e i suoi nastri, con l'auto a [s] metri. */
+function rifaiIlProfilo(p, s) {
   if (!p || p.linea.lunghezza < 2) {
     for (const n of ['percorso', 'alone', 'freccia']) scena.impostaNastro(n, null);
     scena.impostaPunta(null);
@@ -1759,6 +1813,41 @@ function aggiornaFatto() {
 }
 
 /**
+ * Se la tessera al [posto] (`{cx, cy, lato}`) tocca il tratto del percorso
+ * fatto in 3D: solo allora, arrivata o buttata, il profilo si rifà. Prima si
+ * rifaceva per ogni tessera, anche per quelle di lato o dietro l'auto, e
+ * ogni volta la scena si fermava (vedi [FINESTRA_AVANTI_CORSIE]).
+ */
+function toccaIlPercorso(posto) {
+  const p = S.percorso;
+  if (!p || p.da == null || p.a == null || !posto) return true;
+  const m = posto.lato / 2 + 30;
+  for (let v = p.da; v < p.a + 40; v += 40) {
+    const [x, y] = p.linea.a(Math.min(v, p.linea.lunghezza));
+    if (Math.abs(x - posto.cx) <= m && Math.abs(y - posto.cy) <= m) return true;
+  }
+  return false;
+}
+
+/**
+ * Cambiate le tessere [cambiate] che si disegnano (ora [si]): il nastro va
+ * rifatto se una tocca il tratto fatto, o se cambia fin dove arriva
+ * ([finDoveCELaScena]).
+ */
+function nastroDaRifare(cambiate, si) {
+  const p = S.percorso;
+  if (!p || p.da == null || p.a == null) return true;
+  if (cambiate.some((k) => toccaIlPercorso(S.costruite.get(k) ?? postoTessera(k)))) return true;
+  const prima = S.disegnate;
+  S.disegnate = si;
+  try {
+    return Math.abs(finDoveCELaScena(p, p.da, p.fuoco ?? null) - p.a) > 40;
+  } finally {
+    S.disegnate = prima;
+  }
+}
+
+/**
  * Fin dove, lungo il percorso [p] da [da] metri, c'è la scena in 3D: l'ultimo
  * punto dentro una tessera che si sta disegnando, al più [FINESTRA_AVANTI]
  * più avanti. Un buco corto (una tessera che deve ancora arrivare) non ferma;
@@ -1772,7 +1861,8 @@ function aggiornaFatto() {
 function finDoveCELaScena(p, da, fuoco = null) {
   const lungo = p.linea.lunghezza;
   const guardando = fuoco !== null && fuoco > da;
-  const massimo = Math.min(lungo, guardando ? Math.min(da + NASTRO_MASSIMO, Math.max(da + FINESTRA_AVANTI, fuoco + AVANTI_GUARDANDO)) : da + FINESTRA_AVANTI);
+  const avanti = S.corsie ? FINESTRA_AVANTI_CORSIE : FINESTRA_AVANTI;
+  const massimo = Math.min(lungo, guardando ? Math.min(da + NASTRO_MASSIMO, Math.max(da + avanti, fuoco + AVANTI_GUARDANDO)) : da + avanti);
   const minimo = Math.min(lungo, da + AVANTI_SEMPRE);
   const quadri = [...(S.disegnate ?? [])].map((k) => S.costruite.get(k)).filter(Boolean);
   if (!quadri.length) return minimo;
@@ -2503,9 +2593,15 @@ function fotogramma(adesso) {
   let ancora;
   try {
     aggiornaPercorso(adesso);
+    let t0 = performance.now();
     aggiornaTraffico(adesso);
+    lento('traffico', t0);
+    t0 = performance.now();
     aggiornaSegni(adesso);
+    lento('segni', t0);
+    t0 = performance.now();
     ancora = muovi(adesso, dt);
+    lento('muovi', t0);
   } finally {
     nelFotogramma = false;
   }
@@ -2620,7 +2716,6 @@ function muovi(adesso, dt) {
     rottaCamera = pos.rotta;
     S.auto = { x, y, z, s: null, dir };
   }
-  copertaDaUnPonte(x, y, z, dir);
   aggiornaIo();
   const [lon, lat] = S.origine.lonLat(x, y);
   const vista = S.corsie ? VISTA_CORSIE : (VISTE[S.vista] ?? VISTE.inclinata);
@@ -2697,37 +2792,6 @@ function muovi(adesso, dt) {
   }
   aggiornaCielo();
   return !(moto.fermo && assestata && !latoInMoto);
-}
-
-/**
- * L'auto sta in cima a tutto (anche ai cartelli di MapLibre), tranne quando
- * un ponte le passa sopra o subito dietro (fra lei e la telecamera): lì si
- * disegna con la scena, coperta davvero dal ponte, e se ne vede la sagoma.
- */
-let ultimoCoperta = 0;
-function copertaDaUnPonte(x, y, z, dir) {
-  const ora = performance.now();
-  if (ora - ultimoCoperta < 200) return;
-  ultimoCoperta = ora;
-  const dx = Math.cos(dir);
-  const dy = Math.sin(dir);
-  let coperta = false;
-  // Nella vista «Corsie» quello che sta sopra fra la telecamera e l'auto è un
-  // fantasma a puntini, con una finestra libera davanti all'auto (vedi
-  // `tagliaSopra` in scena.js): niente la copre, e la sagoma rossa piatta
-  // sembrava un'auto rotta.
-  for (let d = -40; d <= 6 && !coperta && !S.corsie; d += 4) {
-    for (const c of indice.candidati(x + dx * d, y + dy * d, 0, 0, 9)) {
-      if (c.h > z + 3) {
-        coperta = true;
-        break;
-      }
-    }
-  }
-  if (coperta === S.autoCoperta || !scena.auto) return;
-  S.autoCoperta = coperta;
-  scena.autoCoperta = coperta;
-  scena.auto.traverse((o) => o.layers.set(coperta ? 0 : 1));
 }
 
 /** Il segnaposto 2D: si vede solo da lontano (sotto lo zoom del 3D). */
