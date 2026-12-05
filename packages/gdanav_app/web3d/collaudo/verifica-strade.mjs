@@ -152,7 +152,8 @@ export function controlla(T) {
   };
   // A. Pendenza
   for (const s of T.segs) {
-    if (!dentro(T, s.a)) continue;
+    // (Non la galleria nascosta sotto il coperchio: non si disegna.)
+    if (!dentro(T, s.a) || s.f & 512) continue;
     const l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
     if (l < 2) continue;
     const p = Math.abs(s.b[2] - s.a[2]) / l;

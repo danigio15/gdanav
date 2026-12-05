@@ -1523,7 +1523,7 @@ const PENDENZA_TRINCEA_STRADA_ALTRE = 0.07;
  * restano tutte e due dove sono: sarebbero una dentro l'altra.
  */
 /** La pendenza dentro una galleria che scende in trincea: sotto il coperchio non si vede. */
-const PENDENZA_GALLERIA = 0.105;
+const PENDENZA_GALLERIA = 0.115;
 
 export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = []) {
   const N = nodi.length;
