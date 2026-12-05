@@ -243,6 +243,64 @@ export function grafoStrade(strade, metri) {
     const [x0, y0] = metri(0, 0);
     const [x1, y1] = metri(1000, 0);
     const pxm = 1000 / (Math.hypot(x1 - x0, y1 - y0) || 1);
+    const giroIn = (A, B, C) => {
+      const t1 = Math.atan2(B[1] - A[1], B[0] - A[0]);
+      const t2 = Math.atan2(C[1] - B[1], C[0] - B[0]);
+      return Math.abs(Math.atan2(Math.sin(t2 - t1), Math.cos(t2 - t1)));
+    };
+    // Una linea che passa due volte per lo stesso punto (i binari di un
+    // bivio e un tronchino uniti in una linea sola nella tessera: va,
+    // torna indietro sullo stesso binario e riparte dal bivio) si divide
+    // lì: il ramo prima, il giro, il ramo dopo. Del giro, se va e torna
+    // sulla stessa strada, resta l'andata. Intera, al bivio si ripiegava
+    // su sé stessa: una punta di 176 gradi.
+    for (let i = 0; i < strade.length; i++) {
+      const g = strade[i].g;
+      const visti = new Map();
+      let j = -1;
+      let l = -1;
+      for (let q = 0; q < g.length; q++) {
+        const kq = k(g[q]);
+        if (visti.has(kq) && q - visti.get(kq) > 1 && !(visti.get(kq) === 0 && q === g.length - 1)) {
+          j = visti.get(kq);
+          l = q;
+          break;
+        }
+        if (!visti.has(kq)) visti.set(kq, q);
+      }
+      if (j < 0) continue;
+      let giro = g.slice(j, l + 1);
+      let piega = -1;
+      let massimo = (140 * Math.PI) / 180;
+      for (let q = 1; q < giro.length - 1; q++) {
+        const gq = giroIn(giro[q - 1], giro[q], giro[q + 1]);
+        if (gq > massimo) {
+          massimo = gq;
+          piega = q;
+        }
+      }
+      if (piega > 0) giro = giro.slice(0, piega + 1);
+      const pezzi = [g.slice(0, j + 1), giro, g.slice(l)].filter((p) => p.length >= 2);
+      strade[i] = { ...strade[i], g: pezzi[0] };
+      for (const p of pezzi.slice(1)) strade.push({ ...strade[i], g: p });
+      // Il bivio tocca più pezzi: resta fermo.
+      conta.set(k(g[j]), (conta.get(k(g[j])) ?? 0) + 2);
+      i--;
+    }
+    // Una linea che torna indietro su sé stessa in un punto che tocca
+    // un'altra (due binari di uno scambio uniti in una linea sola nella
+    // tessera) non si può pulire: lì si divide in due, ognuna col suo capo.
+    for (let i = 0; i < strade.length; i++) {
+      const g = strade[i].g;
+      for (let j = 1; j < g.length - 1; j++) {
+        const B = g[j];
+        if (giroIn(g[j - 1], B, g[j + 1]) <= (140 * Math.PI) / 180 || (conta.get(k(B)) ?? 0) < 2) continue;
+        strade[i] = { ...strade[i], g: g.slice(0, j + 1) };
+        strade.push({ ...strade[i], g: g.slice(j) });
+        conta.set(k(B), (conta.get(k(B)) ?? 0) + 1);
+        break;
+      }
+    }
     for (const r of strade) {
       const raggio = RAGGIO_CURVE[r.p.class] ?? 12;
       r.g = arrotonda(r.g, raggio, pxm, (q) => (conta.get(k(q)) ?? 0) > 1);
@@ -1464,6 +1522,9 @@ const PENDENZA_TRINCEA_STRADA_ALTRE = 0.07;
  * passa sopra senza essere un ponte. Se una scenderebbe e l'altra no (o meno),
  * restano tutte e due dove sono: sarebbero una dentro l'altra.
  */
+/** La pendenza dentro una galleria che scende in trincea: sotto il coperchio non si vede. */
+const PENDENZA_GALLERIA = 0.105;
+
 export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = []) {
   const N = nodi.length;
   let fondo = new Float64Array(N);
@@ -1488,6 +1549,9 @@ export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = 
       }
     }
     if (!catena.some((j) => galleriaSotto[j])) continue;
+    // Coperta: passa sotto una strada, e dove non scende abbastanza non si
+    // disegna (vedi `costruisciTessera`): si vedono gli imbocchi, come dall'alto.
+    for (const j of catena) feats[j].coperta = true;
     for (const j of catena) for (const n of feats[j].nodi) nellaCatena[n] = 1;
     qualcuna = true;
   }
@@ -1519,7 +1583,10 @@ export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = 
         if (x > tetto[i]) continue;
         for (const e of nodi[i].adj) {
           // (Un poco meno del massimo: le curve arrotondate accorciano i tratti.)
-          const nx = x + PENDENZA_MAX * 0.75 * e.d;
+          // Dentro la galleria la pendenza non si vede (sta sotto il
+          // coperchio): li' si scende fin quasi al massimo, e la galleria che
+          // esce su un viadotto arriva sotto la strada che le passa sopra.
+          const nx = x + (feats[e.f].galleria ? PENDENZA_GALLERIA : PENDENZA_MAX * 0.75) * e.d;
           if (nx < tetto[e.to]) {
             tetto[e.to] = nx;
             mucchio.push(nx, e.to);
@@ -1563,6 +1630,14 @@ export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = 
       const da = fondo[p.a] + (fondo[p.b] - fondo[p.a]) * p.t;
       const dc = fondo[p.c] + (fondo[p.d] - fondo[p.c]) * p.u;
       if (Math.abs(da - dc) <= 0.6) continue;
+      // Una sopra l'altra (un ponte, una rampa in alto sopra la strada che
+      // scende): scendere allarga la luce fra le due, e va bene. Restano dove
+      // sono solo se scendendo si avvicinano.
+      const ha = h[p.a] + (h[p.b] - h[p.a]) * p.t;
+      const hc = h[p.c] + (h[p.d] - h[p.c]) * p.u;
+      const prima = Math.abs(ha - hc);
+      const dopo = Math.abs(ha - da - (hc - dc));
+      if (dopo >= prima && prima >= 2.5) continue;
       for (const i of [p.a, p.b, p.c, p.d]) {
         if (!accostati[i]) {
           accostati[i] = 1;

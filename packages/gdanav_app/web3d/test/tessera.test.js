@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bordiSullAsfalto, bufferDellaTessera, carreggiateAffiancate, costruisciTessera, iSottopassi, LIMITI, NASTRI, RAMPA_PIANO_M, senzaDati, stimaTriangoli, stradaVera, tettoDelleRampe, vieDelRelay } from '../src/tessera.js';
+import { bordiSullAsfalto, bufferDellaTessera, carreggiateAffiancate, costruisciTessera, iSottopassi, LIMITI, NASTRI, RAMPA_PIANO_M, senzaDati, stimaTriangoli, stradaVera, strettaFraLeCase, tettoDelleRampe, vieDelRelay } from '../src/tessera.js';
 import { preparaCorsie } from '../src/corsie.js';
 import { latDaMerc, lonDaMerc, sistemaTessera } from '../src/geo.js';
 import { ALTEZZA_LIVELLO, PENDENZA, SPESSORE_IMPALCATO, altezzaViadotto } from '../src/elevazione.js';
@@ -724,4 +724,16 @@ test('un edificio sulle corsie di un\'autostrada non si fa; quelli accanto sì (
   // Senza la strada lo stesso edificio si fa.
   const solo = costruisciTessera({ z: 14, x: X, y: Y, livelli: { '0,0': { building: strato(edifici.slice(0, 1)) } } });
   assert.equal(solo.conti.edificiFatti, 1);
+});
+
+test('una strada col nodo proprio sul muro di una casa: da quella parte niente, dall\'altra tutta', () => {
+  // La casa a sinistra della strada (verso +y), il muro esattamente sulla linea.
+  const casa = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
+  const nodi = [{ x: -20, y: 0 }, { x: 5, y: 0 }, { x: 30, y: 0 }];
+  const f = { cls: 'minor', w: 5.5, nodi: [0, 1, 2] };
+  strettaFraLeCase([f], nodi, [casa]);
+  assert.ok(f.larghezze, 'si stringe');
+  const [sinistra, destra] = f.larghezze[1];
+  assert.ok(sinistra <= 0.3, `verso la casa al più 30 cm (${sinistra})`);
+  assert.ok(destra >= 2.7, `dall'altra parte la strada intera (${destra})`);
 });

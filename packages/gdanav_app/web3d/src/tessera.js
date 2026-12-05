@@ -42,6 +42,19 @@ export const NASTRI = [...TIPI_STRADA, ...TIPI_STRADA.map((t) => t + '-ponte'), 
 /** Quanto sotto passa una galleria (sopra c'è la strada che la copre). */
 const SOPRA_GALLERIA = 0.06;
 
+/**
+ * Un pezzo di galleria che passa sotto un'altra strada (`coperta`, vedi
+ * `trinceeDelleGallerie`) ma non ci è arrivata sotto: accanto a un viadotto,
+ * in collina, dove senza il terreno non c'è spazio per scendere. Non si
+ * disegna: una striscia scura per terra che attraversa la strada di sopra
+ * alla sua quota è proprio l'errore («la rotonda è sopra e la tangenziale
+ * sotto»). Restano gli imbocchi, e il percorso e l'auto come sotto un ponte.
+ * Nei segmenti per il percorso è il 512.
+ */
+function galleriaNascosta(f, za, zb) {
+  return !!f.coperta && Math.max(za, zb) > -0.3;
+}
+
 /** Oltre questa quota (m) una strada non segnata come ponte si disegna come un viadotto. */
 const ALTO_COME_PONTE = 6.5;
 /** Quanto sotto l'asfalto delle corsie resta la cima di una spalla. */
@@ -670,7 +683,10 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
           const a = pezzo[k - 1];
           const b = pezzo[k];
           if (senza && nascostoA((a[5] + b[5]) / 2)) continue;
-          segmenti.push(a[0], a[1], (a[11] ?? a[2]) + zs, b[0], b[1], (b[11] ?? b[2]) + zs, f.w, codice + (f.rampa ? 16 : 0) + (f.ponte ? 32 : 0) + (f.galleria ? 64 : 0));
+          segmenti.push(
+            a[0], a[1], (a[11] ?? a[2]) + zs, b[0], b[1], (b[11] ?? b[2]) + zs, f.w,
+            codice + (f.rampa ? 16 : 0) + (f.ponte ? 32 : 0) + (f.galleria ? 64 : 0) + (galleriaNascosta(f, a[2], b[2]) ? 512 : 0),
+          );
           latiSegmenti?.push(((a[6] ?? f.w / 2) + (b[6] ?? f.w / 2)) / 2, ((a[7] ?? f.w / 2) + (b[7] ?? f.w / 2)) / 2);
         }
       }
@@ -780,6 +796,7 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
         const r1 = l1 + 1;
         if (coperto && coperto[k - 1] && coperto[k]) continue;
         if (senza && nascostoA(pezzo[k - 1][5] + 0.01) && nascostoA(pezzo[k][5] - 0.01)) continue;
+        if (galleriaNascosta(f, pezzo[k - 1][2], pezzo[k][2])) continue;
         const ux = R[k - 1][0] - L[k - 1][0];
         const uy = R[k - 1][1] - L[k - 1][1];
         const vx = R[k][0] - L[k - 1][0];
@@ -2013,6 +2030,9 @@ const STRETTA_PASSO = 0.15;
  * stringono `larghezze`: per ogni nodo `[sinistra, destra]` (mezze
  * larghezze). Dove la strada passa sotto un palazzo (un androne) resta così.
  */
+/** Un passo dal punto verso un lato (m): se lì si è già dentro una casa, il muro è al punto. */
+const ACCOSTO_M = 0.05;
+
 export function strettaFraLeCase(feats, nodi, poligoni) {
   if (!poligoni.length) return 0;
   const G = 20;
@@ -2050,20 +2070,38 @@ export function strettaFraLeCase(feats, nodi, poligoni) {
           if (visti.has(i)) continue;
           visti.add(i);
           const poly = poligoni[i];
+          // Dentro un passo più in là da quel lato, e un passo indietro: con il
+          // punto proprio sul muro (un nodo sulla facciata) guardare il punto
+          // da solo sbaglia, e il muro su cui sta valeva da tutti e due i lati
+          // (o la strada sembrava dentro un androne; come nell'angolo dentro
+          // di un palazzo, dove ci si stacca dallo spigolo: un androne solo se
+          // tutti e tre i punti sono dentro).
+          const vx = px + nx * ACCOSTO_M;
+          const vy = py + ny * ACCOSTO_M;
+          const wx = px - nx * ACCOSTO_M;
+          const wy = py - ny * ACCOSTO_M;
           let dentro = false;
+          let qui = false;
+          let oltre = false;
+          let dd = Infinity;
           for (let j = 0, m = poly.length - 1; j < poly.length; m = j++) {
             const [ax, ay] = poly[m];
             const [bx, by] = poly[j];
-            if (ay > py !== by > py && px < ((bx - ax) * (py - ay)) / (by - ay) + ax) dentro = !dentro;
+            if (ay > wy !== by > wy && wx < ((bx - ax) * (wy - ay)) / (by - ay) + ax) dentro = !dentro;
+            if (ay > py !== by > py && px < ((bx - ax) * (py - ay)) / (by - ay) + ax) qui = !qui;
+            if (ay > vy !== by > vy && vx < ((bx - ax) * (vy - ay)) / (by - ay) + ax) oltre = !oltre;
             const ex = bx - ax;
             const ey = by - ay;
             const den = nx * ey - ny * ex;
             if (Math.abs(den) < 1e-9) continue;
             const t = ((ax - px) * ey - (ay - py) * ex) / den;
             const u = ((ax - px) * ny - (ay - py) * nx) / den;
-            if (t >= 0 && t < d && u >= 0 && u <= 1) d = t;
+            if (t >= ACCOSTO_M && t < dd && u >= 0 && u <= 1) dd = t;
           }
-          if (dentro) return null;
+          if (dentro && qui && oltre) return null;
+          // Il muro è qui, da questo lato.
+          if (oltre) return 0;
+          d = Math.min(d, dd);
         }
       }
     }
@@ -2077,10 +2115,14 @@ export function strettaFraLeCase(feats, nodi, poligoni) {
     const hw = f.w / 2;
     const sx = new Float64Array(n).fill(hw);
     const dx = new Float64Array(n).fill(hw);
+    // Lo spazio libero da ogni lato, per allargarsi dalla parte libera.
+    const liberoS = new Float64Array(n).fill(Infinity);
+    const liberoD = new Float64Array(n).fill(Infinity);
+    const fin = Math.max(hw, STRETTA_MIN_M) + 1;
     let stretta = false;
-    // Lungo ogni tratto, un punto ogni due metri: lo spazio più stretto vale
-    // per i due nodi del tratto (fra un nodo e l'altro lo spigolo di una casa
-    // può sporgere).
+    // Lungo ogni tratto, un punto ogni metro: lo spazio più stretto vale per
+    // i due nodi del tratto (fra un nodo e l'altro lo spigolo di una casa può
+    // sporgere; ogni due metri uno spigolo fra due punti restava sull'asfalto).
     for (let k = 1; k < n; k++) {
       const a = nodi[f.nodi[k - 1]];
       const b = nodi[f.nodi[k]];
@@ -2088,12 +2130,29 @@ export function strettaFraLeCase(feats, nodi, poligoni) {
       if (!l) continue;
       const nx = -(b.y - a.y) / l;
       const ny = (b.x - a.x) / l;
-      for (let t = 0; t <= l; t += 2) {
+      for (let t = 0; t <= l + 0.99; t += 1) {
         const px = a.x + ((b.x - a.x) * Math.min(t, l)) / l;
         const py = a.y + ((b.y - a.y) * Math.min(t, l)) / l;
-        const ls = lato(px, py, nx, ny, hw + 1);
-        const ld = lato(px, py, -nx, -ny, hw + 1);
-        if (ls === null || ld === null) continue;
+        const ls = lato(px, py, nx, ny, fin);
+        const ld = lato(px, py, -nx, -ny, fin);
+        if (ls === null || ld === null) {
+          // Un androne: la strada passa sotto il palazzo, stretta come il
+          // passaggio. Una strada piccola, non un viale sotto un centro
+          // commerciale; e attorno, dove entra, si stringe piano.
+          if (f.w <= 6) {
+            const passaggio = STRETTA_MIN_M / 2;
+            for (const v of [sx, dx]) {
+              v[k - 1] = Math.min(v[k - 1], passaggio);
+              v[k] = Math.min(v[k], passaggio);
+            }
+            stretta = true;
+          }
+          continue;
+        }
+        liberoS[k - 1] = Math.min(liberoS[k - 1], ls);
+        liberoS[k] = Math.min(liberoS[k], ls);
+        liberoD[k - 1] = Math.min(liberoD[k - 1], ld);
+        liberoD[k] = Math.min(liberoD[k], ld);
         if (ls < hw + 0.3) {
           sx[k - 1] = Math.min(sx[k - 1], ls - 0.3);
           sx[k] = Math.min(sx[k], ls - 0.3);
@@ -2109,12 +2168,16 @@ export function strettaFraLeCase(feats, nodi, poligoni) {
     for (let k = 0; k < n; k++) {
       // Al minimo in tutto allargandosi dal lato libero, se c'è; con le case
       // da tutte e due le parti il vicolo è stretto davvero (non meno di 1,6 m).
-      sx[k] = Math.max(sx[k], 0.3);
-      dx[k] = Math.max(dx[k], 0.3);
+      // Dove nei dati la strada sfiora il muro, da quella parte quasi niente.
+      // (Con le case da tutte e due le parti, non meno di 30 cm per lato.)
+      const minimo = sx[k] < 0.3 && dx[k] < 0.3 ? 0.3 : 0.05;
+      sx[k] = Math.max(sx[k], minimo);
+      dx[k] = Math.max(dx[k], minimo);
       const manca = STRETTA_MIN_M - sx[k] - dx[k];
+      // (Non fin dentro la casa che c'è da quella parte.)
       if (manca > 0) {
-        if (sx[k] >= hw - 0.01) sx[k] += manca;
-        else if (dx[k] >= hw - 0.01) dx[k] += manca;
+        if (sx[k] >= hw - 0.01) sx[k] = Math.max(sx[k], Math.min(sx[k] + manca, liberoS[k] - 0.3));
+        else if (dx[k] >= hw - 0.01) dx[k] = Math.max(dx[k], Math.min(dx[k] + manca, liberoD[k] - 0.3));
       }
     }
     if (!stretta) continue;

@@ -331,3 +331,25 @@ test('due curve di fila: mai due volte lo stesso nodo (un tratto lungo zero)', (
     assert.ok(Math.hypot(b.x - a.x, b.y - a.y) > 1e-3, `il tratto ${k} è lungo zero`);
   }
 });
+
+test('un binario che va e torna sullo stesso bivio si divide lì: nessuna punta', () => {
+  // Nella tessera una linea sola: dal bivio verso ovest fino a un tronchino,
+  // indietro sullo stesso binario fino al bivio, e poi via verso est.
+  const strade = [
+    { p: { class: 'rail' }, g: [[300, 100], [150, 50], [0, 0], [-120, 0], [-200, 0], [-100, 0], [0, 0], [150, -50], [300, -100]] },
+  ];
+  const g = grafoStrade(strade, metri);
+  let peggio = 0;
+  for (const f of g.feats) {
+    for (let k = 1; k < f.nodi.length - 1; k++) {
+      const [a, b, c] = [g.nodi[f.nodi[k - 1]], g.nodi[f.nodi[k]], g.nodi[f.nodi[k + 1]]];
+      const t1 = Math.atan2(b.y - a.y, b.x - a.x);
+      const t2 = Math.atan2(c.y - b.y, c.x - b.x);
+      peggio = Math.max(peggio, (Math.abs(Math.atan2(Math.sin(t2 - t1), Math.cos(t2 - t1))) * 180) / Math.PI);
+    }
+  }
+  assert.ok(peggio < 100, `la curva più stretta dentro un binario: ${peggio.toFixed(0)}°`);
+  // Il tronchino c'è ancora, una volta sola.
+  const ovest = g.feats.filter((f) => f.nodi.some((i) => g.nodi[i].x < -190));
+  assert.equal(ovest.length, 1);
+});
