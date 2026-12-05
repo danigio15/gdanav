@@ -353,3 +353,61 @@ test('un binario che va e torna sullo stesso bivio si divide lì: nessuna punta'
   const ovest = g.feats.filter((f) => f.nodi.some((i) => g.nodi[i].x < -190));
   assert.equal(ovest.length, 1);
 });
+
+test('al bivio a pochi metri da un ponte i due rami non si compenetrano: salgono insieme, poi uno scende', async () => {
+  // Uno svincolo vero (in metri dal bivio, senza nomi): una rampa si stacca
+  // da una strada che dopo pochi metri sale su un ponte. Ferme alla quota del
+  // bivio restava uno scalino verso il ponte; una saliva e l'altra scendeva,
+  // e nel cuneo le due carreggiate erano una dentro l'altra (1,5 m).
+  const { readFileSync } = await import('node:fs');
+  const strade = JSON.parse(readFileSync(new URL('./bivio-al-ponte.json', import.meta.url)));
+  const { nodi, feats } = grafoStrade(strade, (x, y) => [x, -y]);
+  let peggio = 0;
+  for (let fi = 0; fi < feats.length; fi++) {
+    for (const i of feats[fi].nodi) {
+      const P = nodi[i];
+      if (Math.hypot(P.x, P.y) > 25) continue;
+      for (let fj = 0; fj < feats.length; fj++) {
+        if (fj === fi) continue;
+        const f = feats[fj];
+        for (let k = 1; k < f.nodi.length; k++) {
+          if (f.nodi[k - 1] === i || f.nodi[k] === i) continue;
+          const [A, B] = [nodi[f.nodi[k - 1]], nodi[f.nodi[k]]];
+          const ex = B.x - A.x;
+          const ey = B.y - A.y;
+          const l2 = ex * ex + ey * ey;
+          const u = l2 ? Math.max(0, Math.min(1, ((P.x - A.x) * ex + (P.y - A.y) * ey) / l2)) : 0;
+          if (Math.hypot(P.x - A.x - ex * u, P.y - A.y - ey * u) >= Math.min(feats[fi].w, f.w) / 2) continue;
+          const dz = Math.abs(P.h - (A.h + (B.h - A.h) * u));
+          if (dz < 4.5) peggio = Math.max(peggio, dz);
+        }
+      }
+    }
+  }
+  assert.ok(peggio <= 0.8, `nel cuneo del bivio: ${peggio.toFixed(1)} m fra le due carreggiate`);
+  // E niente scalini: il ponte resta raggiungibile.
+  for (const n of nodi) for (const e of n.adj) assert.ok(Math.abs(n.h - nodi[e.to].h) - PENDENZA_MAX * e.d < 0.1, 'uno scalino');
+});
+
+test('sotto un viadotto che non può salire (entra in galleria lì dopo) la strada di sotto scende in trincea', () => {
+  // Il viadotto entra in una galleria che passa sotto un'altra strada, e per
+  // arrivarci scende: sopra la strada di sotto (x = 285) restava a 4 m.
+  const strade = [
+    { p: { class: 'motorway', oneway: 1 }, g: [[0, 0], [200, 0]] },
+    { p: { class: 'motorway', oneway: 1, brunnel: 'bridge', layer: 1 }, g: [[200, 0], [300, 0]] },
+    { p: { class: 'motorway', oneway: 1, brunnel: 'tunnel' }, g: [[300, 0], [700, 0]] },
+    { p: { class: 'minor' }, g: [[285, -300], [285, 300]] },
+    { p: { class: 'minor' }, g: [[330, -300], [330, 300]] },
+  ];
+  const g = grafoStrade(strade, metri);
+  const viadotto = g.nodi.filter((n) => Math.abs(n.y) < 0.01 && n.x > 270 && n.x < 300 && Math.abs(n.x - 285) > 0.01).sort((a, b) => a.x - b.x);
+  const k = viadotto.findIndex((n) => n.x > 285);
+  const [A, B] = [viadotto[k - 1], viadotto[k]];
+  const sopra = A.h + ((B.h - A.h) * (285 - A.x)) / (B.x - A.x);
+  const sotto = g.nodi.filter((n) => Math.abs(n.x - 285) < 0.01 && Math.abs(n.y) < 6);
+  assert.ok(sotto.length);
+  for (const n of sotto) assert.ok(sopra - n.h >= SCAVALCO_M - 0.3, `la luce sotto il viadotto: ${(sopra - n.h).toFixed(1)} m (sopra ${sopra.toFixed(1)}, sotto ${n.h.toFixed(1)})`);
+  // Lontano torna a terra, e ci arriva senza scalini.
+  for (const n of g.nodi.filter((n) => Math.abs(n.x - 285) < 0.01 && Math.abs(n.y) > 100)) assert.equal(n.h, 0);
+  for (const n of g.nodi) for (const e of n.adj) assert.ok(Math.abs(n.h - g.nodi[e.to].h) - PENDENZA_MAX * e.d < 0.1, 'uno scalino');
+});

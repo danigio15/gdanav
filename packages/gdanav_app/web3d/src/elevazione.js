@@ -1362,6 +1362,8 @@ export function altezze(nodi, feats) {
       return out;
     };
     const daFermare = new Set();
+    // Per ogni nodo da fermare: il ramo accanto e quanto dista da J (vedi sotto).
+    const compagno = new Map();
     for (let x = 0; x < nj.adj.length; x++) {
       for (let y = x + 1; y < nj.adj.length; y++) {
         const ex = nj.adj[x];
@@ -1369,7 +1371,7 @@ export function altezze(nodi, feats) {
         const A = nodi[ex.to];
         const B = nodi[ey.to];
         const cos = ((A.x - nj.x) * (B.x - nj.x) + (A.y - nj.y) * (B.y - nj.y)) / (Math.hypot(A.x - nj.x, A.y - nj.y) * Math.hypot(B.x - nj.x, B.y - nj.y) || 1);
-        if (cos < Math.cos((35 * Math.PI) / 180)) continue;
+        if (cos < Math.cos((45 * Math.PI) / 180)) continue;
         const ra = ramo(ex);
         const rb = ramo(ey);
         const largo = ((feats[ex.f].w + feats[ey.f].w) / 2) * 0.9;
@@ -1377,11 +1379,12 @@ export function altezze(nodi, feats) {
           [ra, rb],
           [rb, ra],
         ]) {
-          for (const [i] of ra1) {
+          for (const [i, d] of ra1) {
             const P = nodi[i];
             const vicino = Math.min(...rb1.map(([j]) => Math.hypot(nodi[j].x - P.x, nodi[j].y - P.y)));
             if (vicino >= largo) break;
             daFermare.add(i);
+            if (!compagno.has(i)) compagno.set(i, { r: rb1, d });
           }
         }
       }
@@ -1391,19 +1394,61 @@ export function altezze(nodi, feats) {
     if (!lista.length) continue;
     const prima = Float64Array.from(h);
     const fermePrima = Uint8Array.from(ferme);
-    for (const i of lista) {
-      h[i] = h[J];
-      ferme[i] = 1;
+    // La quota del ramo accanto alla stessa distanza da J (con le quote [q]).
+    const accanto = (i, q = prima) => {
+      const c = compagno.get(i);
+      if (!c) return q[J];
+      let d0 = 0;
+      let h0 = q[J];
+      for (const [j, d] of c.r) {
+        if (d >= c.d) return h0 + ((q[j] - h0) * (c.d - d0)) / (d - d0 || 1);
+        d0 = d;
+        h0 = q[j];
+      }
+      return h0;
+    };
+    // Il cuneo: quanti nodi dei rami stanno a una quota diversa da quella del
+    // ramo accanto (le coppie col nodo in comune `dannoQui` non le conta).
+    const cuneo = (q) => [...compagno.keys()].filter((i) => Math.abs(q[i] - accanto(i, q)) > 0.6).length;
+    /* Le quote dei rami finché si sovrappongono: quella del nodo; o, se un
+     * ponte comincia lì vicino e da fermi resterebbe uno scalino, insieme
+     * col profilo del ramo più alto (salgono tutti e due, poi uno scende più
+     * ripido), del più basso, o a metà. Si tiene quella che fa meno danni. */
+    const modi = [() => prima[J], (i) => Math.max(prima[i], accanto(i)), (i) => Math.min(prima[i], accanto(i)), (i) => (prima[i] + accanto(i)) / 2];
+    const prove = [];
+    const qui = new Set([...lista, J]);
+    for (const modo of modi) {
+      h.set(prima);
+      ferme.set(fermePrima);
+      for (const i of lista) {
+        h[i] = modo(i);
+        ferme[i] = 1;
+      }
+      ferme[J] = 1;
+      for (const i of limita(true, [...lista, J])) qui.add(i);
+      prove.push({ h: Float64Array.from(h), ferme: Uint8Array.from(ferme) });
     }
-    ferme[J] = 1;
-    const toccati = limita(true, [...lista, J]);
-    const qui = new Set([...lista, J, ...toccati]);
-    const dopo = dannoQui(qui);
-    const ora = Float64Array.from(h);
+    // (Il danno di tutte sugli stessi nodi.) Nessuna può fare più scalini o
+    // coppie una dentro l'altra di prima. Alla quota del nodo, se va; se no,
+    // delle altre quella col cuneo più piccolo, se lo rimpicciolisce.
     h.set(prima);
     const primaDanno = dannoQui(qui);
-    if (dopo > primaDanno) ferme.set(fermePrima);
-    else h.set(ora);
+    const primaCuneo = cuneo(prima);
+    for (const p of prove) {
+      h.set(p.h);
+      p.danno = dannoQui(qui);
+      p.cuneo = cuneo(p.h);
+    }
+    const va = (p) => p.danno <= primaDanno;
+    let meglio = va(prove[0]) ? prove[0] : null;
+    if (!meglio) for (const p of prove.slice(1)) if (va(p) && p.cuneo < primaCuneo && (!meglio || p.danno + p.cuneo < meglio.danno + meglio.cuneo)) meglio = p;
+    if (!meglio) {
+      h.set(prima);
+      ferme.set(fermePrima);
+    } else {
+      h.set(meglio.h);
+      ferme.set(meglio.ferme);
+    }
   }
   // Una coppia alla volta: si tiene solo se non fa nascere scalini e non
   // lascia più carreggiate una dentro l'altra di prima.
@@ -1468,7 +1513,20 @@ export function altezze(nodi, feats) {
    * passaggio a livello stanno dove stavano, e vicino a loro la trincea è
    * meno fonda (al più del PENDENZA_MAX da loro). */
   {
-    const trincea = trinceeDelleGallerie(nodi, feats, galleriaSotto, h, sovrapposti);
+    /* E le strade a terra sotto un ponte troppo basso, che non può salire (un
+     * viadotto che dopo pochi metri entra in galleria, in collina: senza il
+     * terreno l'imbocco sta a terra, e l'impalcato passava a un metro
+     * dall'asfalto di sotto). La strada di sotto scende in trincea quanto
+     * manca alla luce, come la galleria sotto la rotonda. */
+    const sottoIPonti = new Map();
+    for (const p of contrasti()) {
+      const [sopra, sotto, a, b, c, d, t, u] = p.sopra ? [feats[p.fi], feats[p.fj], p.a, p.b, p.c, p.d, p.t, p.u] : [feats[p.fj], feats[p.fi], p.c, p.d, p.a, p.b, p.u, p.t];
+      if (!sopra.ponte || sotto.ponte || sotto.galleria || sotto.cls === 'rail') continue;
+      if (h[c] > 0.3 || h[d] > 0.3 || vicine(a, c, d)) continue;
+      const manca = SCAVALCO_M - (h[a] + (h[b] - h[a]) * t - (h[c] + (h[d] - h[c]) * u));
+      for (const i of [c, d]) sottoIPonti.set(i, Math.max(sottoIPonti.get(i) ?? 0, Math.min(manca, SCAVALCO_M)));
+    }
+    const trincea = trinceeDelleGallerie(nodi, feats, galleriaSotto, h, sovrapposti, sottoIPonti);
     for (let i = 0; i < N; i++) if (trincea[i] > 0.05) h[i] = Math.min(h[i], -trincea[i]);
   }
   // La trincea: sotto la strada i binari stanno [TRINCEA_M] più in basso, e
@@ -1521,11 +1579,13 @@ const PENDENZA_TRINCEA_STRADA_ALTRE = 0.07;
  * `altezze`): due carreggiate che si dividono, una complanare, una strada che
  * passa sopra senza essere un ponte. Se una scenderebbe e l'altra no (o meno),
  * restano tutte e due dove sono: sarebbero una dentro l'altra.
+ * [sottoIPonti]: i nodi delle strade a terra sotto un ponte troppo basso, e
+ * quanto devono scendere (vedi `altezze`): ci si arriva come alla trincea.
  */
 /** La pendenza dentro una galleria che scende in trincea: sotto il coperchio non si vede. */
 const PENDENZA_GALLERIA = 0.115;
 
-export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = []) {
+export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = [], sottoIPonti = null) {
   const N = nodi.length;
   let fondo = new Float64Array(N);
   // Le catene di gallerie (non binari) con almeno un nodo sotto una strada.
@@ -1555,7 +1615,7 @@ export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = 
     for (const j of catena) for (const n of feats[j].nodi) nellaCatena[n] = 1;
     qualcuna = true;
   }
-  if (!qualcuna) return fondo;
+  if (!qualcuna && !sottoIPonti?.size) return fondo;
   const accostati = new Uint8Array(N);
   const calcola = () => {
     const fondo = new Float64Array(N);
@@ -1603,6 +1663,12 @@ export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = 
           giu[i] = TRINCEA_STRADA_M;
           mucchio.push(TRINCEA_STRADA_M, i);
         }
+      }
+      // (Le strade sotto un ponte basso: quanto manca alla luce.)
+      for (const [i, quanto] of sottoIPonti ?? []) {
+        if (fermo[i] || quanto <= giu[i]) continue;
+        giu[i] = quanto;
+        mucchio.push(quanto, i);
       }
       while (mucchio.length) {
         const [x, i] = mucchio.pop();
