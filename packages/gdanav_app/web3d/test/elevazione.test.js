@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ALTEZZA_LIVELLO, PENDENZA, SCAVALCO_M, TRINCEA_M, altezzaLivello, arrotonda, grafoStrade, larghezzaStrada, livelloStrada, segnaRotonde, uniscIBordi } from '../src/elevazione.js';
+import { ALTEZZA_LIVELLO, PENDENZA, PENDENZA_MAX, SCAVALCO_M, TRINCEA_M, TRINCEA_STRADA_M, altezzaLivello, arrotonda, grafoStrade, larghezzaStrada, livelloStrada, segnaRotonde, uniscIBordi } from '../src/elevazione.js';
 
 // Metri = pixel, per semplicità.
 const metri = (x, y) => [x, -y];
@@ -112,6 +112,51 @@ test('la strada sopra la ferrovia resta a terra, e i binari passano sotto in tri
   let ripida = 0;
   for (let k = 1; k < binari.length; k++) ripida = Math.max(ripida, Math.abs(binari[k].h - binari[k - 1].h) / Math.max(1, binari[k].y - binari[k - 1].y));
   assert.ok(ripida < 0.04, `una pendenza da ferrovia (${(ripida * 100).toFixed(1)}%)`);
+});
+
+test('la tangenziale in galleria sotto la rotonda sta sotto, in trincea («la rotonda è sopra e la tangenziale sotto»)', () => {
+  // La tangenziale (una carreggiata) è in galleria per 60 m, dove le passa
+  // sopra l'anello di una rotonda; prima e dopo è aperta.
+  const strade = [
+    { p: { class: 'motorway', oneway: 1 }, g: [[0, 0], [470, 0]] },
+    { p: { class: 'motorway', oneway: 1, brunnel: 'tunnel', layer: -1 }, g: [[470, 0], [530, 0]] },
+    { p: { class: 'motorway', oneway: 1 }, g: [[530, 0], [1000, 0]] },
+    anello(500, 0, 25),
+  ];
+  const g = grafoStrade(strade, metri);
+  const tangenziale = g.nodi.filter((n) => n.feats.every((fi) => g.feats[fi].cls === 'motorway')).sort((p, q) => p.x - q.x);
+  const sotto = tangenziale.filter((n) => n.x >= 470 && n.x <= 530);
+  assert.ok(sotto.length >= 2);
+  for (const n of sotto) assert.ok(Math.abs(n.h + TRINCEA_STRADA_M) < 0.05, `in galleria sotto la rotonda (${n.x}: ${n.h})`);
+  const rotonda = g.nodi.filter((n) => n.feats.every((fi) => g.feats[fi].cls === 'secondary'));
+  for (const n of rotonda) assert.ok(Math.abs(n.h) < 0.05, `la rotonda a terra (${n.h})`);
+  // Ci arriva con una rampa: dolce, e lontano di nuovo a terra.
+  let ripida = 0;
+  for (let k = 1; k < tangenziale.length; k++) ripida = Math.max(ripida, Math.abs(tangenziale[k].h - tangenziale[k - 1].h) / Math.max(0.5, tangenziale[k].x - tangenziale[k - 1].x));
+  assert.ok(ripida < 0.06, `una pendenza da autostrada (${(ripida * 100).toFixed(1)}%)`);
+  assert.ok(tangenziale.every((n) => n.h <= 0.01), 'mai sopra la rotonda');
+  assert.ok(Math.abs(tangenziale[0].h) < 0.05 && Math.abs(tangenziale.at(-1).h) < 0.05, 'lontano a terra');
+});
+
+test('la trincea non tira giù un incrocio lì accanto, ma ci scende al più del PENDENZA_MAX', () => {
+  // Una strada in galleria sotto un'altra, con un incrocio a 30 m dall'imbocco.
+  const strade = [
+    { p: { class: 'secondary' }, g: [[0, 0], [440, 0]] },
+    { p: { class: 'secondary' }, g: [[440, 0], [470, 0]] },
+    { p: { class: 'secondary', brunnel: 'tunnel' }, g: [[470, 0], [500, 0]] },
+    { p: { class: 'secondary' }, g: [[500, 0], [1000, 0]] },
+    { p: { class: 'tertiary' }, g: [[440, 0], [440, 300]] },
+    { p: { class: 'primary' }, g: [[485, -300], [485, 300]] },
+  ];
+  const g = grafoStrade(strade, metri);
+  const incrocio = g.nodi.find((n) => Math.abs(n.x - 440) < 0.5 && Math.abs(n.y) < 0.5);
+  assert.ok(Math.abs(incrocio.h) < 0.05, `l'incrocio resta a terra (${incrocio.h})`);
+  const imbocco = g.nodi.find((n) => Math.abs(n.x - 470) < 0.5 && Math.abs(n.y) < 0.5);
+  assert.ok(imbocco.h < -2 && imbocco.h >= -30 * PENDENZA_MAX - 0.05, `all'imbocco scende quanto può (${imbocco.h})`);
+  const sopra = g.nodi.filter((n) => n.feats.every((fi) => g.feats[fi].cls === 'primary'));
+  for (const n of sopra) assert.ok(Math.abs(n.h) < 0.05, `la strada sopra a terra (${n.h})`);
+  const traversa = g.nodi.filter((n) => n.feats.every((fi) => g.feats[fi].cls === 'tertiary'));
+  for (const n of traversa) assert.ok(Math.abs(n.h) < 0.05, `la traversa a terra (${n.h})`);
 });
 
 test('al passaggio a livello niente ponte; e sopra binari e strada il ponte resta un ponte', () => {

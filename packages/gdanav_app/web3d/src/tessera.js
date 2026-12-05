@@ -49,6 +49,10 @@ const SOTTO_L_ASFALTO_M = 0.3;
 
 /** Quanto si allarga la trincea dei binari per metro di profondità (le scarpate); e il rilevato per metro d'altezza. */
 const SCARPATA = 1.5;
+/** Fra il bordo dell'asfalto e il muro della trincea di una strada (la banchina, m). */
+const MURO_TRINCEA_M = 1.2;
+/** Quanto sale sopra il piano il muro della trincea (il parapetto, m). */
+const CIMA_MURO_M = 0.9;
 /** La ghiaia in cima al rilevato dei binari, oltre il binario, prima della scarpata (m). */
 const BANCHINA_RILEVATO = 0.8;
 /** Metri di strada per una ripetizione della trama. */
@@ -477,6 +481,19 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
       if (a.h < -0.3 || b.h < -0.3) binariSotto.push([a.x, a.y, b.x, b.y, g]);
     }
   }
+  // Le strade aperte in trincea (sotto, verso una galleria che passa sotto
+  // un'altra strada: vedi `trinceeDelleGallerie`), per non alzare un muro
+  // dentro la carreggiata accanto.
+  const stradeSotto = [];
+  for (const g of feats) {
+    if (g.cls === 'rail' || g.galleria) continue;
+    for (let k = 1; k < g.nodi.length; k++) {
+      const a = nodi[g.nodi[k - 1]];
+      const b = nodi[g.nodi[k]];
+      if (a.h < -0.3 || b.h < -0.3) stradeSotto.push([a.x, a.y, b.x, b.y, g]);
+    }
+  }
+  const dentroUnAltraTrincea = (x, y, f) => stradeSotto.some(([ax, ay, bx, by, g]) => g !== f && distanzaSegmento(x, y, ax, ay, bx, by) < g.w / 2 + 0.6);
   // E quelli in alto (sul rilevato o su un ponte), per fare un rilevato solo
   // sotto due binari affiancati.
   const binariAlti = [];
@@ -662,7 +679,7 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
     // Gli imbocchi delle gallerie, dove la galleria incontra la strada aperta:
     // due spalle, l'architrave, il buio dentro e un pezzo di volta. Non per
     // un sottopasso ([iSottopassi]): lì la strada passa sotto e basta.
-    if (f.galleria && !sottopassi.has(f)) {
+    if (f.galleria) {
       for (const e of [0, n0 - 1]) {
         const nodo = nodi[f.nodi[e]];
         if (!nodo.feats.some((j) => !feats[j].galleria) || !dentro(nodo.x, nodo.y) || senza?.[e]) continue;
@@ -671,6 +688,21 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
         const vy = ux;
         const hw = f.w / 2;
         const h0 = nodo.h;
+        /* In trincea l'imbocco è la fronte della galleria sotto la strada di
+         * sopra: il buio fino all'altezza di un camion, e sopra il cemento fino
+         * al piano, da un muro all'altro. */
+        if (h0 < -0.3) {
+          const largo = hw + MURO_TRINCEA_M;
+          const lume = Math.min(-0.6, h0 + 5.1);
+          const [P, Q] = [
+            [nodo.x + vx * largo, nodo.y + vy * largo],
+            [nodo.x - vx * largo, nodo.y - vy * largo],
+          ];
+          opere.quad([P[0], P[1], h0], [Q[0], Q[1], h0], [Q[0], Q[1], lume], [P[0], P[1], lume], [ux, uy, 0], ...cBuio);
+          opere.quad([P[0], P[1], lume], [Q[0], Q[1], lume], [Q[0], Q[1], CIMA_MURO_M], [P[0], P[1], CIMA_MURO_M], [ux, uy, 0], ...sfuma(CEM, 0.75, 1));
+          continue;
+        }
+        if (sottopassi.has(f)) continue;
         for (const lato of [1, -1]) scatola(nodo.x + vx * (hw + 0.45) * lato, nodo.y + vy * (hw + 0.45) * lato, h0, h0 + 5.2, ux, uy, 0.5, 0.45, cCemento);
         scatola(nodo.x, nodo.y, h0 + 4.4, h0 + 5.4, ux, uy, 0.5, hw + 0.9, cCemento);
         scatola(nodo.x - ux * 4.6, nodo.y - uy * 4.6, h0 + 4.6, h0 + 5.4, ux, uy, 4.1, hw + 0.9, cCemento);
@@ -796,6 +828,61 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
             const c0 = [pezzo[k - 1][0] + na[0] * hw, pezzo[k - 1][1] + na[1] * hw];
             const c1 = [pezzo[k][0] + nb[0] * hw, pezzo[k][1] + nb[1] * hw];
             opere.quad([c0[0], c0[1], za + 0.02], [c1[0], c1[1], zb + 0.02], [b[0], b[1], zb + 0.02], [a[0], a[1], za + 0.02], [0, 0, 1], ...sfuma(GHIAIA, 0.9, 1));
+          }
+        }
+      }
+      /* Le strade in trincea («la rotonda è sopra e la tangenziale sotto»,
+       * vedi `trinceeDelleGallerie`): ai due lati un muro di cemento, dal
+       * fondo a poco sopra il piano, con il cordolo in cima; fra l'asfalto e il
+       * muro una banchina. Di fuori il muro non si vede ma nasconde (è sotto
+       * terra), come le scarpate dei binari. Dove la strada è in galleria
+       * (sotto la strada che passa sopra) un coperchio: nasconde la strada
+       * laggiù a chi guarda dall'alto, e il percorso e l'auto lì sotto si
+       * vedono come sotto un ponte (tratteggiato, la sagoma). */
+      if (f.cls !== 'rail' && pezzo.some((q) => q[2] < -0.3)) {
+        for (let k = 1; k < n; k++) {
+          const za = Math.min(0, pezzo[k - 1][2]);
+          const zb = Math.min(0, pezzo[k][2]);
+          if (za > -0.3 && zb > -0.3) continue;
+          if (f.galleria) {
+            const largo = hw + MURO_TRINCEA_M + 0.4;
+            const na = [-pezzo[k - 1][4] * largo, pezzo[k - 1][3] * largo];
+            const nb = [-pezzo[k][4] * largo, pezzo[k][3] * largo];
+            const [A, B] = [pezzo[k - 1], pezzo[k]];
+            maschera.quad([A[0] - na[0], A[1] - na[1], -0.04], [B[0] - nb[0], B[1] - nb[1], -0.04], [B[0] + nb[0], B[1] + nb[1], -0.04], [A[0] + na[0], A[1] + na[1], -0.04], [0, 0, 1]);
+            // E i fianchi: guardata di sbieco la galleria laggiù si vedrebbe
+            // attraverso il terreno, accanto al coperchio (una fascia grigia
+            // per terra, sette metri più in là della galleria vera).
+            for (const s of [1, -1]) {
+              const P = [A[0] + na[0] * s, A[1] + na[1] * s];
+              const Q = [B[0] + nb[0] * s, B[1] + nb[1] * s];
+              if (dentroUnAltraTrincea((P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, f)) continue;
+              maschera.quad([P[0], P[1], za - 0.3], [Q[0], Q[1], zb - 0.3], [Q[0], Q[1], -0.04], [P[0], P[1], -0.04], [na[0] * s, na[1] * s, 0]);
+            }
+            continue;
+          }
+          for (const lato of [1, -1]) {
+            const na = [-pezzo[k - 1][4] * lato, pezzo[k - 1][3] * lato];
+            const nb = [-pezzo[k][4] * lato, pezzo[k][3] * lato];
+            const al = (P, nn, d) => [P[0] + nn[0] * d, P[1] + nn[1] * d];
+            const muro = hw + MURO_TRINCEA_M;
+            const [A, B] = [pezzo[k - 1], pezzo[k]];
+            // La banchina, dall'asfalto al muro.
+            const [c0, c1, d0, d1] = [al(A, na, hw), al(B, nb, hw), al(A, na, muro), al(B, nb, muro)];
+            opere.quad([c0[0], c0[1], za + 0.03], [c1[0], c1[1], zb + 0.03], [d1[0], d1[1], zb + 0.03], [d0[0], d0[1], za + 0.03], [0, 0, 1], ...sfuma(CEM, 0.62, 0.66));
+            // Dentro la carreggiata accanto (le due carreggiate in trincea) il muro non c'è.
+            const mm = al([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], [(na[0] + nb[0]) / 2, (na[1] + nb[1]) / 2], muro);
+            if (dentroUnAltraTrincea(mm[0], mm[1], f)) continue;
+            const dentroN = [-(na[0] + nb[0]) / 2, -(na[1] + nb[1]) / 2, 0];
+            const fuoriN = [-dentroN[0], -dentroN[1], 0];
+            opere.quad([d0[0], d0[1], za], [d1[0], d1[1], zb], [d1[0], d1[1], CIMA_MURO_M], [d0[0], d0[1], CIMA_MURO_M], dentroN, ...sfuma(CEM, 0.7, 1));
+            // Il cordolo in cima.
+            const [e0, e1] = [al(A, na, muro + 0.35), al(B, nb, muro + 0.35)];
+            opere.quad([d0[0], d0[1], CIMA_MURO_M], [d1[0], d1[1], CIMA_MURO_M], [e1[0], e1[1], CIMA_MURO_M], [e0[0], e0[1], CIMA_MURO_M], [0, 0, 1], ...sfuma(CORDOLO, 1, 1));
+            opere.quad([e0[0], e0[1], CIMA_MURO_M], [e1[0], e1[1], CIMA_MURO_M], [e1[0], e1[1], 0], [e0[0], e0[1], 0], fuoriN, ...sfuma(CEM, 0.85, 0.95));
+            // Di fuori, un poco più in là: vince sul retro del muro.
+            const [f0, f1] = [al(A, na, muro + 0.5), al(B, nb, muro + 0.5)];
+            maschera.quad([f1[0], f1[1], zb - 0.15], [f0[0], f0[1], za - 0.15], [f0[0], f0[1], -0.02], [f1[0], f1[1], -0.02], fuoriN);
           }
         }
       }

@@ -5,6 +5,8 @@
 // La tessera z14 lì e quelle a est e a sud (per i bordi). Conta:
 // - pendenza: tratti più ripidi del 12% (uno scalino fra due quote);
 // - compenetrati: due carreggiate una sopra l'altra a meno di 4,5 m;
+// - incrocio-piatto: una galleria sotto una strada aperta, alla stessa quota
+//   (galleria-bassa: più in basso ma a meno di 3,5 m, sotto il coperchio);
 // - pilone: un pilone sull'asfalto di una strada più bassa;
 // - bordo: la stessa strada a quote diverse di qua e di là del bordo.
 // DETTAGLI=n stampa i primi n; SALVA=<file> li scrive in JSON.
@@ -179,6 +181,31 @@ export function controlla(T) {
       const q = proietta(m, o);
       if (lato(s, m, q) + lato(o, q, m) - d < 0.3) continue;
       metti('compenetrati', m[0], m[1], `dz ${dz.toFixed(1)} (${m[2].toFixed(1)}/${zo.toFixed(1)}) cls${s.f & 15}/${o.f & 15}`);
+    }
+  });
+  // C. Gli incroci piatti: una strada in galleria che passa sotto una strada
+  // aperta, alla sua stessa quota («la rotonda è sopra e la tangenziale
+  // sotto»: si incrociavano come a un semaforo).
+  const taglia = (A, B, C, D) => {
+    const rx = B[0] - A[0], ry = B[1] - A[1], sx = D[0] - C[0], sy = D[1] - C[1];
+    const den = rx * sy - ry * sx;
+    if (Math.abs(den) < 1e-9) return null;
+    const t = ((C[0] - A[0]) * sy - (C[1] - A[1]) * sx) / den;
+    const u = ((C[0] - A[0]) * ry - (C[1] - A[1]) * rx) / den;
+    return t <= 0.001 || t >= 0.999 || u <= 0.001 || u >= 0.999 ? null : [t, u];
+  };
+  T.segs.forEach((s) => {
+    if (!(s.f & 64) || !dentro(T, s.a)) return;
+    for (const j of vicini((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2)) {
+      const o = T.segs[j];
+      if (o.f & 64) continue;
+      const tu = taglia(s.a, s.b, o.a, o.b);
+      if (!tu) continue;
+      const zs = s.a[2] + (s.b[2] - s.a[2]) * tu[0];
+      const zo = o.a[2] + (o.b[2] - o.a[2]) * tu[1];
+      if (zo - zs >= 3.5) continue;
+      // Sotto il coperchio (vedi tessera.js) non si vede: è solo poco fonda.
+      metti(zs < -0.3 ? 'galleria-bassa' : 'incrocio-piatto', s.a[0] + (s.b[0] - s.a[0]) * tu[0], s.a[1] + (s.b[1] - s.a[1]) * tu[0], `galleria a ${zs.toFixed(1)} sotto cls${o.f & 15} a ${zo.toFixed(1)}`);
     }
   });
   // D. Piloni sull'asfalto di una strada più bassa

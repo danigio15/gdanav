@@ -574,6 +574,8 @@ export function altezze(nodi, feats) {
   // I sottopassi: le gallerie dove passano sotto un'altra strada restano a
   // terra; le altre (in collina, in montagna) vanno con la strada.
   const sottopasso = new Uint8Array(N);
+  // I pezzi in galleria che passano sotto un'altra strada (per la trincea, in fondo).
+  const galleriaSotto = new Uint8Array(feats.length);
   const incrocia = (A, B, C, D) => {
     const rx = B.x - A.x;
     const ry = B.y - A.y;
@@ -614,6 +616,7 @@ export function altezze(nodi, feats) {
               const [c, d, fj] = tratti[tj];
               if (feats[fj].galleria || c === a || c === b || d === a || d === b) continue;
               if (incrocia(nodi[a], nodi[b], nodi[c], nodi[d]) !== null) {
+                galleriaSotto[j] = 1;
                 if (tuttaGalleria(nodi[a])) sottopasso[a] = 1;
                 if (tuttaGalleria(nodi[b])) sottopasso[b] = 1;
               }
@@ -1397,6 +1400,19 @@ export function altezze(nodi, feats) {
     }
     if (!tenute) break;
   }
+  /* «La rotonda è sopra e la tangenziale sotto»: una strada in galleria che
+   * passa sotto un'altra strada a terra stava a terra anche lei, e alla
+   * rotonda sopra la tangenziale le due si incrociavano allo stesso livello,
+   * come a un incrocio. Adesso la galleria scende in trincea
+   * ([TRINCEA_STRADA_M] sotto, quanto basta perché sopra passi una strada) e
+   * ci arriva dalle due parti con la pendenza di una rampa. Non scendono le
+   * strade che non sono la sua: un incrocio, una rotonda, un ponte, un
+   * passaggio a livello stanno dove stavano, e vicino a loro la trincea è
+   * meno fonda (al più del PENDENZA_MAX da loro). */
+  {
+    const trincea = trinceeDelleGallerie(nodi, feats, galleriaSotto, h, sovrapposti);
+    for (let i = 0; i < N; i++) if (trincea[i] > 0.05) h[i] = Math.min(h[i], -trincea[i]);
+  }
   // La trincea: sotto la strada i binari stanno [TRINCEA_M] più in basso, e
   // ci arrivano con la pendenza di una ferrovia. Solo i nodi di soli binari
   // (un passaggio a livello lì vicino resta alla quota della strada).
@@ -1427,6 +1443,136 @@ export function altezze(nodi, feats) {
   }
   for (let i = 0; i < N; i++) nodi[i].h = h[i];
   return scavalchi.length;
+}
+
+/** Quanto sta sotto terra una strada in galleria sotto un'altra strada: la luce e l'impalcato di chi passa sopra. */
+export const TRINCEA_STRADA_M = SCAVALCO_M;
+/** Con che pendenza la strada scende in trincea: dolce in autostrada, più ripida in città. */
+const PENDENZA_TRINCEA_STRADA = { motorway: 0.045, trunk: 0.05 };
+const PENDENZA_TRINCEA_STRADA_ALTRE = 0.07;
+
+/**
+ * Quanto scende ogni nodo (metri, 0 se resta dov'è) per le gallerie che
+ * passano sotto altre strade: la catena di pezzi in galleria intera a
+ * [TRINCEA_STRADA_M], le strade aperte che ci arrivano con la pendenza di
+ * una rampa. I nodi che non possono scendere (un incrocio con altre strade,
+ * una rotonda, un ponte, i binari, una quota già in alto) restano a terra, e
+ * attorno a loro si scende al più del PENDENZA_MAX.
+ * [galleriaSotto]: i pezzi in galleria che passano sotto un'altra strada (vedi `altezze`).
+ * [accostate]: le coppie di tratti aperti accostati in pianta (`{a, b, t, c, d, u}`, vedi
+ * `altezze`): due carreggiate che si dividono, una complanare, una strada che
+ * passa sopra senza essere un ponte. Se una scenderebbe e l'altra no (o meno),
+ * restano tutte e due dove sono: sarebbero una dentro l'altra.
+ */
+export function trinceeDelleGallerie(nodi, feats, galleriaSotto, h, accostate = []) {
+  const N = nodi.length;
+  let fondo = new Float64Array(N);
+  // Le catene di gallerie (non binari) con almeno un nodo sotto una strada.
+  const nellaCatena = new Uint8Array(N);
+  const vista = new Uint8Array(feats.length);
+  let qualcuna = false;
+  for (let i = 0; i < feats.length; i++) {
+    if (vista[i] || !feats[i].galleria || feats[i].cls === 'rail') continue;
+    const catena = [];
+    const coda = [i];
+    vista[i] = 1;
+    while (coda.length) {
+      const j = coda.pop();
+      catena.push(j);
+      for (const n of feats[j].nodi) {
+        for (const q of nodi[n].feats) {
+          if (vista[q] || !feats[q].galleria || feats[q].cls === 'rail') continue;
+          vista[q] = 1;
+          coda.push(q);
+        }
+      }
+    }
+    if (!catena.some((j) => galleriaSotto[j])) continue;
+    for (const j of catena) for (const n of feats[j].nodi) nellaCatena[n] = 1;
+    qualcuna = true;
+  }
+  if (!qualcuna) return fondo;
+  const accostati = new Uint8Array(N);
+  const calcola = () => {
+    const fondo = new Float64Array(N);
+    // Chi non scende: gli incroci fuori dalla galleria, le rotonde, i ponti, i
+    // binari, le quote in alto, le altre gallerie. Anche in galleria, dove è in
+    // alto: la galleria lunga che esce su un viadotto scende in trincea solo
+    // lontano dal viadotto.
+    const fermo = nodi.map((n, i) => {
+      if (nellaCatena[i]) return h[i] > 0.3;
+      if (n.adj.length >= 3 || n.rotonda || h[i] > 0.3 || accostati[i]) return true;
+      return n.feats.some((fi) => feats[fi].ponte || feats[fi].cls === 'rail' || feats[fi].galleria);
+    });
+    // Il tetto: dai nodi fermi (dalla loro quota) si scende al più del PENDENZA_MAX.
+    const tetto = new Float64Array(N).fill(Infinity);
+    {
+      const mucchio = new Mucchio(false);
+      for (let i = 0; i < N; i++) {
+        if (fermo[i]) {
+          tetto[i] = -h[i];
+          mucchio.push(-h[i], i);
+        }
+      }
+      while (mucchio.length) {
+        const [x, i] = mucchio.pop();
+        if (x > tetto[i]) continue;
+        for (const e of nodi[i].adj) {
+          // (Un poco meno del massimo: le curve arrotondate accorciano i tratti.)
+          const nx = x + PENDENZA_MAX * 0.75 * e.d;
+          if (nx < tetto[e.to]) {
+            tetto[e.to] = nx;
+            mucchio.push(nx, e.to);
+          }
+        }
+      }
+    }
+    // La discesa: dalla galleria in fuori, con la pendenza della strada.
+    const giu = new Float64Array(N);
+    {
+      const mucchio = new Mucchio(true);
+      for (let i = 0; i < N; i++) {
+        if (nellaCatena[i]) {
+          giu[i] = TRINCEA_STRADA_M;
+          mucchio.push(TRINCEA_STRADA_M, i);
+        }
+      }
+      while (mucchio.length) {
+        const [x, i] = mucchio.pop();
+        if (x < giu[i]) continue;
+        for (const e of nodi[i].adj) {
+          if (fermo[e.to] || nellaCatena[e.to]) continue;
+          const nx = x - (PENDENZA_TRINCEA_STRADA[feats[e.f].cls] ?? PENDENZA_TRINCEA_STRADA_ALTRE) * e.d;
+          if (nx > giu[e.to] && nx > 0.05) {
+            giu[e.to] = nx;
+            mucchio.push(nx, e.to);
+          }
+        }
+      }
+    }
+    for (let i = 0; i < N; i++) if (giu[i] > 0) fondo[i] = Math.max(0, Math.min(giu[i], tetto[i]));
+    return fondo;
+  };
+  // Le coppie accostate che finirebbero a quote diverse: le loro strade
+  // restano dove sono, e si rifà (al più sei volte; poi conta l'ultima).
+  for (let giro = 0; giro < 7; giro++) {
+    fondo = calcola();
+    if (giro === 6) break;
+    let nuovi = 0;
+    for (const p of accostate) {
+      const da = fondo[p.a] + (fondo[p.b] - fondo[p.a]) * p.t;
+      const dc = fondo[p.c] + (fondo[p.d] - fondo[p.c]) * p.u;
+      if (Math.abs(da - dc) <= 0.6) continue;
+      for (const i of [p.a, p.b, p.c, p.d]) {
+        if (!accostati[i]) {
+          accostati[i] = 1;
+          nuovi++;
+        }
+      }
+    }
+    if (!nuovi) break;
+  }
+  return fondo;
 }
 
 /** Il ponte più lungo che, sopra soli binari, resta a terra (vedi `altezze`). */

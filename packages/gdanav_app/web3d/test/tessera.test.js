@@ -116,6 +116,17 @@ test('il sottopasso: un nastro di galleria, gli imbocchi, e i segmenti per il pe
   assert.ok(zg < zv, `galleria ${zg} sotto la strada ${zv}`);
 });
 
+test('la galleria sotto un viale scende in trincea: muri col cordolo, coperchio e maschera di profondità', () => {
+  // «La rotonda è sopra e la tangenziale sotto»: prima la galleria era una
+  // striscia scura per terra che attraversava le strade di sopra.
+  const t = costruisciTessera({ z: 14, x: X, y: Y, livelli: { '0,0': sottopasso() } });
+  const zs = (b) => [...b.posizioni].filter((_, k) => k % 3 === 2);
+  assert.ok(Math.min(...zs(t.strade.galleria)) < -5, 'la galleria sta giù');
+  assert.ok(t.maschera && t.maschera.indici.length > 0, 'la maschera che nasconde quel che sta sotto terra');
+  // La cima dei muri (il cordolo) poco sopra il piano della strada.
+  assert.ok(zs(t.opere).some((z) => Math.abs(z - 0.9) < 1e-3), 'i muri della trincea');
+});
+
 test('un ponte spezzato in due sopra la strada: niente spalla in mezzo alla carreggiata', () => {
   const l = cavalcavia();
   // Lo stesso cavalcavia, ma in due pezzi che si toccano sopra l'autostrada.
