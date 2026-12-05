@@ -6,7 +6,8 @@
 // - pendenza: tratti più ripidi del 12% (uno scalino fra due quote);
 // - compenetrati: due carreggiate una sopra l'altra a meno di 4,5 m;
 // - incrocio-piatto: una galleria sotto una strada aperta, alla stessa quota
-//   (galleria-bassa: più in basso ma a meno di 3,5 m, sotto il coperchio);
+//   (galleria-bassa: più in basso ma a meno di 3,5 m, sotto il coperchio;
+//   galleria-nascosta: non scende, e non si disegna);
 // - pilone: un pilone sull'asfalto di una strada più bassa;
 // - bordo: la stessa strada a quote diverse di qua e di là del bordo.
 // DETTAGLI=n stampa i primi n; SALVA=<file> li scrive in JSON.
@@ -151,7 +152,8 @@ export function controlla(T) {
   };
   // A. Pendenza
   for (const s of T.segs) {
-    if (!dentro(T, s.a)) continue;
+    // (Non la galleria nascosta sotto il coperchio: non si disegna.)
+    if (!dentro(T, s.a) || s.f & 512) continue;
     const l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
     if (l < 2) continue;
     const p = Math.abs(s.b[2] - s.a[2]) / l;
@@ -205,7 +207,8 @@ export function controlla(T) {
       const zo = o.a[2] + (o.b[2] - o.a[2]) * tu[1];
       if (zo - zs >= 3.5) continue;
       // Sotto il coperchio (vedi tessera.js) non si vede: è solo poco fonda.
-      metti(zs < -0.3 ? 'galleria-bassa' : 'incrocio-piatto', s.a[0] + (s.b[0] - s.a[0]) * tu[0], s.a[1] + (s.b[1] - s.a[1]) * tu[0], `galleria a ${zs.toFixed(1)} sotto cls${o.f & 15} a ${zo.toFixed(1)}`);
+      // Coperta e non disegnata (il 512, vedi `gallerieACasa` in tessera.js): si vedono gli imbocchi.
+      metti(zs < -0.3 ? 'galleria-bassa' : s.f & 512 ? 'galleria-nascosta' : 'incrocio-piatto', s.a[0] + (s.b[0] - s.a[0]) * tu[0], s.a[1] + (s.b[1] - s.a[1]) * tu[0], `galleria a ${zs.toFixed(1)} sotto cls${o.f & 15} a ${zo.toFixed(1)}`);
     }
   });
   // D. Piloni sull'asfalto di una strada più bassa
