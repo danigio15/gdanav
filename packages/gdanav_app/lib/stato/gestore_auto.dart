@@ -117,6 +117,46 @@ class GestoreAuto extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Auto termica plug-in: ha il serbatoio e si attacca anche alla presa.
+  /// «Nella tipologia di auto manca la plug-in, per la quale ha senso avere
+  /// le info sia sui distributori di benzina che sulle colonnine.» Per il
+  /// percorso è un'ibrida (niente soste di ricarica: finita la batteria va a
+  /// carburante); intorno mostra distributori **e** colonnine.
+  bool plugin = false;
+
+  Future<void> impostaPlugin(bool si) async {
+    if (si == plugin) return;
+    plugin = si;
+    await archivio.salvaPlugin(si);
+    notifyListeners();
+  }
+
+  /// Le colonnine intorno e sulla mappa: elettrica, o termica plug-in.
+  bool get conColonnine => elettrica || plugin;
+
+  /// I distributori coi prezzi: termica, anche plug-in.
+  bool get conDistributori => !elettrica;
+
+  /// Per i consumi del percorso: la curva dell'ibrida (anche la plug-in).
+  bool get consumaDaIbrida => !elettrica && (ibrida || plugin);
+
+  /// Con che auto si cercano le colonnine: quella scelta, o per la plug-in
+  /// una con la sola presa Tipo 2 in alternata (le plug-in non caricano in
+  /// continua, salvo poche).
+  ProfiloVeicolo get veicoloPerLeColonnine => elettrica ? veicolo : profiloPlugin;
+
+  static const profiloPlugin = ProfiloVeicolo(
+    id: 'plugin',
+    nome: 'Plug-in',
+    massaKg: 1750,
+    cdA: 0.65,
+    crr: 0.009,
+    capacitaUtileKwh: 14,
+    potenzaAcKw: 7.4,
+    connettori: {TipoConnettore.tipo2},
+    curvaRicarica: [PuntoCurva(0, 7.4), PuntoCurva(100, 3)],
+  );
+
   /// L'auto dell'utente: da lei dipendono consumi, soste e prese. È il
   /// modello scelto nel catalogo ([_scheda]) con la capacità vera della
   /// batteria, quando l'auto la dice (`ProfiloVeicolo.conCapacitaDi`).
@@ -291,6 +331,7 @@ class GestoreAuto extends ChangeNotifier {
     elettrica = await archivio.elettrica();
     carburante = await archivio.carburante();
     ibrida = await archivio.ibrida();
+    plugin = await archivio.plugin();
     arbitro.capacitaUtileKwh = veicolo.capacitaUtileKwh;
     sceltaUtente = await archivio.fonte();
     arbitro.modalita = _modalitaEffettiva;

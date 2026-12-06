@@ -152,6 +152,7 @@ class SchermoMenu(carContext: CarContext, private val renderer: RendererMappa) :
         PonteAuto.casa()?.nome,
         PonteAuto.lavoro()?.nome,
         PonteAuto.cruscotto.elettrica,
+        PonteAuto.cruscotto.plugin,
         lenteQui(),
         MusicaDiCasa.conosciuta,
     )
@@ -212,7 +213,8 @@ class SchermoMenu(carContext: CarContext, private val renderer: RendererMappa) :
                     },
                 ),
                 "Intorno a te" to listOf(
-                    // Elettrica: le colonnine; termica: i distributori.
+                    // Elettrica: le colonnine; termica: i distributori. La
+                    // plug-in tutte e due, in una riga sola: il Menu ne ha sei.
                     if (PonteAuto.cruscotto.elettrica) {
                         riga(
                             "Colonnine vicine",
@@ -220,6 +222,13 @@ class SchermoMenu(carContext: CarContext, private val renderer: RendererMappa) :
                             sfoglia = true,
                             icona = icona(R.drawable.icona_colonnina, CarColor.GREEN),
                         ) { screenManager.push(SchermoColonnine(carContext)) }
+                    } else if (PonteAuto.cruscotto.plugin) {
+                        riga(
+                            "Distributori e colonnine",
+                            "Il pieno coi prezzi di oggi, o la presa",
+                            sfoglia = true,
+                            icona = icona(R.drawable.icona_distributore, CarColor.GREEN),
+                        ) { screenManager.push(SchermoIntornoPlugin(carContext)) }
                     } else {
                         riga(
                             "Distributori vicini",
@@ -683,6 +692,29 @@ class SchermoOpzioni(carContext: CarContext) : SchermoAggiornato(carContext) {
 }
 
 /** Le colonnine vicine adatte alla tua auto, anche le lente; con Premium libere e occupate. */
+/** Auto plug-in: dal Menu, i distributori o le colonnine qui intorno. */
+class SchermoIntornoPlugin(carContext: CarContext) : SchermoAggiornato(carContext) {
+    override fun firma(): Any? = null
+
+    override fun schermata(): Template = elenco(
+        "Intorno a te",
+        listOf(
+            riga(
+                "Distributori vicini",
+                "Coi prezzi di oggi",
+                sfoglia = true,
+                icona = icona(R.drawable.icona_distributore, CarColor.GREEN),
+            ) { screenManager.push(SchermoDistributori(carContext)) },
+            riga(
+                "Colonnine vicine",
+                "Con la presa Tipo 2, dalla più vicina",
+                sfoglia = true,
+                icona = icona(R.drawable.icona_colonnina, CarColor.GREEN),
+            ) { screenManager.push(SchermoColonnine(carContext)) },
+        ),
+    )
+}
+
 class SchermoColonnine(carContext: CarContext) : SchermoAggiornato(carContext) {
     private var colonnine: List<PonteAuto.Luogo>? = null
 

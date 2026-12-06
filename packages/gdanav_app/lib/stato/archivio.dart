@@ -113,6 +113,11 @@ class Archivio {
 
   Future<void> salvaIbrida(bool si) => _p.write(key: 'ibrida', value: si ? 'si' : 'no');
 
+  /// Auto termica plug-in (anche alla presa). Di base no.
+  Future<bool> plugin() async => await _p.read(key: 'plugin') == 'si';
+
+  Future<void> salvaPlugin(bool si) => _p.write(key: 'plugin', value: si ? 'si' : 'no');
+
   Future<void> salvaElettrica(bool si) =>
       si ? _p.delete(key: 'tipo_auto') : _p.write(key: 'tipo_auto', value: 'termica');
 

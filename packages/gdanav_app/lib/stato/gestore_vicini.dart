@@ -111,7 +111,7 @@ class GestoreVicini extends ChangeNotifier {
   }
 
   void _forseTutte() {
-    if (!_tutteAvviate || (auto.elettrica, auto.veicolo.id) == _tuttePer) return;
+    if (!_tutteAvviate || (auto.conColonnine, auto.veicoloPerLeColonnine.id) == _tuttePer) return;
     unawaited(_rifaiTutte());
   }
 
@@ -125,9 +125,9 @@ class GestoreVicini extends ChangeNotifier {
 
   Future<void> _rifaiTutte() async {
     final giro = ++_giroTutte;
-    _tuttePer = (auto.elettrica, auto.veicolo.id);
+    _tuttePer = (auto.conColonnine, auto.veicoloPerLeColonnine.id);
     try {
-      final elenco = auto.elettrica ? await _cercaTutte(auto.veicolo) : const <Colonnina>[];
+      final elenco = auto.conColonnine ? await _cercaTutte(auto.veicoloPerLeColonnine) : const <Colonnina>[];
       // Ne è partito un altro nel frattempo: vale quello.
       if (giro != _giroTutte) return;
       _tutteDallArchivio = elenco;
@@ -179,30 +179,28 @@ class GestoreVicini extends ChangeNotifier {
 
   /// Dove e per che auto si è cercato l'ultima volta.
   Punto? _cercatoDa;
-  (bool, String, Carburante)? _perAuto;
+  (bool, bool, String, Carburante)? _perAuto;
   var _cercando = false;
 
   void _forse() {
     final qui = posizione.qui;
     if (qui == null || _cercando) return;
-    final perAuto = (auto.elettrica, auto.veicolo.id, auto.carburante);
+    final perAuto = (auto.elettrica, auto.plugin, auto.veicolo.id, auto.carburante);
     final lontano = _cercatoDa == null || distanzaM(_cercatoDa!, qui) > 2000;
     if (!lontano && perAuto == _perAuto) return;
     unawaited(_cerca(qui, perAuto));
   }
 
-  Future<void> _cerca(Punto qui, (bool, String, Carburante) perAuto) async {
+  Future<void> _cerca(Punto qui, (bool, bool, String, Carburante) perAuto) async {
     _cercando = true;
     _cercatoDa = qui;
     _perAuto = perAuto;
     try {
-      if (auto.elettrica) {
-        colonnine = [for (final c in await _cercaColonnine(qui, auto.veicolo)) _conStati(c)];
-        distributori = const [];
-      } else {
-        distributori = await _cercaDistributori(qui);
-        colonnine = const [];
-      }
+      // La plug-in vuole tutte e due: il pieno e la presa.
+      colonnine = auto.conColonnine
+          ? [for (final c in await _cercaColonnine(qui, auto.veicoloPerLeColonnine)) _conStati(c)]
+          : const [];
+      distributori = auto.conDistributori ? await _cercaDistributori(qui) : const [];
       notifyListeners();
     } catch (e) {
       // Senza rete si riprova al prossimo spostamento.
@@ -242,13 +240,13 @@ class GestoreVicini extends ChangeNotifier {
   /// Le due sorgenti della mappa, in GeoJSON.
   Map<String, Map<String, Object?>> dati() => {
     'gdanav-distributori': datiDistributori(distributori, auto.carburante),
-    'gdanav-vicine': datiColonnineVicine(colonnine, auto.veicolo.connettori),
+    'gdanav-vicine': datiColonnineVicine(colonnine, auto.veicoloPerLeColonnine.connettori),
   };
 
   /// Tutte le colonnine della mappa, in GeoJSON. A parte da [dati]: sono
   /// megabyte, e si mandano solo quando [versioneTutte] cambia — non a ogni
   /// spostamento, e non allo schermo dell'auto.
-  Map<String, Object?> datiTutte() => datiColonnineTutte(tutte, auto.veicolo.connettori);
+  Map<String, Object?> datiTutte() => datiColonnineTutte(tutte, auto.veicoloPerLeColonnine.connettori);
 
   @override
   void dispose() {

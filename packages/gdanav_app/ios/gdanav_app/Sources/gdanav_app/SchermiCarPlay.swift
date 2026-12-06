@@ -237,14 +237,15 @@ enum SchermiCarPlay {
                 guard let c else { return }
                 c.spingi(destinazioni(c))
             })
-            // Elettrica: le colonnine; termica: i distributori.
+            // Elettrica: le colonnine; termica: i distributori; plug-in: tutti e due.
             var intorno: [CPListItem] = []
-            if p.cruscotto.elettrica {
+            if p.cruscotto.elettrica || p.cruscotto.plugin {
                 intorno.append(riga("Colonnine vicine", "Intorno a te, dalla più vicina", icona: icona("bolt.car.fill", verde), sfoglia: true) {
                     guard let c else { return }
                     c.spingi(colonnine(c))
                 })
-            } else {
+            }
+            if !p.cruscotto.elettrica {
                 intorno.append(riga("Distributori vicini", "Coi prezzi di oggi", icona: icona("fuelpump.fill", verde), sfoglia: true) {
                     guard let c else { return }
                     c.spingi(distributori(c))

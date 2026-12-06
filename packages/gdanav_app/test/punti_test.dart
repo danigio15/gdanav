@@ -166,6 +166,41 @@ void main() {
     expect(scelto!.descrizione, contains('Diesel 1,759 € self'));
   });
 
+  testWidgets('plug-in: intorno a te i distributori e anche le colonnine, cercate con la presa Tipo 2', (tester) async {
+    preparaPiattaforma(portachiavi: impostazioniComplete);
+    final a = await ambiente(tester);
+    ProfiloVeicolo? cercataCon;
+    final vicini = GestoreVicini(
+      auto: a.auto,
+      posizione: a.posizione,
+      distributori: (_) async => [eni],
+      colonnine: (_, v) async {
+        cercataCon = v;
+        return [ionity];
+      },
+    );
+    addTearDown(vicini.dispose);
+    await tester.runAsync(() => a.auto.impostaElettrica(false));
+    a.posizione.avvia();
+    a.gps.add(const Lettura(Punto(42, 12)));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    // Termica: solo i distributori.
+    expect(vicini.distributori, [eni]);
+    expect(vicini.colonnine, isEmpty);
+    expect(a.auto.consumaDaIbrida, isFalse);
+
+    await tester.runAsync(() => a.auto.impostaPlugin(true));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    expect(vicini.distributori, [eni]);
+    expect(vicini.colonnine, [ionity]);
+    expect(cercataCon!.connettori, {TipoConnettore.tipo2});
+    // Il percorso resta quello dell'ibrida, senza soste di ricarica.
+    expect(a.auto.consumaDaIbrida, isTrue);
+    expect(a.auto.elettrica, isFalse);
+    // Si ricorda.
+    expect(await a.auto.archivio.plugin(), isTrue);
+  });
+
   testWidgets('sulla mappa dell\'auto: toccando un punto il telefono dice cosa è', (tester) async {
     preparaPiattaforma(portachiavi: impostazioniComplete);
     const canale = MethodChannel('gdanav/schermo_auto');
