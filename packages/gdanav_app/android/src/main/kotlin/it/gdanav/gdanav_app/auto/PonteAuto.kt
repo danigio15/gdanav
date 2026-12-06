@@ -125,6 +125,8 @@ object PonteAuto {
     data class Cruscotto(
         /** Auto termica: niente batteria né colonnine. */
         val elettrica: Boolean = true,
+        /** Termica plug-in: distributori e anche colonnine. */
+        val plugin: Boolean = false,
         val batteria: Double? = null,
         /** Fra due letture la batteria è una stima: si scrive «~21%». */
         val batteriaStimata: Boolean = false,
@@ -454,6 +456,7 @@ object PonteAuto {
             }
             "cruscotto" -> cruscotto = Cruscotto(
                 elettrica = call.argument<Boolean>("elettrica") != false,
+                plugin = call.argument<Boolean>("plugin") == true,
                 batteria = numero(call, "batteria"),
                 batteriaStimata = call.argument<Boolean>("batteria_stimata") == true,
                 autonomiaKm = numero(call, "autonomia_km"),

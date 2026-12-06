@@ -79,6 +79,8 @@ struct GuidaAuto {
 struct CruscottoAuto {
     /// Auto termica: niente batteria né colonnine.
     var elettrica = true
+    /// Termica plug-in: distributori e anche colonnine.
+    var plugin = false
     var batteria: Double?
     /// Fra due letture la batteria è una stima: si scrive «~21%».
     var batteriaStimata = false
@@ -406,6 +408,7 @@ final class PonteAuto {
         case "cruscotto":
             cruscotto = CruscottoAuto(
                 elettrica: (a["elettrica"] as? Bool) != false,
+                plugin: (a["plugin"] as? Bool) == true,
                 batteria: numero(a["batteria"]),
                 batteriaStimata: (a["batteria_stimata"] as? Bool) == true,
                 autonomiaKm: numero(a["autonomia_km"]),

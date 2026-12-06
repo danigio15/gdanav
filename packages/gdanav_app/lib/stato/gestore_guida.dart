@@ -1445,7 +1445,9 @@ class GestoreGuida extends ChangeNotifier {
     if (lunghezza <= 0) return null;
     final litri = tratti.fold(
       0.0,
-      (s, t) => s + ModelloConsumoTomTom.litriTratto(t.lunghezzaM, t.velocitaKmh, auto.carburante, ibrida: auto.ibrida),
+      (s, t) =>
+          s +
+          ModelloConsumoTomTom.litriTratto(t.lunghezzaM, t.velocitaKmh, auto.carburante, ibrida: auto.consumaDaIbrida),
     );
     return litri * metri / lunghezza;
   }

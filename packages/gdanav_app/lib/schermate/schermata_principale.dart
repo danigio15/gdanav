@@ -1294,7 +1294,7 @@ class _TestaMenu extends StatelessWidget {
                     children: [
                       Text('La tua auto', style: t.labelLarge?.copyWith(color: tema.colorScheme.onPrimaryContainer)),
                       Text(
-                        auto.elettrica ? auto.veicolo.nome : 'Auto termica',
+                        auto.elettrica ? auto.veicolo.nome : (auto.plugin ? 'Auto plug-in' : 'Auto termica'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: t.titleLarge?.copyWith(

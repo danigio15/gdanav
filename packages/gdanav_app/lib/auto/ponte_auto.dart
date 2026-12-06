@@ -1485,6 +1485,8 @@ class PonteAuto {
     final autonomia = auto == null || !elettrica ? null : guida.autonomiaOra;
     _manda('cruscotto', {
       'elettrica': elettrica,
+      // Plug-in: in «Intorno a te» anche le colonnine, oltre ai distributori.
+      'plugin': auto?.plugin ?? false,
       'batteria': batteria,
       // Fra due letture la batteria è una stima: l'auto la scrive «~21%»,
       // come il pedaggio stimato. Quella detta dall'auto resta senza.

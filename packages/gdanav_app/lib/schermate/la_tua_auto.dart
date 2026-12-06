@@ -93,9 +93,9 @@ class _LaTuaAutoState extends State<LaTuaAuto> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
                   child: Text(
-                    'Benzina, diesel, GPL o ibrida: GdANav fa il navigatore normale, senza soste di ricarica, '
-                    'batteria e colonnine, e ti mostra i distributori vicini coi prezzi. Restano percorso, traffico, '
-                    'autovelox, segnalazioni, meteo e Android Auto.',
+                    'Benzina, diesel, GPL, ibrida o plug-in: GdANav fa il navigatore normale, senza soste di '
+                    'ricarica né batteria, e ti mostra i distributori vicini coi prezzi (con la plug-in anche le '
+                    'colonnine). Restano percorso, traffico, autovelox, segnalazioni, meteo e Android Auto.',
                     key: const Key('spiega-termica'),
                     style: t.bodyMedium,
                   ),
@@ -135,6 +135,21 @@ class _LaTuaAutoState extends State<LaTuaAuto> {
                   value: widget.auto.ibrida,
                   onChanged: (si) async {
                     await widget.auto.impostaIbrida(si);
+                    if (mounted) setState(() {});
+                  },
+                ),
+                SwitchListTile(
+                  key: const Key('plugin'),
+                  contentPadding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
+                  secondary: const Icon(Icons.ev_station_outlined),
+                  title: const Text('Plug-in (si ricarica alla presa)'),
+                  subtitle: const Text(
+                    'Ti mostra intorno sia i distributori sia le colonnine con la presa Tipo 2. '
+                    'Il percorso resta quello dell\'ibrida: nessuna sosta di ricarica obbligata.',
+                  ),
+                  value: widget.auto.plugin,
+                  onChanged: (si) async {
+                    await widget.auto.impostaPlugin(si);
                     if (mounted) setState(() {});
                   },
                 ),

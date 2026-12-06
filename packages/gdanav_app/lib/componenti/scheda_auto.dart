@@ -72,7 +72,9 @@ class SchedaAuto extends StatelessWidget {
                             ],
                           ),
                           Text(
-                            'Termica · benzina, diesel, GPL o ibrida',
+                            auto.plugin
+                                ? 'Plug-in · ${auto.carburante.nome.toLowerCase()} e colonnine'
+                                : 'Termica · benzina, diesel, GPL o ibrida',
                             maxLines: 2,
                             style: t.bodyLarge?.copyWith(color: s.onSurfaceVariant),
                           ),
