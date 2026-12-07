@@ -127,8 +127,7 @@ object ComandiRapidiAuto {
 
     /**
      * I tasti nascosti: in alto il solo Menu (Android Auto ne vuole almeno
-     * uno), e a lato uno solo, «sposta» (o «+» sulle auto che non lo
-     * conoscono).
+     * uno), e a lato «+», con «sposta» davanti sulle auto che lo conoscono.
      *
      * A lato prima non restava niente. Dal campo: «prima era sul margine
      * sinistro, poi hai spostato la barra del menu e si è spostato anche
@@ -136,9 +135,16 @@ object ComandiRapidiAuto {
      * il Menu va nella colonna a sinistra e la scheda del viaggio gli finisce
      * accanto, staccata dal margine. Con un tasto a lato la disposizione resta
      * quella di prima.
+     *
+     * E il tasto a lato dev'essere uno che si vede. Era il solo «sposta»: ma
+     * sugli schermi a tocco Android Auto non lo mostra (la mappa si sposta
+     * col dito), la striscia a lato restava vuota e si tornava daccapo. Dal
+     * campo, con la foto, a macchina ferma: «ancora non allineati ai margini
+     * sinistri le info viaggio e indicazioni». Allora c'è sempre «+», che si
+     * vede su ogni auto.
      */
     fun ridotta(sposta: Boolean = true) =
-        Disposizione(listOf(Tasto.MENU), listOf(if (sposta) Tasto.SPOSTA else Tasto.PIU))
+        Disposizione(listOf(Tasto.MENU), listOfNotNull(Tasto.SPOSTA.takeIf { sposta }, Tasto.PIU))
 
     /** Il modo dell'audio dopo [adesso], come il tasto del telefono: tutto → avvisi → silenzio → tutto. */
     fun audioDopo(adesso: String): String = when (adesso) {

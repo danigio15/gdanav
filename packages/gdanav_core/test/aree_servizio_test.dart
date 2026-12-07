@@ -126,4 +126,32 @@ void main() {
     expect(aree, hasLength(1));
     expect(aree.single.servizi, {Servizio.bar});
   });
+
+  test('la prossima area secondo l\'alimentazione: colonnine all\'elettrica, il suo carburante alla termica', () {
+    // «Se ho auto elettrica mi devi dire le colonnine, non se ha GPL o diesel.»
+    final archivio = ArchivioAree([
+      // In autostrada OpenStreetMap spesso segna solo il gasolio: la benzina c'è lo stesso.
+      area('pompa', aLato(punti[5], 100), servizi: {Servizio.diesel, Servizio.bar}),
+      area('gpl', aLato(punti[15], 100), servizi: {Servizio.benzina, Servizio.gpl}),
+      area('presa', aLato(punti[25], 100), servizi: {Servizio.ricarica}),
+      area('sosta', aLato(punti[35], 100), sosta: true, servizi: {Servizio.bagni}),
+    ]);
+    final lungo = archivio.lungo(linea);
+    String? prima(Alimentazione auto) => prossimaArea(lungo, 0, serve: (a) => serveAllAuto(a, auto))?.area.id;
+    expect(prima(const Alimentazione.elettrica()), 'presa');
+    expect(prima(const Alimentazione.termica(Carburante.gpl)), 'gpl');
+    expect(prima(const Alimentazione.termica(Carburante.metano)), isNull);
+    expect(prima(const Alimentazione.termica(Carburante.diesel)), 'pompa');
+    expect(prima(const Alimentazione.termica(Carburante.benzina)), 'pompa');
+    // Un distributore di cui non si sa cosa vende vale per benzina e gasolio, non per il GPL.
+    final ignoto = area('ignoto', aLato(punti[5], 100), servizi: {Servizio.carburante});
+    expect(serveAllAuto(ignoto, const Alimentazione.termica(Carburante.benzina)), isTrue);
+    expect(serveAllAuto(ignoto, const Alimentazione.termica(Carburante.gpl)), isFalse);
+    // La plug-in: la pompa o la presa, la prima che viene.
+    expect(prima(const Alimentazione.plugin(Carburante.benzina)), 'pompa');
+    expect(
+        prossimaArea(lungo, lungo.first.metri + 500,
+            serve: (a) => serveAllAuto(a, const Alimentazione.plugin(Carburante.metano)))?.area.id,
+        'presa');
+  });
 }

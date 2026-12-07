@@ -307,3 +307,23 @@ test('in città, a strappi: la freccia non si ferma mentre l\'auto va, e non fre
     assert.ok(strappi < 0.5, `seme ${seme}: frenate di colpo per ${strappi.toFixed(2)} s`);
   }
 });
+
+test('fermi col cruscotto a zero: l\'accelerometro storto e il GPS che balla non fanno partire la freccia', () => {
+  // Dal campo, a 0 km/h: «improvvisamente corre da sola la freccia anche
+  // quando la macchina è ferma». L'accelerometro del telefono con uno
+  // scarto fisso in avanti (0,3 m/s²), il GPS che balla di qualche metro e
+  // dice qualche decimo di velocità, il cruscotto che dice zero.
+  let seme = 7;
+  const rnd = () => (seme = (seme * 16807) % 2147483647) / 2147483647;
+  const f = new FiltroSullaStrada();
+  let prima = null, ultima = null;
+  for (let t = 0; t <= 60000; t += 16) {
+    if (t % 1000 < 16) f.misura({ metri: 100 + (rnd() - 0.5) * 8, alle: t - 800, v: 0.2 + rnd() * 0.6, precisione: 6 }, t);
+    if (t % 200 < 16) f.velocitaAuto(0, t - 20, t);
+    if (t % 64 < 16) f.accelerazione(0.3 + (rnd() - 0.5) * 0.4, t, t, 1);
+    const s = f.passo(t);
+    if (s !== null && prima === null && t > 3000) prima = s;
+    if (s !== null) ultima = s;
+  }
+  assert.ok(Math.abs(ultima - prima) < 2, `in un minuto da fermi si è mossa di ${(ultima - prima).toFixed(1)} m`);
+});

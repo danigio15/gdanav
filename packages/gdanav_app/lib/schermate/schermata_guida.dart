@@ -363,9 +363,6 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                       onSalva: (euro) => g.pagaRicarica(i, euro),
                       onDopo: g.nonOra,
                     ),
-                  // In autostrada, ultima e piccola: la prossima area di
-                  // servizio o di sosta, con quello che c'è.
-                  if (_area.prossima case final p?) RigaProssimaArea(area: p.area, metri: _area.metri),
                 ];
                 // Di lato, la striscia del traffico, se davanti c'è qualche coda.
                 final Widget striscia = switch (g.pronto?.viaggio.percorso) {
@@ -1047,6 +1044,7 @@ class _Fondo extends StatelessWidget {
     final restante = a?.restante ?? p?.viaggio.percorso.durata ?? Duration.zero;
     final arrivo = guida.arrivoAlle;
     final sosta = guida.prossimaSosta;
+    final area = ProssimaArea.di(guida);
     // Il pedaggio che resta da pagare: solo se c'è.
     final pedaggio = guida.pedaggioDavanti;
     final ambra = BadgePedaggio.colori(context, paga: true).$2;
@@ -1171,6 +1169,13 @@ class _Fondo extends StatelessWidget {
                       stile: t.titleMedium?.copyWith(color: muto),
                     ),
                   ),
+                ],
+                // In autostrada, la prossima area di servizio dove l'auto
+                // trova la sua energia: dentro le info del viaggio, come
+                // sull'auto. Con una sosta di ricarica davanti, la sosta.
+                if (area.prossima case final p? when sosta == null && !ridotto) ...[
+                  Divider(height: divisore),
+                  RigaAreaDelViaggio(area: p.area, metri: area.metri, alimentazione: area.alimentazione),
                 ],
                 if (sosta != null && !ridotto) ...[
                   Divider(height: divisore),

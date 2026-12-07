@@ -146,6 +146,12 @@ object PonteAuto {
          * area di servizio, già scritta («Area di servizio Colle Est · 12 km · ⛽ ⚡ ☕»).
          */
         val areaTesto: String? = null,
+        /**
+         * La prossima area di servizio dove l'auto trova la sua energia, per
+         * la riga del viaggio: il simbolo («⛽», «⛽ GPL», «⚡»), il nome e
+         * quanto manca («12 km»).
+         */
+        val area: RigaDelViaggioAuto.Area? = null,
         val meteoTemperatura: Double? = null,
         val meteoEmoji: String? = null,
         val meteoDove: String? = null,
@@ -469,6 +475,13 @@ object PonteAuto {
                 sostaKm = numero(call, "sosta_km"),
                 sostaBatteria = numero(call, "sosta_batteria"),
                 areaTesto = call.argument<String>("area_testo"),
+                area = call.argument<String>("area_distanza")?.let { d ->
+                    RigaDelViaggioAuto.Area(
+                        simbolo = call.argument<String>("area_simbolo") ?: "⛽",
+                        nome = call.argument<String>("area_nome") ?: "",
+                        distanza = d,
+                    )
+                },
                 meteoTemperatura = numero(call, "meteo_temperatura"),
                 meteoEmoji = call.argument<String>("meteo_emoji"),
                 meteoDove = call.argument<String>("meteo_dove"),

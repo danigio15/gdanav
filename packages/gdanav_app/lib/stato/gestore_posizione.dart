@@ -142,6 +142,10 @@ class GestorePosizione extends ChangeNotifier {
     return ora.difference(ultima) < _senzaNienteDaTroppo;
   }
 
+  /// Lo spostamento più piccolo da cui si ricava una velocità: sotto,
+  /// anche col GPS che si dice preciso, è il suo ballare da fermi.
+  static const minimoRumoreM = 8.0;
+
   void _nuova(Lettura l) {
     final prima = qui;
     final ora = _ora();
@@ -149,10 +153,15 @@ class GestorePosizione extends ChangeNotifier {
     if (_daButtare(l, ora)) return;
     final lettaPrima = lettoAlle;
     // Molti telefoni non danno la velocità: la si ricava dallo spostamento.
+    // Ma non da quello che sta dentro l'errore del GPS: da fermi la
+    // posizione balla di qualche metro, e cinque metri in un secondo erano
+    // 18 km/h inventati, con la freccia che partiva da sola.
     var v = l.velocitaMs;
     if (v <= 0.3 && prima != null && lettaPrima != null) {
       final secondi = ora.difference(lettaPrima).inMilliseconds / 1000;
-      if (secondi >= 0.5 && secondi <= 10) v = distanzaM(prima, l.punto) / secondi;
+      final metri = distanzaM(prima, l.punto);
+      final rumore = (l.precisioneM ?? 0) > minimoRumoreM ? l.precisioneM! : minimoRumoreM;
+      if (secondi >= 0.5 && secondi <= 10 && metri > rumore) v = metri / secondi;
     }
     // Sotto i 2 km/h è rumore del GPS: si è fermi.
     final dalGps = v * 3.6 < 2 ? 0.0 : v * 3.6;

@@ -1512,9 +1512,15 @@ class PonteAuto {
         'sosta_batteria': sosta.batteriaArrivo,
       },
       // Senza una sosta di ricarica davanti, in autostrada, la prossima area
-      // di servizio: «Area di servizio Colle Est · 12 km · ⛽ ⚡ ☕».
+      // di servizio dove l'auto trova la sua energia, nella riga del viaggio
+      // («l'indicazione del prossimo autogrill devi metterla nelle info
+      // viaggio»): «⛽ GPL Colle Est 12 km».
       if (sosta == null && p != null)
-        if (_area?.prossima case final area?) 'area_testo': rigaArea(area.area, _area!.metri),
+        if (_area?.prossima case final area?) ...{
+          'area_simbolo': simboloEnergia(area.area, _area!.alimentazione),
+          'area_nome': nomeBreveArea(area.area),
+          'area_distanza': distanzaBreve(_area!.metri),
+        },
       if (previsione != null) ...{
         'meteo_temperatura': previsione.temperaturaC,
         'meteo_emoji': previsione.cielo.emoji,

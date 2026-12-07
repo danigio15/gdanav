@@ -52,7 +52,6 @@ void main() {
     nome: 'Colle Est',
     servizi: {Servizio.diesel, Servizio.benzina, Servizio.gpl, Servizio.ricarica, Servizio.bar, Servizio.bagni},
   );
-  const pini = AreaServizio(id: 'b', punto: Punto(0, 0), sosta: true, servizi: {Servizio.bagni});
   const lunga = AreaServizio(
     id: 'c',
     punto: Punto(0, 0),
@@ -101,10 +100,17 @@ void main() {
                   titolo('Dentro, media sotto e sopra il limite'),
                   const AvvisoTutor(stato: DentroTutor(tratto, mediaKmh: 121, restantiM: 6200)),
                   const AvvisoTutor(stato: DentroTutor(tratto, mediaKmh: 137, restantiM: 1400)),
-                  titolo('Prossima area di servizio / di sosta'),
-                  const RigaProssimaArea(area: colle, metri: 12300),
-                  const RigaProssimaArea(area: pini, metri: 3400),
-                  const RigaProssimaArea(area: lunga, metri: 41000),
+                  titolo('Prossima area, nelle info del viaggio, secondo l\'auto'),
+                  for (final (auto, area, metri) in [
+                    (const Alimentazione.elettrica(), colle, 12300.0),
+                    (const Alimentazione.termica(Carburante.gpl), colle, 12300.0),
+                    (const Alimentazione.termica(Carburante.benzina), lunga, 41000.0),
+                    (const Alimentazione.plugin(Carburante.metano), lunga, 41000.0),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: RigaAreaDelViaggio(area: area, metri: metri, alimentazione: auto),
+                    ),
                 ],
               ),
             ),
