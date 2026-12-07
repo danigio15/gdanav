@@ -29,7 +29,6 @@ import '../stato/distributori.dart';
 import '../stato/gestore_auto.dart';
 import '../stato/gestore_guida.dart';
 import '../stato/gestore_luoghi.dart';
-import '../stato/gestore_meteo.dart';
 import '../stato/gestore_persone.dart';
 import '../stato/gestore_posizione.dart';
 import '../stato/gestore_risparmio.dart' show sintesiProposta;
@@ -49,7 +48,7 @@ import '../stato/prossima_area.dart';
 
 /// Tiene aggiornato lo schermo di Android Auto: stile, percorso, colonnine,
 /// segnalazioni, segnaposto e prossima manovra, e il cruscotto (batteria,
-/// velocità e limite, arrivo, prossima sosta, meteo, avvisi). Dall'auto
+/// velocità e limite, arrivo, prossima sosta, avvisi). Dall'auto
 /// arrivano la ricerca, la meta scelta (che parte subito in guida), Casa e
 /// Lavoro da salvare, le opzioni del percorso, le segnalazioni, «Fine» e, se
 /// l'auto lo passa, il suo GPS. Il lato nativo è in
@@ -65,7 +64,6 @@ class PonteAuto {
     this.pianificati,
     this.auto,
     this.segnalazioni,
-    this.meteo,
     this.vicini,
     this.prova,
     this.ztl,
@@ -93,7 +91,6 @@ class PonteAuto {
   final GestoreViaggiPianificati? pianificati;
   final GestoreAuto? auto;
   final GestoreSegnalazioni? segnalazioni;
-  final GestoreMeteo? meteo;
 
   /// Distributori o colonnine intorno, anche sulla mappa dell'auto.
   final GestoreVicini? vicini;
@@ -146,7 +143,6 @@ class PonteAuto {
     pianificati?.addListener(_luoghi);
     auto?.addListener(_cruscotto);
     auto?.addListener(_opzioni);
-    meteo?.addListener(_cruscotto);
     vicini?.addListener(_vicini);
     // Le scelte che il menu dell'auto mostra, anche se cambiano sul telefono.
     guida.avvisi.addListener(_opzioni);
@@ -655,7 +651,6 @@ class PonteAuto {
     pianificati?.removeListener(_luoghi);
     auto?.removeListener(_cruscotto);
     auto?.removeListener(_opzioni);
-    meteo?.removeListener(_cruscotto);
     vicini?.removeListener(_vicini);
     segnalazioni?.removeListener(_segnalazioni);
     guida.avvisi.removeListener(_segnalazioni);
@@ -1476,9 +1471,6 @@ class PonteAuto {
         : (p.viaggio.piano?.soste ?? const <Sosta>[])
               .where((x) => x.colonnina.distanzaM > (a?.percorsiM ?? 0))
               .firstOrNull;
-    final m = meteo;
-    final arrivoMeteo = p == null ? null : m?.delViaggio?.arrivo;
-    final previsione = arrivoMeteo?.previsione ?? m?.qui;
     // Auto termica: niente batteria, autonomia né colonnine sull'auto.
     final elettrica = auto?.elettrica ?? true;
     final batteria = elettrica ? ora?.valore ?? s?.batteria : null;
@@ -1521,11 +1513,6 @@ class PonteAuto {
           'area_nome': nomeBreveArea(area.area),
           'area_distanza': distanzaBreve(_area!.metri),
         },
-      if (previsione != null) ...{
-        'meteo_temperatura': previsione.temperaturaC,
-        'meteo_emoji': previsione.cielo.emoji,
-        'meteo_dove': arrivoMeteo != null ? 'all\'arrivo' : 'qui',
-      },
     });
   }
 

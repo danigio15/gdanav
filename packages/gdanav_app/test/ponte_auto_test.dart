@@ -6,7 +6,6 @@ import 'package:gdanav_app/auto/ponte_auto.dart';
 import 'package:gdanav_app/mappa/controllo_mappa.dart' show VistaMappa;
 import 'package:gdanav_app/mappa/segnaposto.dart';
 import 'package:gdanav_app/stato/gestore_luoghi.dart';
-import 'package:gdanav_app/stato/gestore_meteo.dart';
 import 'package:gdanav_app/stato/gestore_posizione.dart';
 import 'package:gdanav_app/stato/gestore_viaggio.dart';
 import 'package:gdanav_core/gdanav_core.dart';
@@ -213,7 +212,7 @@ void main() {
     expect(a.viaggio.stato, isA<NessunViaggio>());
   });
 
-  testWidgets("sull'auto: cruscotto e meteo; Casa, opzioni e voce si cambiano dall'auto", (tester) async {
+  testWidgets("sull'auto: cruscotto senza meteo; Casa, opzioni e voce si cambiano dall'auto", (tester) async {
     preparaPiattaforma(portachiavi: impostazioniComplete);
     final chiamate = <MethodCall>[];
     final messaggero = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -226,15 +225,12 @@ void main() {
     final a = await ambiente(tester, km: 20);
     final luoghi = GestoreLuoghi(a.archivio);
     await tester.runAsync(luoghi.carica);
-    final meteo = GestoreMeteo(viaggio: a.viaggio, fonte: MeteoFinto(7));
-    addTearDown(meteo.dispose);
     final ponte = PonteAuto(
       viaggio: a.viaggio,
       guida: a.guida,
       posizione: a.posizione,
       luoghi: luoghi,
       auto: a.auto,
-      meteo: meteo,
       canale: canale,
     )..avvia();
     addTearDown(ponte.ferma);
@@ -262,7 +258,7 @@ void main() {
     expect(ultima('cruscotto')['batteria'], 80);
     expect(ultima('cruscotto')['autonomia_km'], isNotNull);
 
-    // In viaggio: la batteria all'arrivo e il meteo all'arrivo.
+    // In viaggio: la batteria all'arrivo. Il meteo no: «togli il meteo, che non serve».
     await tester.runAsync(() => a.viaggio.vaiA(const Luogo(nome: 'Nord', posizione: Punto(42.18, 12))));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     a.guida.avvia();
@@ -271,8 +267,7 @@ void main() {
     await tester.pump();
     final c = ultima('cruscotto');
     expect(c['arrivo_batteria'], isNotNull);
-    expect(c['meteo_temperatura'], 7);
-    expect(c['meteo_dove'], "all'arrivo");
+    expect(c.keys.where((k) => '$k'.startsWith('meteo')), isEmpty);
 
     // Lavoro salvato dall'auto.
     expect(
