@@ -214,6 +214,7 @@ class GuidaAuto(private val context: Context) {
                 strettezza = strettezza,
                 trafficoMin = trafficoMin,
                 restantiMin = restantiMin,
+                area = c.area,
             )
             if (varianti.isEmpty()) return null
             val testo = CarText.Builder(colorata(varianti.first()))

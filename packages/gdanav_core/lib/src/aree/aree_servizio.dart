@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import '../distributori/distributori.dart' show Carburante;
 import '../geo/geo.dart';
 
 /* ─── Le aree di servizio e di sosta lungo il percorso ─────────────────────
@@ -264,15 +265,57 @@ bool _aDestraDellaLinea(Linea linea, Proiezione q, Punto p) {
 }
 
 /// La prossima area davanti a chi ha fatto [percorsiM] metri, entro
-/// [entroM]: quella appena passata (più indietro di [passataM]) no.
-AreaSulPercorso? prossimaArea(List<AreaSulPercorso> lungo, double percorsiM, {double entroM = 80000}) {
+/// [entroM]: quella appena passata (più indietro di [passataM]) no. Con
+/// [serve], la prima che ha quello che serve all'auto ([serveAllAuto]).
+AreaSulPercorso? prossimaArea(
+  List<AreaSulPercorso> lungo,
+  double percorsiM, {
+  double entroM = 80000,
+  bool Function(AreaServizio area)? serve,
+}) {
   for (final a in lungo) {
     final davanti = a.metri - percorsiM;
     if (davanti < passataM) continue;
-    return davanti <= entroM ? a : null;
+    if (davanti > entroM) return null;
+    if (serve == null || serve(a.area)) return a;
   }
   return null;
 }
+
+/// Che cosa si mette nell'auto: la corrente, un carburante, o tutti e due.
+///
+/// Dal campo: «se ho auto elettrica mi devi dire le colonnine, non se ha GPL
+/// o diesel: deve viaggiare in base all'alimentazione dell'auto».
+class Alimentazione {
+  const Alimentazione.elettrica()
+      : corrente = true,
+        carburante = null;
+  const Alimentazione.termica(Carburante this.carburante) : corrente = false;
+  const Alimentazione.plugin(Carburante this.carburante) : corrente = true;
+
+  /// Si attacca alla presa (elettrica o plug-in).
+  final bool corrente;
+
+  /// Cosa va nel serbatoio; nessuno sull'elettrica.
+  final Carburante? carburante;
+
+  /// I servizi che danno all'auto la sua energia. Benzina e gasolio stanno
+  /// in ogni distributore: OpenStreetMap, in autostrada, spesso segna solo
+  /// il gasolio, o niente ([Servizio.carburante]), e la benzina c'è lo
+  /// stesso. GPL e metano no: solo dove sono segnati.
+  Set<Servizio> get servizi => {
+        if (corrente) Servizio.ricarica,
+        ...switch (carburante) {
+          Carburante.benzina || Carburante.diesel => const {Servizio.benzina, Servizio.diesel, Servizio.carburante},
+          Carburante.gpl => const {Servizio.gpl},
+          Carburante.metano => const {Servizio.metano},
+          null => const <Servizio>{},
+        },
+      };
+}
+
+/// Se nell'[area] l'auto trova la sua energia ([Alimentazione.servizi]).
+bool serveAllAuto(AreaServizio area, Alimentazione auto) => area.servizi.any(auto.servizi.contains);
 
 /// Un'area a meno di tanto è già lì: si guarda la prossima.
 const passataM = 150.0;

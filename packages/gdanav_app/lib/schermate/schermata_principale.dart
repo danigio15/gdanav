@@ -337,7 +337,6 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
           persone: widget.persone,
           casaInGuida: widget.casaInGuida,
           mappa: widget.mappa,
-          meteo: widget.meteo,
         ),
       ),
     );

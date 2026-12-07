@@ -76,29 +76,53 @@ void main() {
     expect(area.prossima?.area.id, 'colle');
     expect(area.metri / 1000, closeTo(6, 0.1));
     expect(rigaArea(area.prossima!.area, area.metri), 'Area di servizio Colle Est · 6 km · ⛽ GPL ⚡ ☕');
+    // «Se ho auto elettrica mi devi dire le colonnine, non se ha GPL o
+    // diesel»: dell'energia, solo quella dell'auto.
+    expect(rigaArea(area.prossima!.area, area.metri, area.alimentazione), 'Area di servizio Colle Est · 6 km · ⚡ ☕');
 
-    // Il riquadro: una riga sola.
-    final riga = RigaProssimaArea(area: area.prossima!.area, metri: area.metri);
-    await tester.pumpWidget(
+    // Nelle info del viaggio: il cartello con la presa, il nome, i km.
+    Future<void> mostra() => tester.pumpWidget(
       MaterialApp(
         theme: temaGdanav(Brightness.light),
-        home: Scaffold(body: riga),
+        home: Scaffold(
+          body: RigaAreaDelViaggio(area: area.prossima!.area, metri: area.metri, alimentazione: area.alimentazione),
+        ),
       ),
     );
+    await mostra();
     expect(find.text('Colle Est'), findsOneWidget, reason: 'il cartello blu dice già cos\'è');
     expect(find.text('6 km'), findsOneWidget);
+    expect(find.text('GPL'), findsNothing, reason: 'all\'elettrica il GPL non serve');
+    expect(find.byIcon(Icons.local_gas_station_rounded), findsNothing);
+    expect(find.byIcon(Icons.ev_station_rounded), findsNWidgets(2), reason: 'il cartello e la colonnina');
+    expect(find.byIcon(Icons.local_cafe_rounded), findsOneWidget);
+
+    // A GPL: la stessa area, col GPL e senza la presa.
+    await tester.runAsync(() async {
+      await a.auto.impostaElettrica(false);
+      await a.auto.impostaCarburante(Carburante.gpl);
+    });
+    expect(area.prossima?.area.id, 'colle');
+    expect(
+      rigaArea(area.prossima!.area, area.metri, area.alimentazione),
+      'Area di servizio Colle Est · 6 km · ⛽ GPL ☕',
+    );
+    await mostra();
+    expect(find.byIcon(Icons.local_gas_station_rounded), findsNWidgets(2));
     expect(find.text('GPL'), findsOneWidget);
-    expect(find.byIcon(Icons.ev_station_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.restaurant_rounded), findsNothing);
+    expect(find.byIcon(Icons.ev_station_rounded), findsNothing);
 
-    // Passata: la prossima è la sosta coi bagni.
-    await qui(Punto(punti[9].lat, punti[9].lon));
-    expect(area.prossima?.area.titolo, 'Area di sosta');
-    expect(rigaArea(area.prossima!.area, area.metri), endsWith('· 🚻'));
-
-    // Dopo l'ultima: niente.
-    await qui(Punto(punti[16].lat, punti[16].lon));
+    // A metano: lì non c'è, e più avanti nemmeno. Niente da dire.
+    await tester.runAsync(() => a.auto.impostaCarburante(Carburante.metano));
     expect(area.prossima, isNull);
+
+    // Elettrica, e passata Colle Est: la sosta coi soli bagni non dà
+    // corrente, non si dice.
+    await tester.runAsync(() => a.auto.impostaElettrica(true));
+    expect(area.prossima?.area.id, 'colle');
+    await qui(Punto(punti[9].lat, punti[9].lon));
+    expect(area.prossima, isNull);
+
     await tester.runAsync(guida.ferma);
     expect(area.prossima, isNull);
   });

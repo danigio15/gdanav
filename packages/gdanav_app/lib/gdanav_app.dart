@@ -301,7 +301,6 @@ Future<GdanavApp> preparaGdanav({
       pianificati: pianificati,
       auto: auto,
       segnalazioni: segnalazioni,
-      meteo: meteo,
       vicini: vicini,
       prova: prova,
       ztl: ztl,

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:gdanav_core/gdanav_core.dart';
 
 import '../risorse.dart';
+import 'gestore_auto.dart';
 import 'gestore_guida.dart';
 
 /// La prossima area di servizio (o di sosta) sul percorso, mentre si guida
@@ -16,9 +17,14 @@ import 'gestore_guida.dart';
 /// Le aree vengono dall'archivio dentro l'app ([archivioAree]); quelle
 /// lungo il percorso si cercano una volta per percorso, e a ogni passo si
 /// guarda solo quale è la prossima.
+///
+/// Solo le aree dove l'auto trova la sua energia ([alimentazione]): le
+/// colonnine per l'elettrica, il suo carburante per la termica, l'uno o
+/// l'altro per la plug-in. Le aree di sosta, senza niente, no.
 class ProssimaArea extends ChangeNotifier {
   ProssimaArea._(this.guida, this._archivio) {
     guida.addListener(_aggiorna);
+    guida.auto.addListener(_aggiorna);
   }
 
   static final _perGuida = Expando<ProssimaArea>();
@@ -43,6 +49,9 @@ class ProssimaArea extends ChangeNotifier {
   AreaSulPercorso? prossima;
   double metri = 0;
 
+  /// Con che cosa va l'auto scelta in «La tua auto».
+  Alimentazione get alimentazione => alimentazioneDi(guida.auto);
+
   ArchivioAree? _letto;
   List<Punto>? _punti;
   List<AreaSulPercorso> _lungo = const [];
@@ -63,7 +72,8 @@ class ProssimaArea extends ChangeNotifier {
         _veloceFinoA = a.percorsiM + resta;
       }
       if (a.percorsiM <= (_veloceFinoA ?? -1)) {
-        nuova = prossimaArea(_lungo, a.percorsiM, entroM: entroM);
+        final auto = alimentazione;
+        nuova = prossimaArea(_lungo, a.percorsiM, entroM: entroM, serve: (area) => serveAllAuto(area, auto));
         if (nuova != null) m = nuova.metri - a.percorsiM;
       }
     }
@@ -95,24 +105,50 @@ class ProssimaArea extends ChangeNotifier {
   @override
   void dispose() {
     guida.removeListener(_aggiorna);
+    guida.auto.removeListener(_aggiorna);
     super.dispose();
   }
 }
 
+/// Con che cosa va l'[auto]: elettrica, termica (col suo carburante) o
+/// plug-in.
+Alimentazione alimentazioneDi(GestoreAuto auto) => auto.elettrica
+    ? const Alimentazione.elettrica()
+    : auto.plugin
+    ? Alimentazione.plugin(auto.carburante)
+    : Alimentazione.termica(auto.carburante);
+
 /// I simboli di quello che c'è, per una riga di testo (sull'auto): «⛽ ⚡ ☕».
-/// GPL e metano col loro nome: la benzina c'è quasi sempre, loro no.
-String simboliServizi(AreaServizio a) => [
-  if (a.carburante) ['⛽', ...a.carburantiSpeciali].join(' '),
-  if (a.servizi.contains(Servizio.ricarica)) '⚡',
+/// GPL e metano col loro nome: la benzina c'è quasi sempre, loro no. Con
+/// l'[auto], dell'energia solo la sua: all'elettrica non si dice il
+/// carburante, alla termica non si dicono le colonnine.
+String simboliServizi(AreaServizio a, [Alimentazione? auto]) => [
+  if (a.carburante && (auto == null || auto.carburante != null))
+    ['⛽', ...a.carburantiSpeciali.where((n) => auto == null || n == auto.carburante!.nome)].join(' '),
+  if (a.servizi.contains(Servizio.ricarica) && (auto == null || auto.corrente)) '⚡',
   if (a.servizi.contains(Servizio.bar)) '☕',
   if (a.servizi.contains(Servizio.ristorante)) '🍴',
   if (a.servizi.contains(Servizio.market)) '🛒',
   if (a.servizi.contains(Servizio.bagni)) '🚻',
 ].join(' ');
 
+/// L'energia che l'auto trova nell'area, in breve, per la riga del viaggio
+/// dell'auto: «⚡» all'elettrica, «⛽» alla termica («⛽ GPL», «⛽ Metano» se
+/// va a GPL o a metano), alla plug-in la pompa se c'è, se no la presa.
+String simboloEnergia(AreaServizio a, Alimentazione auto) {
+  final c = auto.carburante;
+  final pompa = c != null && a.servizi.any(Alimentazione.termica(c).servizi.contains);
+  if (!pompa) return '⚡';
+  return c == Carburante.gpl || c == Carburante.metano ? '⛽ ${c.nome}' : '⛽';
+}
+
+/// Il nome dell'area per la riga del viaggio: il suo, se l'ha, senza
+/// «Area di servizio» davanti (lo dice il simbolo); se no, cos'è.
+String nomeBreveArea(AreaServizio a) => a.nome.trim().isEmpty ? a.titolo : a.nome.trim();
+
 /// La riga intera: «Area di servizio Colle Est · 12 km · ⛽ ⚡ ☕».
-String rigaArea(AreaServizio a, double metri) =>
-    [a.titolo, distanzaBreve(metri), simboliServizi(a)].where((s) => s.isNotEmpty).join(' · ');
+String rigaArea(AreaServizio a, double metri, [Alimentazione? auto]) =>
+    [a.titolo, distanzaBreve(metri), simboliServizi(a, auto)].where((s) => s.isNotEmpty).join(' · ');
 
 /// Le aree di servizio e di sosta dentro l'app: si leggono una volta, su un
 /// altro filo. Senza archivio (non ancora preparato), nessuna.

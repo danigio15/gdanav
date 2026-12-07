@@ -660,6 +660,13 @@ class GestoreGuida extends ChangeNotifier {
     return g.avanti(metri, 0);
   }
 
+  /// Sotto questa velocità del cruscotto l'auto è ferma.
+  static const fermoKmh = 2.0;
+
+  /// Sotto questa velocità (GPS o cruscotto, in m/s) l'auto è ferma: il GPS
+  /// fermo dice qualche decimo, mai zero.
+  static const fermoMs = 0.5;
+
   /// Come [posizioneStimata], in metri lungo il percorso ([strada]); `null`
   /// se non si è agganciati alla strada.
   double? metriStimati() {
@@ -669,6 +676,14 @@ class GestoreGuida extends ChangeNotifier {
     final v = _velocitaMs, alle = _lettaAlle;
     if (v == null || alle == null) return a.percorsiM;
     final ora = _ora();
+    /* Ferma è ferma. Se il cruscotto dice adesso che l'auto non si muove, o
+     * la velocità dell'ultima posizione è da fermi, la freccia sta dove il
+     * GPS l'ha messa: niente stima in avanti, né con l'accelerometro (il
+     * rumore, integrato, va solo avanti) né col tempo passato. Dal campo, a
+     * 0 km/h: «improvvisamente corre da sola la freccia anche quando la
+     * macchina è ferma». */
+    final cruscotto = auto.velocitaAuto();
+    if ((cruscotto != null && cruscotto < fermoKmh) || v < fermoMs) return a.percorsiM;
     /* Con l'accelerometro tarato: dalla lettura (com'era quando il GPS l'ha
      * fatta, cioè il suo ritardo prima) ad adesso, con le accelerazioni
      * misurate. Frenando la freccia frena quando frena l'auto, e si ferma
@@ -676,7 +691,9 @@ class GestoreGuida extends ChangeNotifier {
     final acc = sensori?.stima;
     if (acc != null && acc.tarata) {
       final ritardo = acc.ritardoGpsMisurato ?? anticipo;
-      final v0 = _velocitaGps ?? v;
+      // La velocità di partenza: quella del cruscotto se è fresca (più
+      // precisa del GPS), se no quella del GPS.
+      final v0 = cruscotto != null ? cruscotto / 3.6 : _velocitaGps ?? v;
       final strada = acc.strada(alle.subtract(ritardo), ora, v0);
       if (strada != null) return a.percorsiM + strada.clamp(0.0, avantiAlPiuM);
     }

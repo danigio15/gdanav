@@ -269,12 +269,22 @@ export class FiltroSullaStrada {
       this.lettureDaFermo = [];
     }
     const autoFresca = this.ultimaVelocitaAuto != null && adesso - this.ultimaVelocitaAuto < 1500;
+    /* Il cruscotto dice adesso che l'auto è ferma: ferma. Né l'accelerometro
+     * (il suo rumore, integrato, spinge solo avanti) né il GPS che balla le
+     * danno una velocità. Dal campo, a 0 km/h: «improvvisamente corre da
+     * sola la freccia anche quando la macchina è ferma». */
+    const fermaPerLAuto = this.fermo && autoFresca;
+    if (fermaPerLAuto) {
+      this.x[1] = 0;
+      this.x[2] = 0;
+    }
     /* Con l'accelerometro si sa come è cambiata la velocità nel ritardo del
      * GPS, accelerazione per accelerazione: la lettura di allora si porta ad
      * adesso con quelle, non supponendo un'accelerazione costante. Fermandosi
      * a metà del ritardo, quella costante faceva scivolare avanti la stima
      * di qualche metro dopo la fermata. */
-    const int = this.accelerometroVivo(adesso) ? this.integraliAcc(adesso - indietro * 1000, adesso) : null;
+    const int =
+      !fermaPerLAuto && this.accelerometroVivo(adesso) ? this.integraliAcc(adesso - indietro * 1000, adesso) : null;
     if (int) {
       if (vm !== null) this.correggi([0, 1, 0], Math.max(0, vm + int.dv), autoFresca ? 4 : 0.06);
       const sigma = Math.min(25, Math.max(3, precisione ?? 6));
@@ -416,6 +426,13 @@ export class FiltroSullaStrada {
     this.ultimaAccelerazione = adesso;
     this.storiaAcc.push([Math.min(alle, adesso), a]);
     while (this.storiaAcc.length > 2 && this.storiaAcc[0][0] < adesso - 4000) this.storiaAcc.shift();
+    // Ferma per il cruscotto: l'accelerometro non la fa partire. Riparte
+    // quando il cruscotto dice che si muove.
+    if (this.fermo && this.ultimaVelocitaAuto != null && adesso - this.ultimaVelocitaAuto < 1500) {
+      this.x[1] = 0;
+      this.x[2] = 0;
+      return;
+    }
     this.correggi([0, 0, 1], a, 0.6);
     if (this.x[1] < 0) this.x[1] = 0;
   }

@@ -28,7 +28,6 @@ import '../sorgenti/schermo_acceso.dart';
 import '../stato/avvisi_strada.dart';
 import '../stato/avvisi_ztl.dart';
 import '../stato/gestore_guida.dart';
-import '../stato/gestore_meteo.dart';
 import '../stato/gestore_persone.dart';
 import '../stato/gestore_posizione.dart';
 import '../stato/gestore_segnalazioni.dart';
@@ -56,7 +55,6 @@ class SchermataGuida extends StatefulWidget {
     this.ztl,
     this.persone,
     this.mappa,
-    this.meteo,
     this.casaInGuida,
   });
 
@@ -74,8 +72,6 @@ class SchermataGuida extends StatefulWidget {
   /// e nel 3D aumentato, come sullo schermo dell'auto.
   final GestorePersone? persone;
 
-  /// Il meteo all'arrivo (o qui), nella riga del viaggio come in auto.
-  final GestoreMeteo? meteo;
   final CostruisciMappa? mappa;
 
   /// Gli avvisi di casa (il campanello, il fumo), sotto la manovra e il
@@ -363,9 +359,6 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                       onSalva: (euro) => g.pagaRicarica(i, euro),
                       onDopo: g.nonOra,
                     ),
-                  // In autostrada, ultima e piccola: la prossima area di
-                  // servizio o di sosta, con quello che c'è.
-                  if (_area.prossima case final p?) RigaProssimaArea(area: p.area, metri: _area.metri),
                 ];
                 // Di lato, la striscia del traffico, se davanti c'è qualche coda.
                 final Widget striscia = switch (g.pronto?.viaggio.percorso) {
@@ -497,7 +490,6 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                     // Basso (un telefono): la barra stretta, e col popup dello
                     // svincolo aperto solo arrivo, strada e tasti.
                     fondo: _Fondo(
-                      meteo: widget.meteo,
                       guida: g,
                       onFine: _fine,
                       compatto: schermoBasso(MediaQuery.sizeOf(context).height),
@@ -522,7 +514,7 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                     ?proposta,
                     // La musica, se c'è: sopra la barra dell'arrivo.
                     if (proposta == null) ?musica,
-                    _Fondo(guida: g, onFine: _fine, meteo: widget.meteo),
+                    _Fondo(guida: g, onFine: _fine),
                   ],
                 );
               },
@@ -1007,9 +999,8 @@ class _Banner extends StatelessWidget {
 }
 
 class _Fondo extends StatelessWidget {
-  const _Fondo({required this.guida, required this.onFine, this.compatto = false, this.ridotto = false, this.meteo});
+  const _Fondo({required this.guida, required this.onFine, this.compatto = false, this.ridotto = false});
   final GestoreGuida guida;
-  final GestoreMeteo? meteo;
   final VoidCallback onFine;
 
   /// Di traverso su un telefono: meno margini.
@@ -1024,16 +1015,12 @@ class _Fondo extends StatelessWidget {
   List<PezzoViaggio> _pezzi(ViaggioPronto? p) {
     final elettrica = !(p?.soloPercorso ?? false);
     final ora = elettrica ? guida.batteriaOra : null;
-    final m = meteo;
-    final previsione = m?.delViaggio?.arrivo?.previsione ?? m?.qui;
     return pezziDelViaggio(
       batteria: ora?.valore,
       stimata: ora != null && !ora.misurata,
       // I km che resteranno all'arrivo; senza la batteria all'arrivo, quelli di adesso.
       autonomiaKm: elettrica ? guida.autonomiaArrivoKm ?? guida.autonomiaOra?.km : null,
       arrivo: elettrica ? guida.batteriaArrivo : null,
-      meteoEmoji: previsione?.cielo.emoji,
-      temperaturaC: previsione?.temperaturaC,
     );
   }
 
@@ -1047,6 +1034,7 @@ class _Fondo extends StatelessWidget {
     final restante = a?.restante ?? p?.viaggio.percorso.durata ?? Duration.zero;
     final arrivo = guida.arrivoAlle;
     final sosta = guida.prossimaSosta;
+    final area = ProssimaArea.di(guida);
     // Il pedaggio che resta da pagare: solo se c'è.
     final pedaggio = guida.pedaggioDavanti;
     final ambra = BadgePedaggio.colori(context, paga: true).$2;
@@ -1160,8 +1148,8 @@ class _Fondo extends StatelessWidget {
                   ],
                 ),
                 // Con l'auto termica niente batteria: solo arrivo e strada.
-                // La batteria, i km, l'arrivo e il meteo come nella scheda
-                // dell'arrivo di Android Auto (con l'auto termica solo il meteo).
+                // La batteria, i km e l'arrivo come nella scheda dell'arrivo
+                // di Android Auto. Il meteo no: «togli il meteo, che non serve».
                 if (!ridotto && _pezzi(p).isNotEmpty) ...[
                   Divider(height: divisore),
                   Align(
@@ -1171,6 +1159,13 @@ class _Fondo extends StatelessWidget {
                       stile: t.titleMedium?.copyWith(color: muto),
                     ),
                   ),
+                ],
+                // In autostrada, la prossima area di servizio dove l'auto
+                // trova la sua energia: dentro le info del viaggio, come
+                // sull'auto. Con una sosta di ricarica davanti, la sosta.
+                if (area.prossima case final p? when sosta == null && !ridotto) ...[
+                  Divider(height: divisore),
+                  RigaAreaDelViaggio(area: p.area, metri: area.metri, alimentazione: area.alimentazione),
                 ],
                 if (sosta != null && !ridotto) ...[
                   Divider(height: divisore),

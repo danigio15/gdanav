@@ -25,6 +25,15 @@ object RigaDelViaggioAuto {
     /** Un pezzo di testo, col suo colore se ne ha uno. */
     data class Tratto(val testo: String, val colore: Colore? = null)
 
+    /**
+     * La prossima area di servizio dove l'auto trova la sua energia: il
+     * [simbolo] («⛽», «⛽ GPL», «⚡»), il [nome] e la [distanza] («12 km»).
+     * Dal campo: «l'indicazione del prossimo autogrill devi metterla nelle
+     * info viaggio». Nella riga lunga in fondo, col nome; nelle corte senza
+     * nome, subito dopo la batteria, perché i puntini non la portino via.
+     */
+    data class Area(val simbolo: String, val nome: String, val distanza: String)
+
     /** La mappa ha tutto lo schermo, o quasi: la riga lunga, con le parole. */
     const val LARGA = 0
 
@@ -79,10 +88,10 @@ object RigaDelViaggioAuto {
      * Le varianti della riga, dalla più lunga che serve a [strettezza] alla
      * più corta; vuota se non c'è niente da dire.
      *
-     * - larga: «9 min + 5 min di traffico · 🔋 41% · arrivo 38% · 155 km · ☀ 21° · ~1,05 € pedaggio»
-     * - stretta: «🔋 41% → 38% · 155 km · ☀ 21° · ~1,05 €»
-     * - più stretta: «41%→38% · 155 km · 21° · ~1,05 €»
-     * - la più corta: «41%→38% 155km 21° ~1,05€»
+     * - larga: «9 min + 5 min di traffico · 🔋 41% · arrivo 38% · 155 km · ☀ 21° · ~1,05 € pedaggio · ⛽ Colle Est 12 km»
+     * - stretta: «🔋 41% → 38% · 155 km · ⛽ 12 km · ☀ 21° · ~1,05 €»
+     * - più stretta: «41%→38% · 155 km · ⛽ 12 km · 21° · ~1,05 €»
+     * - la più corta: «41%→38% 155km ⛽12km 21° ~1,05€»
      *
      * [pedaggioLungo] è quello della scheda («~1,05 € pedaggio»),
      * [pedaggioBreve] quello della barra («~1,05 €»).
@@ -109,11 +118,12 @@ object RigaDelViaggioAuto {
         strettezza: Int = LARGA,
         trafficoMin: Int = 0,
         restantiMin: Int? = null,
+        area: Area? = null,
     ): List<List<Tratto>> {
         val tutte = (0 until VARIANTI).map {
             variante(
                 it, batteria, stimata, autonomiaKm, arrivo, meteoEmoji, temperatura, pedaggioLungo, pedaggioBreve,
-                trafficoMin, restantiMin,
+                trafficoMin, restantiMin, area,
             )
         }
         if (tutte.all { it.isEmpty() }) return emptyList()
@@ -137,6 +147,7 @@ object RigaDelViaggioAuto {
         pedaggioBreve: String?,
         trafficoMin: Int = 0,
         restantiMin: Int? = null,
+        area: Area? = null,
     ): List<Tratto> {
         val conParole = n == 0
         val conSimboli = n <= 1
@@ -186,6 +197,17 @@ object RigaDelViaggioAuto {
             if (dopo != null && conParole) pezzo(Tratto("arrivo$NBSP"), dopo)
             autonomiaKm?.let { pezzo(Tratto("$circa${it.roundToInt()}${spazio}km")) }
         }
+        // La prossima area di servizio: col nome nella riga lunga, in fondo,
+        // «⛽ GPL Colle Est 12 km»; nelle altre il simbolo e i km, «⛽ 12 km»,
+        // subito dopo la batteria. Lì la scheda è stretta e Android Auto
+        // taglia la coda coi puntini: si perdono il meteo e il pedaggio, non
+        // l'area, che è stata chiesta apposta.
+        fun prossimaArea() = area?.let { a ->
+            val nome = a.nome.takeIf { conParole && it.isNotBlank() }?.let { " $it" } ?: ""
+            val testo = "${a.simbolo}$nome ${a.distanza}"
+            pezzo(Tratto(if (compatta) testo.replace(" ", "").replace(NBSP, "") else testo.replace(" ", NBSP)))
+        }
+        if (!conParole) prossimaArea()
         temperatura?.let { m ->
             val sole = meteoEmoji?.takeIf { conSimboli && it.isNotEmpty() }?.let { "$it$NBSP" } ?: ""
             pezzo(Tratto("$sole${m.roundToInt()}°"))
@@ -194,6 +216,7 @@ object RigaDelViaggioAuto {
         if (!costo.isNullOrEmpty()) {
             pezzo(Tratto(if (compatta) costo.replace(" ", "").replace(NBSP, "") else costo, Colore.AMBRA))
         }
+        if (conParole) prossimaArea()
         return tratti
     }
 

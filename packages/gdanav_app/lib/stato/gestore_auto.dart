@@ -526,9 +526,21 @@ class GestoreAuto extends ChangeNotifier {
   void _aggiorna() {
     stato = arbitro.statoAttuale(DateTime.now());
     _veicolo = _scheda.conCapacitaDi(stato);
-    if (stato?.velocitaKmh case final v?) {
-      _velocita(v, notifica: false);
-      _velocitaMisurata = stato?.letto;
+    // La velocità di una lettura (Home Assistant, GdAHome) con la sua ora,
+    // e una volta sola. Prima a ogni giro di cinque secondi si rimetteva
+    // l'ultima letta come se fosse di adesso: una lettura vecchia di minuti
+    // («30 km/h») tornava fresca per tre secondi ogni cinque, e a macchina
+    // ferma la freccia correva avanti da sola. Dal campo: «non è possibile
+    // che o si ferma oppure improvvisamente corre da sola la freccia anche
+    // quando la macchina è ferma».
+    if ((stato?.velocitaKmh, stato?.letto) case (final v?, final letto?)) {
+      if (letto != _lettaUsata) {
+        _lettaUsata = letto;
+        if (_velocitaLetta == null || letto.isAfter(_velocitaLetta!)) {
+          _velocitaAuto = v;
+          _velocitaLetta = letto;
+        }
+      }
     }
     notifyListeners();
   }
@@ -550,17 +562,23 @@ class GestoreAuto extends ChangeNotifier {
   double? _velocitaAuto;
   DateTime? _velocitaLetta;
 
-  void _velocita(double kmh, {bool notifica = true}) {
+  /// Android Auto: la velocità arriva adesso, ed è di adesso.
+  void _velocita(double kmh) {
     _velocitaAuto = kmh;
     _velocitaLetta = DateTime.now();
-    if (notifica) notifyListeners();
+    notifyListeners();
   }
 
   /// Quando l'auto ha MISURATO l'ultima velocità (non quando è arrivata):
   /// la scena 3D la usa solo se è fresca. Una sorgente lenta (Home Assistant
   /// che si aggiorna ogni tanto) ha un'ora vecchia, e lì viene scartata.
-  DateTime? get velocitaLettaAlle => _velocitaMisurata ?? _velocitaLetta;
-  DateTime? _velocitaMisurata;
+  /// L'ultima, chiunque l'abbia detta: prima restava per sempre l'ora della
+  /// lettura di Home Assistant, e quella di Android Auto, fresca, non
+  /// arrivava più alla scena.
+  DateTime? get velocitaLettaAlle => _velocitaLetta;
+
+  /// L'ora della lettura di cui si è già presa la velocità.
+  DateTime? _lettaUsata;
 
   /// `null` se l'auto non la dice o tace da più di tre secondi.
   double? velocitaAuto() {
