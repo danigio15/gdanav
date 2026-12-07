@@ -1,0 +1,232 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-07 07:15:37.106 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:15:37.107 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f0640> {UUID: BACE8BA5-7415-4F1F-B33A-67388DCF8F0E, enabled: YES}",
+    "<CPBarButton: 0x6000021f0280> {UUID: 997B9BF7-E21C-4DF7-A017-F9795F6E4CE4, enabled: YES}"
+)
+2026-12-07 07:15:42.103 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:15:42.104 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ae260> {UUID: 04F50949-AADA-4A95-8DB7-223EFA18B155, enabled: YES}",
+    "<CPBarButton: 0x6000021ae580> {UUID: 0A97EF26-E3FA-4C1D-A557-35A567ED6FB5, enabled: YES}"
+)
+2026-12-07 07:15:47.088 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:15:47.088 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f04b0> {UUID: 85309459-0779-4DC3-BBF9-53582A90CD1B, enabled: YES}",
+    "<CPBarButton: 0x6000021f03c0> {UUID: 5C723816-A802-4EF9-8C66-85FFBC44A84E, enabled: YES}"
+)
+2026-12-07 07:15:52.090 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:15:52.090 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f0be0> {UUID: F1C36A78-212F-45C4-AF11-91D2799D0728, enabled: YES}",
+    "<CPBarButton: 0x6000021f05f0> {UUID: 308CA113-903F-4512-A516-D5D6922BD154, enabled: YES}"
+)
+2026-12-07 07:15:57.095 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:15:57.095 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f0b40> {UUID: D08CAD0C-1E8C-41D5-BF9D-8354D82EA018, enabled: YES}",
+    "<CPBarButton: 0x6000021f08c0> {UUID: B01C3E08-0A64-4BBB-9807-B02534F4F91F, enabled: YES}"
+)
+2026-12-07 07:16:02.103 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:02.103 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021efca0> {UUID: BDE55686-5BD1-457A-B48F-CD07C5F47CB6, enabled: YES}",
+    "<CPBarButton: 0x6000021ef2a0> {UUID: 8EFE0B41-DA84-402E-B92D-373C033A14A3, enabled: YES}"
+)
+2026-12-07 07:16:07.095 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:07.096 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ef980> {UUID: D5C13EAA-BF39-4190-8D45-505C8747ECE4, enabled: YES}",
+    "<CPBarButton: 0x6000021efc00> {UUID: 897E4D66-2E98-4A21-9CDC-32D35D00A1CF, enabled: YES}"
+)
+2026-12-07 07:16:12.105 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:12.106 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ef3e0> {UUID: 2412D84C-5F68-440D-9F14-C3BC82A31C95, enabled: YES}",
+    "<CPBarButton: 0x6000021efe80> {UUID: AB1089DB-FD84-4928-B196-14E391A93CE6, enabled: YES}"
+)
+2026-12-07 07:16:17.086 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:17.086 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f4000> {UUID: A7C2C6DC-7FC7-4C3D-A4E3-67738DFEC9F9, enabled: YES}",
+    "<CPBarButton: 0x6000021f4e60> {UUID: 849F0FE2-CB88-4ECE-A5B9-1659A6E63F05, enabled: YES}"
+)
+2026-12-07 07:16:22.089 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:22.090 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f0fa0> {UUID: 8C909F4D-9A0F-440C-ACFD-9ADEED88A1FA, enabled: YES}",
+    "<CPBarButton: 0x6000021f0d70> {UUID: CF3C355A-0A63-4607-A5B1-EA238134BE6A, enabled: YES}"
+)
+2026-12-07 07:16:27.094 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:27.094 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021efde0> {UUID: 896D795F-BB11-4B4E-87EF-99F8C5428A21, enabled: YES}",
+    "<CPBarButton: 0x6000021ef020> {UUID: 2CF3422A-9A3B-4FF2-ADD8-96BFC1C08DDD, enabled: YES}"
+)
+2026-12-07 07:16:32.105 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:32.106 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f4f50> {UUID: 0F8BFD2C-549D-4EF2-97F5-AA8DC6885DB6, enabled: YES}",
+    "<CPBarButton: 0x6000021f4780> {UUID: 4F157946-1160-4DA2-8DC8-04CD3DDA5499, enabled: YES}"
+)
+2026-12-07 07:16:37.090 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:37.090 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021cfc00> {UUID: 0D223DC1-9F68-43B2-A651-00FE1D1BCBAF, enabled: YES}",
+    "<CPBarButton: 0x6000021cfac0> {UUID: 0278F7DD-6A97-4616-A8B9-A1E62B50720C, enabled: YES}"
+)
+2026-12-07 07:16:41.332 Df Runner[28138:15b59] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-07 07:16:41.340 Df Runner[28138:15b59] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:TVOut PurpleTVOut>, <CADisplay:LCD PurpleMain>
+2026-12-07 07:16:41.351 A  Runner[28138:15b7d] (RunningBoardServices) didChangeInheritances
+2026-12-07 07:16:41.664 Df Runner[28138:15b59] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-07 07:16:41.698 A  Runner[28138:16e04] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-07 07:16:41.699 A  Runner[28138:16e04] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-07 07:16:41.735 Df Runner[28138:16e04] [com.apple.xpc:connection] [0x105345d90] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-07 07:16:41.741 Df Runner[28138:16e04] [com.apple.xpc:connection] [0x1053da4b0] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-07 07:16:41.747 Df Runner[28138:16e24] [com.apple.xpc:connection] [0x13693aea0] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-07 07:16:41.748 Df Runner[28138:16e04] [com.apple.xpc:connection] [0x1053d02b0] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-07 07:16:41.811 Df Runner[28138:15b59] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-07 07:16:41.814 Df Runner[28138:15b59] [com.apple.UIKit:UIScreen] CarPlay session settings updated for scene: 29710:FBWorkspace-com.apple.CarPlayTemplateUIHost/FBSceneManager:Car%5B2-3%5D%3Ait.gdanav.gdanav, availableInteractionModels: touch|knob, primaryInteractionModel: knob, touchLevel: lowFidelity
+2026-12-07 07:16:41.820 Df Runner[28138:15b59] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x105016f40> (D8238F36-8659-4362-9C87-60E9E0C3F82C)
+2026-12-07 07:16:42.085 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:42.085 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f0b40> {UUID: 65EDF09A-1AE0-4535-A975-9C13C59C7943, enabled: YES}",
+    "<CPBarButton: 0x6000021f05f0> {UUID: 66EDF0D6-6DD3-447B-8109-82436B67B2C0, enabled: YES}"
+)
+2026-12-07 07:16:43.680 Df Runner[28138:15b59] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-07 07:16:47.096 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:47.099 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f0d70> {UUID: 21ECDD1E-268B-45E1-B744-0D1288729C98, enabled: YES}",
+    "<CPBarButton: 0x6000021f0730> {UUID: 11BCFD62-01D7-4CF4-B11C-4487EB9F19D8, enabled: YES}"
+)
+2026-12-07 07:16:52.094 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:52.094 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f0280> {UUID: 856A1D4A-642B-4AA2-B3B6-D0F4FF5BA23C, enabled: YES}",
+    "<CPBarButton: 0x6000021f04b0> {UUID: 7CED4AE4-DE72-4CAC-850C-7B15150DF6E0, enabled: YES}"
+)
+2026-12-07 07:16:57.096 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:16:57.097 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f05f0> {UUID: A4593C13-F91B-42A2-8A9F-A98B14EABF51, enabled: YES}",
+    "<CPBarButton: 0x6000021f0780> {UUID: 57121135-887C-4B4F-80E8-CBE550352F7C, enabled: YES}"
+)
+2026-12-07 07:17:02.091 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:02.092 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021cfa70> {UUID: D1D3719E-0214-48E8-9ABF-0303F0A7F844, enabled: YES}",
+    "<CPBarButton: 0x6000021cfc00> {UUID: 90E529E6-02CF-48DC-BB3E-598A1A5A18A5, enabled: YES}"
+)
+2026-12-07 07:17:07.084 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:07.085 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021cfac0> {UUID: 5AC2874C-1BC8-47B5-9357-3AC1669B9EBF, enabled: YES}",
+    "<CPBarButton: 0x6000021cf980> {UUID: 80A1365A-3C1D-42AE-833B-6A80BB952A11, enabled: YES}"
+)
+2026-12-07 07:17:12.087 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:12.088 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ae760> {UUID: D8C30BF1-F65C-4480-BBFF-377A9E78B3AB, enabled: YES}",
+    "<CPBarButton: 0x6000021ae3f0> {UUID: 887C8C9F-C847-4C31-983D-3C10351B35FB, enabled: YES}"
+)
+2026-12-07 07:17:17.088 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:17.088 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ae530> {UUID: 1982CFEB-A34E-42ED-9B74-9C62122AED54, enabled: YES}",
+    "<CPBarButton: 0x6000021ae350> {UUID: A2550C5B-5FB5-4AAE-843B-87B46CC2017C, enabled: YES}"
+)
+2026-12-07 07:17:22.108 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:22.115 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021af340> {UUID: 47AA2B9B-3BB6-4909-9414-8EF58C501A8A, enabled: YES}",
+    "<CPBarButton: 0x6000021f5e00> {UUID: D95B6E51-0A7B-4AC9-A373-D7500F9FD5A7, enabled: YES}"
+)
+2026-12-07 07:17:27.093 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:27.094 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f4f50> {UUID: 6F2DA3A7-62BC-4341-AD99-185A7A6F9444, enabled: YES}",
+    "<CPBarButton: 0x6000021f54f0> {UUID: 31B1859B-DFEC-4728-8A2A-9A694872BD60, enabled: YES}"
+)
+2026-12-07 07:17:32.087 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:32.088 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f5860> {UUID: 5FB47D05-C28D-48F4-A37A-A24C89969771, enabled: YES}",
+    "<CPBarButton: 0x6000021f5b30> {UUID: 0C748335-72DB-40E6-818F-182589D60139, enabled: YES}"
+)
+2026-12-07 07:17:37.102 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:37.103 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f5770> {UUID: ABB079A0-7A76-4E0A-BC61-22E8DD30EC7F, enabled: YES}",
+    "<CPBarButton: 0x6000021f5b80> {UUID: BC107289-78EE-48DF-897A-24890A2D03FC, enabled: YES}"
+)
+2026-12-07 07:17:42.079 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:42.079 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f1450> {UUID: 40167031-E5A2-40EA-BE5B-594255C158BB, enabled: YES}",
+    "<CPBarButton: 0x6000021f1d10> {UUID: 78F2CD70-EE21-4352-B938-F9A658184CB8, enabled: YES}"
+)
+2026-12-07 07:17:47.089 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:47.090 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f0d70> {UUID: 4A73391A-0078-4746-AE2A-DAC0EC42AF22, enabled: YES}",
+    "<CPBarButton: 0x6000021f23a0> {UUID: F106D193-734F-4C10-9EC9-1F5EF10BC417, enabled: YES}"
+)
+2026-12-07 07:17:52.097 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:52.098 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ae0d0> {UUID: E30691FB-4875-45D2-9E68-E3E0ED648AA1, enabled: YES}",
+    "<CPBarButton: 0x6000021ae8a0> {UUID: 0B234F16-8862-4CC6-A4CF-A4F96D2A10BF, enabled: YES}"
+)
+2026-12-07 07:17:57.089 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:17:57.090 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f1f90> {UUID: 69CE1BE2-F26D-412E-BF3A-EBB235420474, enabled: YES}",
+    "<CPBarButton: 0x6000021f1950> {UUID: 52811A3F-E55D-4E0C-8EED-0E3F4CF168BB, enabled: YES}"
+)
+2026-12-07 07:18:02.098 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:18:02.098 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f5540> {UUID: 4E6D3B3B-8B1B-4BCF-97BA-ADA3AD98C645, enabled: YES}",
+    "<CPBarButton: 0x6000021f5e00> {UUID: EE2BE039-C5A4-4BD4-AF11-553C7C179C1E, enabled: YES}"
+)
+2026-12-07 07:18:07.089 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:18:07.090 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f1a90> {UUID: 3F715A56-94E8-4534-BF25-B66CA85E786D, enabled: YES}",
+    "<CPBarButton: 0x6000021f1b30> {UUID: A9CE9766-A88C-483B-B04E-DEA2017023C7, enabled: YES}"
+)
+2026-12-07 07:18:12.086 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:18:12.087 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f1810> {UUID: 65390FC9-A97F-4676-99C1-4D87CE632817, enabled: YES}",
+    "<CPBarButton: 0x6000021f1400> {UUID: BDD89BF1-0E79-43E0-BF43-EF559FD15E95, enabled: YES}"
+)
+2026-12-07 07:18:17.088 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:18:17.088 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f5540> {UUID: 392852C6-1888-4579-A9F9-77EEA3AED0F4, enabled: YES}",
+    "<CPBarButton: 0x6000021f5810> {UUID: A2C21F12-A046-48E2-953F-D1F67C7299AB, enabled: YES}"
+)
+2026-12-07 07:18:22.092 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:18:22.093 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021f1400> {UUID: FAEE9AF5-FBB5-49FE-AC15-8C4E47550E9B, enabled: YES}",
+    "<CPBarButton: 0x6000021f1450> {UUID: 6ADAC7B5-BD33-4C07-91EF-5E5A5F497291, enabled: YES}"
+)
+2026-12-07 07:18:27.084 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:18:27.085 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ab110> {UUID: 083E5113-A5F8-4DF7-978C-28F731AF08BB, enabled: YES}",
+    "<CPBarButton: 0x6000021abd90> {UUID: CEEAD165-D538-4296-B06E-BA321CF2BCF8, enabled: YES}"
+)
+2026-12-07 07:18:32.084 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-07 07:18:32.084 Df Runner[28138:15b59] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003777540> <identifier: C3FA3429-F784-4EAE-A28C-0CCB0C83541E, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002120cd0> {UUID: D29C50EA-FB6A-43E8-9C93-9D1417E9B267, enabled: YES}",
+    "<CPBarButton: 0x600002101db0> {UUID: 5EA5CD0A-EF0E-4338-9DB0-B626E9504186, enabled: YES}"
+)
