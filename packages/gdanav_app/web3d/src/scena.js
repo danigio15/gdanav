@@ -1058,6 +1058,12 @@ export class Scena {
     });
     m.tetti = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.vetroVicino(m.tetti, 'tetti');
+    // Anche gli edifici fra la telecamera e l'auto, più in alto di lei, nel
+    // tubo del fantasma (vedi [tagliaSopra]): verso un sottopasso, nella vista
+    // «Corsie», la telecamera finiva dentro un palazzo alto lungo la strada, e
+    // il suo tetto copriva tutto lo schermo, bianco, con solo l'auto nel
+    // cerchio libero.
+    for (const nome of [...STILI_FACCIATA.map((s) => 'facciata-' + s), 'tetti']) this.tagliaSopra(m[nome], nome);
     // Nella vista «Corsie» gli edifici hanno i colori della vista (bianchi,
     // grigi chiari, il bordo del tetto più scuro): li mette il lavoratore.
     if (this.corsie) {

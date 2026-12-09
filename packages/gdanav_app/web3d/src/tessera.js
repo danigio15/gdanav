@@ -22,7 +22,7 @@ import {
   ritagliaLinea,
 } from './ritaglio.js';
 import { CHIOME, FACCIATE, TETTI, rgb, spostamentoOmbra } from './tavolozza.js';
-import { costruisciSegnaletica, lineaRicca } from './segnaletica.js';
+import { costruisciSegnaletica, lineaRicca, sopraAsfalto } from './segnaletica.js';
 import { nuovoAsfalto, sgomberaEdificio } from './sgombero.js';
 import earcut from 'earcut';
 
@@ -1925,6 +1925,8 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
     };
     semafori = sg.semafori;
   }
+  // Il cemento che spunta dall'asfalto delle corsie (vedi [sgomberaLeOpere]).
+  if (conCorsie) sgomberaLeOpere(opere, conCorsie.strade, sopraCorsie);
 
   const fatti = Object.fromEntries(NASTRI.filter((t) => nastri[t].triangoli).map((t) => [t, nastri[t].fatto()]));
   const out = {
@@ -3088,6 +3090,88 @@ export function bordiSullAsfalto(su, px, py, tx, ty, hs, hd, h = 0, oltre = OLTR
   const [sinistra, zs, apertaS] = fin(1, hs + oltre);
   const [destra, zd, apertaD] = fin(-1, hd + oltre);
   return [sinistra, -destra, zs, zd, z0, varchi, apertaS, apertaD];
+}
+
+/**
+ * «Sistema tutte le strade, svolte, sopraelevate nella visione corsia»: il
+ * cemento dei ponti (parapetti, spalle, muri delle trincee, i portali delle
+ * gallerie, il piano nei varchi) che spunta dall'asfalto delle corsie, ben
+ * dentro i suoi bordi (più di [DENTRO] metri) e da un palmo a due metri e
+ * mezzo sopra: un muro di traverso sulla carreggiata, un parapetto in mezzo
+ * alla corsia dove due rampe si separano, una spalla che esce dalla strada.
+ * Ogni pezzo lo mette la sua regola, guardando le strade della mappa e le
+ * vie accanto; qui, alla fine, si guarda l'asfalto vero di tutte le vie e
+ * quei triangoli si tolgono. I ponti di sopra (più alti) e i bordi restano.
+ * Come `opere-sulla-carreggiata` in `collaudo/difetti-corsie.mjs`.
+ */
+function sgomberaLeOpere(opere, strade, sopra) {
+  const DENTRO = 0.8;
+  const G = 12;
+  const griglia = new Map();
+  for (const v of strade) {
+    const B = bordiCorsie(v);
+    const sx = B.sinistra + v.margini[0];
+    const dx = B.destra - v.margini[1];
+    const largo = Math.max(Math.abs(sx), Math.abs(dx));
+    const z0 = sopraAsfalto(v, sopra);
+    for (let k = 1; k < v.xy.length; k++) {
+      const a = v.xy[k - 1];
+      const b = v.xy[k];
+      const tratto = [a, b, v.h[k - 1], v.h[k], sx, dx, largo, z0];
+      for (let cx = Math.floor((Math.min(a[0], b[0]) - largo) / G); cx <= Math.floor((Math.max(a[0], b[0]) + largo) / G); cx++) {
+        for (let cy = Math.floor((Math.min(a[1], b[1]) - largo) / G); cy <= Math.floor((Math.max(a[1], b[1]) + largo) / G); cy++) {
+          const key = cx + ',' + cy;
+          if (!griglia.has(key)) griglia.set(key, []);
+          griglia.get(key).push(tratto);
+        }
+      }
+    }
+  }
+  if (!griglia.size) return 0;
+  /** Quanto sopra l'asfalto (alla quota più vicina ad [alto]) sta [alto] in (px, py), ben dentro i bordi; null fuori. */
+  const sopraQui = (px, py, alto) => {
+    let meglio = null;
+    for (const [a, b, ha, hb, sx, dx, largo, z0] of griglia.get(Math.floor(px / G) + ',' + Math.floor(py / G)) ?? []) {
+      const ex = b[0] - a[0];
+      const ey = b[1] - a[1];
+      const l = Math.hypot(ex, ey) || 1e-9;
+      const tx = ex / l;
+      const ty = ey / l;
+      const uu = ((px - a[0]) * tx + (py - a[1]) * ty) / l;
+      const u = Math.max(0, Math.min(1, uu));
+      const h = ha + (hb - ha) * u;
+      if (Math.abs(alto - h) > 2.8) continue;
+      let dentro;
+      if (uu >= 0 && uu <= 1) {
+        const o = -ty * (px - a[0]) + tx * (py - a[1]);
+        dentro = o <= sx - DENTRO && o >= dx + DENTRO;
+      } else dentro = Math.hypot(px - a[0] - ex * u, py - a[1] - ey * u) <= largo - DENTRO;
+      if (!dentro) continue;
+      const dh = alto - h - z0;
+      if (meglio === null || Math.abs(dh) < Math.abs(meglio)) meglio = dh;
+    }
+    return meglio;
+  };
+  const P = opere.p;
+  const I = opere.i;
+  const tenuti = [];
+  let tolti = 0;
+  for (let k = 0; k < I.length; k += 3) {
+    const a = 3 * I[k];
+    const b = 3 * I[k + 1];
+    const c = 3 * I[k + 2];
+    const px = (P[a] + P[b] + P[c]) / 3;
+    const py = (P[a + 1] + P[b + 1] + P[c + 1]) / 3;
+    const alto = Math.max(P[a + 2], P[b + 2], P[c + 2]);
+    const dh = sopraQui(px, py, alto);
+    if (dh !== null && dh > 0.08 && dh < 2.5) {
+      tolti++;
+      continue;
+    }
+    tenuti.push(I[k], I[k + 1], I[k + 2]);
+  }
+  if (tolti) opere.i = tenuti;
+  return tolti;
 }
 
 /** Quanto sopra la quota sta l'asfalto delle corsie: come il nastro della sua classe, un poco sopra. */
