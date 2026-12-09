@@ -1273,14 +1273,15 @@ export class Scena {
       // ([uRaggioAuto]): l'auto si legge tutta, e la sua sagoma rossa non
       // compare fra i puntini. Costa poco: qualche conto in più, solo per i
       // pezzi nel tubo, e il `discard` c'era già.
+      // (Gli edifici le due dello schermo le hanno già, da [vetroVicino].)
+      const giaSchermo = sh.fragmentShader.includes('uniform vec3 uAutoSchermo;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec3 vMondoTaglio;
           uniform vec3 uAutoTaglio;
           uniform vec3 uOcchioTaglio;
           uniform float uRaggioAuto;
-          uniform vec3 uAutoSchermo;
-          uniform vec2 uSchermo;
+          ${giaSchermo ? '' : 'uniform vec3 uAutoSchermo;\n          uniform vec2 uSchermo;'}
           float bayerTaglio(vec2 q) {
             // La matrice di Bayer 4×4 (0, 1/16 … 15/16) dal pixel.
             vec2 a = mod(floor(q), 4.0);

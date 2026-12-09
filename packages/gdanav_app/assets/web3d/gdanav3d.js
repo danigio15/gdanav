@@ -4811,13 +4811,13 @@ void main() {
             vMondoTaglio = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
           #else
             vMondoTaglio = (modelMatrix * vec4(transformed, 1.0)).xyz;
-          #endif`),M.fragmentShader=M.fragmentShader.replace("#include <common>",`#include <common>
+          #endif`);let A=M.fragmentShader.includes("uniform vec3 uAutoSchermo;");M.fragmentShader=M.fragmentShader.replace("#include <common>",`#include <common>
           varying vec3 vMondoTaglio;
           uniform vec3 uAutoTaglio;
           uniform vec3 uOcchioTaglio;
           uniform float uRaggioAuto;
-          uniform vec3 uAutoSchermo;
-          uniform vec2 uSchermo;
+          ${A?"":`uniform vec3 uAutoSchermo;
+          uniform vec2 uSchermo;`}
           float bayerTaglio(vec2 q) {
             // La matrice di Bayer 4\xD74 (0, 1/16 \u2026 15/16) dal pixel.
             vec2 a = mod(floor(q), 4.0);
