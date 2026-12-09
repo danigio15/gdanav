@@ -411,3 +411,36 @@ test('sotto un viadotto che non può salire (entra in galleria lì dopo) la stra
   for (const n of g.nodi.filter((n) => Math.abs(n.x - 285) < 0.01 && Math.abs(n.y) > 100)) assert.equal(n.h, 0);
   for (const n of g.nodi) for (const e of n.adj) assert.ok(Math.abs(n.h - g.nodi[e.to].h) - PENDENZA_MAX * e.d < 0.1, 'uno scalino');
 });
+
+test('fra il viadotto e il ponte dopo la superstrada resta in quota, anche con le rampe a terra accanto («non esiste questa gobba»)', () => {
+  const sp = { class: 'trunk', oneway: 1 };
+  const ponte = { ...sp, brunnel: 'bridge', layer: 1 };
+  const rampa = { class: 'trunk', oneway: 1, ramp: 1 };
+  const strade = [
+    { p: sp, g: [[0, 0], [300, 0]] },
+    { p: ponte, g: [[300, 0], [900, 0]] },
+    // Il tratto a terra nei dati, 330 m, fra il viadotto e il ponte dopo.
+    { p: sp, g: [[900, 0], [960, 0], [1160, 0], [1230, 0]] },
+    { p: ponte, g: [[1230, 0], [1500, 0]] },
+    { p: sp, g: [[1500, 0], [2200, 0]] },
+    // L'uscita: corre accanto alla carreggiata, a sei metri, e scende alla
+    // strada di sotto, a terra.
+    { p: rampa, g: [[960, 0], [1000, 6], [1150, 6], [1300, 160]] },
+    { p: { class: 'secondary' }, g: [[700, 160], [800, 160], [1300, 160], [1400, 160]] },
+  ];
+  const g = grafoStrade(strade, metri);
+  const sulla = (x) => {
+    let meglio = null;
+    for (const n of g.nodi) if (Math.abs(n.y) < 0.5 && (!meglio || Math.abs(n.x - x) < Math.abs(meglio.x - x))) meglio = n;
+    return meglio.h;
+  };
+  for (const x of [920, 1000, 1065, 1150, 1210]) {
+    assert.ok(Math.abs(sulla(x) - ALTEZZA_LIVELLO) < 0.3, `a ${x} m la carreggiata sta alla quota dei ponti (${sulla(x).toFixed(2)})`);
+  }
+  // Le rampe invece scendono a terra, dove incontrano la strada di sotto.
+  const giu = g.nodi.find((n) => Math.abs(n.x - 1300) < 1 && Math.abs(n.y + 160) < 1);
+  assert.equal(giu.h, 0, 'in fondo alla rampa, a terra');
+  // E lontano dai ponti la superstrada è a terra come prima.
+  assert.equal(sulla(0), 0);
+  assert.equal(sulla(2200), 0);
+});
