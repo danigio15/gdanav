@@ -16,6 +16,8 @@ export const PENDENZA = 0.055;
 export const PENDENZA_MAX = 0.1;
 /** Fin dove una carreggiata che diventa un ponte non resta a terra allo svincolo. */
 const PONTE_VICINO_M = 150;
+/** Al più così lungo, il tratto a terra fra due ponti della stessa superstrada che resta in quota (un rilevato). */
+export const RILEVATO_M = 450;
 /** Due strade attaccate entro tanti metri, se si incrociano in pianta, si stanno unendo. */
 const ATTACCATE_M = 50;
 /** Lo spessore dell'impalcato di un ponte, dall'asfalto al ventre. */
@@ -859,8 +861,41 @@ export function altezze(nodi, feats) {
     }
     return false;
   };
+  /* Il rilevato fra due ponti: «non esiste questa gobba». Una superstrada
+   * che passa da un viadotto a un ponte poco più in là non scende a terra
+   * per poi risalire: in mezzo sta su un rilevato, alla quota dei ponti, e
+   * sono le rampe accanto a scendere. Nei dati quel tratto non è un ponte,
+   * e le rampe che gli corrono accanto a terra (a pochi metri, «affiancate»)
+   * lo tiravano giù fino a zero: otto metri giù e otto su in trecento metri.
+   * Vale per un pezzo solo della carreggiata principale, con un ponte della
+   * carreggiata principale a tutti e due i capi, e corto ([RILEVATO_M]). */
+  {
+    const lunghezza = (f) => {
+      let l = 0;
+      for (let k = 1; k < f.nodi.length; k++) l += Math.hypot(nodi[f.nodi[k]].x - nodi[f.nodi[k - 1]].x, nodi[f.nodi[k]].y - nodi[f.nodi[k - 1]].y);
+      return l;
+    };
+    const ponteAlCapo = (f, i) => {
+      let livello = 0;
+      for (const q of nodi[i].feats) {
+        const g = feats[q];
+        if (g !== f && principale(g) && g.ponte && !g.galleria) livello = Math.max(livello, g.livello);
+      }
+      return livello;
+    };
+    for (const f of feats) {
+      if (!principale(f) || f.ponte || f.galleria || f.cucita || f.nodi.length < 2) continue;
+      const da = ponteAlCapo(f, f.nodi[0]);
+      const a = ponteAlCapo(f, f.nodi[f.nodi.length - 1]);
+      if (!da || !a || lunghezza(f) > RILEVATO_M) continue;
+      f.rilevato = Math.min(da, a);
+      for (const i of f.nodi) nodi[i].suRilevato = true;
+    }
+  }
   const aTerra = nodi.map((n, i) => {
     if (sottopasso[i]) return true;
+    // Sul rilevato fra due ponti non si scende a terra, nemmeno dove si stacca una rampa.
+    if (n.suRilevato && !n.rotonda) return false;
     // Una rotonda a terra sta a terra, anche dove le si attacca un ponte (il
     // ponte comincia lì, e sale dal braccio).
     if (n.rotonda) return true;
@@ -1021,7 +1056,7 @@ export function altezze(nodi, feats) {
       const [alti, basso] = ha > hb ? [[p.a, p.b], hb] : [[p.c, p.d], ha];
       if (Math.abs(ha - hb) < 0.5) continue;
       for (const i of alti) {
-        if (nodi[i].anelloInQuota) continue;
+        if (nodi[i].anelloInQuota || nodi[i].suRilevato) continue;
         if (serve[i] < basso + 0.5 && basso < sorgenti[i]) {
           sorgenti[i] = basso;
           scese++;
@@ -1040,6 +1075,8 @@ export function altezze(nodi, feats) {
       const [x, i] = mucchio.pop();
       if (x > tettoAffiancate[i]) continue;
       for (const e of nodi[i].adj) {
+        // Il rilevato fra due ponti non lo tira giù una rampa che scende.
+        if (nodi[e.to].suRilevato) continue;
         const nx = x + PENDENZA_MAX * e.d;
         if (nx < tettoAffiancate[e.to]) {
           tettoAffiancate[e.to] = nx;
@@ -1060,7 +1097,7 @@ export function altezze(nodi, feats) {
       }
     };
     for (const f of feats) {
-      if (!f.ponte) continue;
+      if (!f.ponte && !f.rilevato) continue;
       const n = f.nodi.length;
       const prima = new Float64Array(n);
       const dopo = new Float64Array(n);

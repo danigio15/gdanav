@@ -67,6 +67,11 @@ void main() {
       }
     });
 
+    test('dal campo, in auto: «troppo zoomato» a 20 m da una svolta, al più 0,3 livelli', () {
+      const sinistra = 15;
+      expect(zoomInGuida(velocitaStradaKmh: 30, allaProssimaM: 20, tipoProssima: sinistra), lessThanOrEqualTo(0.3));
+    });
+
     test('un «prosegui» non avvicina', () {
       expect(zoomInGuida(velocitaStradaKmh: 40, allaProssimaM: 100, tipoProssima: prosegui), 0);
       expect(zoomInGuida(velocitaStradaKmh: 40, allaProssimaM: 100), 0);

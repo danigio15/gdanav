@@ -599,8 +599,11 @@ const inMarciaTuttoSopraKmh = 30.0;
 const inMarciaDaM = 300.0;
 const inMarciaTuttoOltreM = 900.0;
 
-/// Di quanti livelli si avvicina la mappa arrivando a una svolta.
-const zoomInSvoltaAlPiu = 0.6;
+/// Di quanti livelli si avvicina la mappa arrivando a una svolta. Era 0,6:
+/// in auto, a venti metri da una svolta a sinistra, la strada riempiva lo
+/// schermo e la freccia era enorme («aggiusta lo zoom, troppo zoomato»).
+/// Con la metà ci si avvicina ancora, ma l'incrocio si vede intero.
+const zoomInSvoltaAlPiu = 0.3;
 
 /// Da dove comincia ad avvicinarsi, e dove è vicina del tutto.
 const svoltaDaM = 450.0;
