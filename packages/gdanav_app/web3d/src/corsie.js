@@ -1965,10 +1965,17 @@ export function liscia(a, r) {
 
 /**
  * Quanto lo zoom chiesto dall'app (secondo la velocità) si avvicina nella
- * vista «Corsie», e fin dove: le corsie si devono contare, una corsia di
- * città resta larga una quarantina di punti accanto all'auto.
+ * vista «Corsie», e fin dove: le corsie si devono contare.
+ *
+ * Era 2,5. Dal campo, in auto: «zoom ancora sballato, troppo vicino, non
+ * cambia se sono in prossimità di svincolo o meno». In auto lo zoom di
+ * partenza è 17,9 + 0,2 (`piuVicina3dInAuto`): con 2,5 si arrivava a 20,6,
+ * proprio il tetto, e l'avvicinarsi a una svolta (fino a +0,3,
+ * `zoomInGuida`) finiva tutto sopra il tetto, tagliato. Con 1,8 lo zoom di
+ * sempre resta sotto il tetto anche arrivando a una svolta: la strada si
+ * vede più larga, e la svolta si avvicina davvero.
  */
-export const PIU_VICINO_CORSIE = 2.5;
+export const PIU_VICINO_CORSIE = 1.8;
 export const ZOOM_MASSIMO_CORSIE = 20.6;
 
 /**
