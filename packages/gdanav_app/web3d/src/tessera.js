@@ -476,6 +476,9 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
   const asfaltoPerGliEdifici = nuovoAsfalto();
   const disegnate = new Set(visibili.filter((f) => f.cls !== 'rail'));
   const opere = new Costruttore({ colori: true });
+  // I pezzi delle opere, per toglierli interi (vedi [sgomberaLeOpere]).
+  let pezziOpere = 0;
+  if (conCorsie) opere.traccia();
   const ombre = new Costruttore();
   // Sotto i ponti un'ombra in più, un po' più larga dell'impalcato. Uno
   // strato solo: la scena scurisce ogni punto una volta (lo stencil), e due
@@ -558,6 +561,8 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
   const SCARPA = [rgb('#a7b086'), rgb('#3a4234')];
   /** Una scatola (cinque facce, senza il fondo) in [opere]. */
   const scatola = (cx, cy, z0, z1, ux, uy, lu, lv, colore) => {
+    const prima = opere.gruppo;
+    opere.gruppo = ++pezziOpere;
     const vx = -uy;
     const vy = ux;
     const P = (a, b, z) => [cx + ux * a * lu + vx * b * lv, cy + uy * a * lu + vy * b * lv, z];
@@ -572,6 +577,7 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
       opere.quad(P(a0, b0, z0), P(a1, b1, z0), P(a1, b1, z1), P(a0, b0, z1), [nn[0], nn[1], 0], ...sfuma(colore, 0.7, 1));
     }
     opere.quad(P(-1, -1, z1), P(1, -1, z1), P(1, 1, z1), P(-1, 1, z1), [0, 0, 1], ...colore);
+    opere.gruppo = prima;
   };
 
   linee.forEach((tutta, fi) => {
@@ -884,6 +890,7 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
             const al = (P, nn, d) => [P[0] + nn[0] * d, P[1] + nn[1] * d];
             const muro = hw + MURO_TRINCEA_M;
             const [A, B] = [pezzo[k - 1], pezzo[k]];
+            opere.gruppo = ++pezziOpere;
             // La banchina, dall'asfalto al muro.
             const [c0, c1, d0, d1] = [al(A, na, hw), al(B, nb, hw), al(A, na, muro), al(B, nb, muro)];
             opere.quad([c0[0], c0[1], za + 0.03], [c1[0], c1[1], zb + 0.03], [d1[0], d1[1], zb + 0.03], [d0[0], d0[1], za + 0.03], [0, 0, 1], ...sfuma(CEM, 0.62, 0.66));
@@ -901,6 +908,7 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
             const [f0, f1] = [al(A, na, muro + 0.5), al(B, nb, muro + 0.5)];
             maschera.quad([f1[0], f1[1], zb - 0.15], [f0[0], f0[1], za - 0.15], [f0[0], f0[1], -0.02], [f1[0], f1[1], -0.02], fuoriN);
           }
+          opere.gruppo = 0;
         }
       }
       /* «I binari continuano oltre il ponte alla stessa altezza, sospesi nel
@@ -1070,6 +1078,7 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
             const inr = [-nrm[0], -nrm[1], 0];
             const sopra = pezzi === 1 ? prove[2] && prove.every((x) => x) : sopraAltra((u0 + u1) / 2);
             if (sopra) continue;
+            opere.gruppo = ++pezziOpere;
             if (f.cls !== 'rail' && !f.cucita && (sulleCorsie || !vicinoASvincolo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 40))) {
               // Il parapetto: cemento chiaro, e sopra il corrimano scuro.
               const ph = f.ponte ? 1.05 : 0.9;
@@ -1110,6 +1119,7 @@ export function costruisciTessera({ z, x, y, livelli, dettaglio = 'pieno', limit
               opere.quad([a0[0], a0[1], 0], [b0[0], b0[1], 0], [b0[0], b0[1], b[2]], [a0[0], a0[1], a[2]], nrm, ...sfuma(cCemento, 0.66, 0.98));
             }
           }
+          opere.gruppo = 0;
         }
         if (comePonte) {
           const a = L[k - 1];
@@ -3154,9 +3164,13 @@ function sgomberaLeOpere(opere, strade, sopra) {
   };
   const P = opere.p;
   const I = opere.i;
-  const tenuti = [];
-  let tolti = 0;
+  // Si toglie il pezzo intero (un tratto di parapetto con il suo fianco, una
+  // scatola, un tratto di muro): mezzo pezzo lasciava schegge di traverso.
+  const via = new Set();
+  const G2 = opere.gruppi;
   for (let k = 0; k < I.length; k += 3) {
+    const g = G2 ? G2[k / 3] : -1 - k;
+    if (via.has(g)) continue;
     const a = 3 * I[k];
     const b = 3 * I[k + 1];
     const c = 3 * I[k + 2];
@@ -3164,13 +3178,20 @@ function sgomberaLeOpere(opere, strade, sopra) {
     const py = (P[a + 1] + P[b + 1] + P[c + 1]) / 3;
     const alto = Math.max(P[a + 2], P[b + 2], P[c + 2]);
     const dh = sopraQui(px, py, alto);
-    if (dh !== null && dh > 0.08 && dh < 2.5) {
+    if (dh !== null && dh > 0.08 && dh < 2.5) via.add(g);
+  }
+  if (!via.size) return 0;
+  const tenuti = [];
+  let tolti = 0;
+  for (let k = 0; k < I.length; k += 3) {
+    if (via.has(G2 ? G2[k / 3] : -1 - k)) {
       tolti++;
       continue;
     }
     tenuti.push(I[k], I[k + 1], I[k + 2]);
   }
-  if (tolti) opere.i = tenuti;
+  opere.i = tenuti;
+  if (G2) opere.gruppi = G2.filter((g) => !via.has(g));
   return tolti;
 }
 
