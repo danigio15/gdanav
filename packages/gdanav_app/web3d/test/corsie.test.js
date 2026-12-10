@@ -272,6 +272,22 @@ test('vista «Corsie»: il tetto dello zoom vale per quello automatico, i tasti 
   assert.equal(zoomCorsie(16), 16 + PIU_VICINO_CORSIE);
 });
 
+test('vista «Corsie», in auto: arrivando a una svolta lo zoom si avvicina, non resta sul tetto', () => {
+  // Dal campo: «troppo vicino, non cambia se sono in prossimità di svincolo
+  // o meno». Lo zoom che l'app manda in auto: 17,9 della vista, +0,2 per
+  // l'auto (`piuVicina3dInAuto`), fino a +0,3 a una svolta, fino a −0,5 in
+  // autostrada (`zoomInGuida`).
+  const inAuto = 17.9 + 0.2;
+  const dritta = zoomCorsie(inAuto);
+  const allaSvolta = zoomCorsie(inAuto + 0.3);
+  const inAutostrada = zoomCorsie(inAuto - 0.5);
+  assert.ok(allaSvolta <= ZOOM_MASSIMO_CORSIE, `alla svolta ${allaSvolta}`);
+  assert.ok(Math.abs(allaSvolta - dritta - 0.3) < 1e-9, `alla svolta ${allaSvolta}, dritta ${dritta}`);
+  assert.ok(inAutostrada < dritta);
+  // Più lontana di prima (era sempre 20,6, il tetto).
+  assert.ok(dritta <= 20.0, `dritta ${dritta}`);
+});
+
 test('fra due rampe affiancate la fascia non salta dall\'una all\'altra', () => {
   // Due rampe a una corsia che partono dallo stesso nodo e poi corrono
   // affiancate a sette metri; la linea del calcolatore (una corda) va piano
