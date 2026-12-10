@@ -1058,6 +1058,12 @@ export class Scena {
     });
     m.tetti = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.vetroVicino(m.tetti, 'tetti');
+    // Anche gli edifici fra la telecamera e l'auto, più in alto di lei, nel
+    // tubo del fantasma (vedi [tagliaSopra]): verso un sottopasso, nella vista
+    // «Corsie», la telecamera finiva dentro un palazzo alto lungo la strada, e
+    // il suo tetto copriva tutto lo schermo, bianco, con solo l'auto nel
+    // cerchio libero.
+    for (const nome of [...STILI_FACCIATA.map((s) => 'facciata-' + s), 'tetti']) this.tagliaSopra(m[nome], nome);
     // Nella vista «Corsie» gli edifici hanno i colori della vista (bianchi,
     // grigi chiari, il bordo del tetto più scuro): li mette il lavoratore.
     if (this.corsie) {
@@ -1267,14 +1273,15 @@ export class Scena {
       // ([uRaggioAuto]): l'auto si legge tutta, e la sua sagoma rossa non
       // compare fra i puntini. Costa poco: qualche conto in più, solo per i
       // pezzi nel tubo, e il `discard` c'era già.
+      // (Gli edifici le due dello schermo le hanno già, da [vetroVicino].)
+      const giaSchermo = sh.fragmentShader.includes('uniform vec3 uAutoSchermo;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec3 vMondoTaglio;
           uniform vec3 uAutoTaglio;
           uniform vec3 uOcchioTaglio;
           uniform float uRaggioAuto;
-          uniform vec3 uAutoSchermo;
-          uniform vec2 uSchermo;
+          ${giaSchermo ? '' : 'uniform vec3 uAutoSchermo;\n          uniform vec2 uSchermo;'}
           float bayerTaglio(vec2 q) {
             // La matrice di Bayer 4×4 (0, 1/16 … 15/16) dal pixel.
             vec2 a = mod(floor(q), 4.0);

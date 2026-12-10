@@ -12,6 +12,21 @@ export class Costruttore {
     this.c = [];
     this.cn = [];
     this.i = [];
+    // I pezzi (vedi [traccia]): il gruppo di ogni triangolo, se si tiene.
+    this.gruppo = 0;
+    this.gruppi = null;
+    this.sciolti = 0;
+    this.inQuad = 0;
+  }
+
+  /**
+   * Da qui in poi si tiene il pezzo di ogni triangolo: quelli fatti con lo
+   * stesso [gruppo] (diverso da zero) sono un pezzo solo, e così i due di un
+   * quadrilatero; gli altri ognuno per sé. Per togliere un pezzo intero, non
+   * mezzo (vedi `sgomberaLeOpere` in tessera.js).
+   */
+  traccia() {
+    this.gruppi = [];
   }
 
   get vertici() {
@@ -38,6 +53,7 @@ export class Costruttore {
 
   tri(a, b, c) {
     this.i.push(a, b, c);
+    if (this.gruppi) this.gruppi.push(this.gruppo || this.inQuad || --this.sciolti);
   }
 
   /**
@@ -79,6 +95,7 @@ export class Costruttore {
     const giro = gx * n[0] + gy * n[1] + gz * n[2] < 0;
     const uno = (c, i) => (c && Array.isArray(c[0]) ? c[i] : c);
     const q = [a, b, c, d].map((p, i) => this.v(p[0], p[1], p[2], n[0], n[1], n[2], p[3] ?? 0, p[4] ?? 0, uno(cg, i), uno(cn, i)));
+    if (this.gruppi && !this.gruppo) this.inQuad = --this.sciolti;
     if (giro) {
       this.tri(q[0], q[2], q[1]);
       this.tri(q[0], q[3], q[2]);
@@ -86,6 +103,7 @@ export class Costruttore {
       this.tri(q[0], q[1], q[2]);
       this.tri(q[0], q[2], q[3]);
     }
+    this.inQuad = 0;
   }
 
   /** I dati pronti da spedire: array tipizzati (e la lista da trasferire). */
