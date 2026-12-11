@@ -182,4 +182,58 @@ void main() {
     expect(s.adesso(t0.add(const Duration(seconds: 60))), isNull);
     expect(s.strada(t0, t0.add(const Duration(seconds: 1)), 5), isNull);
   });
+
+  test('la taratura si salva e al viaggio dopo vale da subito, se il telefono sta come allora', () {
+    final rot = ruotaXYZ(-1.1, 0.35, 2.4);
+    final prima = AccelerazioneDiMarcia();
+    Viaggio(rotazione: rot).guida(prima, 0, 120);
+    final salvata = prima.taratura;
+    expect(salvata, isNotNull);
+    // Il viaggio dopo: due secondi fermi, nello stesso supporto.
+    final dopo = AccelerazioneDiMarcia()..riprendi(salvata);
+    expect(dopo.tarata, isFalse, reason: 'senza la gravità non si sa ancora com\'è il telefono');
+    final viaggio = Viaggio(rotazione: rot, seme: 3);
+    viaggio.guida(dopo, 0, 2);
+    expect(dopo.tarata, isTrue);
+    expect(dopo.ripresa, isTrue);
+    expect(dopo.ritardoGpsMisurato, prima.ritardoGpsMisurato);
+    // Partendo (2,2 m/s²) lo sente subito, senza aver imparato niente.
+    viaggio.guida(dopo, 2, 4);
+    expect(dopo.adesso(viaggio.ora(4)), closeTo(2.2, 0.9));
+    // Ancora da salvare uguale.
+    expect(dopo.taratura, isNotNull);
+  });
+
+  test('una taratura salvata col telefono messo diverso non si usa', () {
+    final prima = AccelerazioneDiMarcia();
+    Viaggio(rotazione: ruotaXYZ(-1.1, 0.35, 2.4)).guida(prima, 0, 120);
+    final dopo = AccelerazioneDiMarcia()..riprendi(prima.taratura);
+    Viaggio(rotazione: ruotaXYZ(0.4, -0.9, -2.1)).guida(dopo, 0, 4);
+    expect(dopo.tarata, isFalse);
+    expect(dopo.adesso(DateTime.utc(2026, 1, 1, 8, 0, 4)), isNull);
+  });
+
+  test('una taratura salvata rotta si ignora', () {
+    for (final rotta in [
+      null,
+      3,
+      'x',
+      {
+        'u': [1, 2],
+        'g': [0, 0, 9.8]
+      },
+      {
+        'u': [0, 0, 0, 0],
+        'g': [0, 0, 9.8]
+      },
+      {
+        'u': [1, 0, 0, 0]
+      }
+    ]) {
+      final s = AccelerazioneDiMarcia()..riprendi(rotta);
+      Viaggio(rotazione: ruotaXYZ(0, 0, 0)).guida(s, 0, 2);
+      expect(s.tarata, isFalse, reason: '$rotta');
+      expect(s.taratura, isNull);
+    }
+  });
 }

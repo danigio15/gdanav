@@ -78,6 +78,14 @@ class AccelerazioneDiMarcia {
   // Le ultime velocità, per farne accelerazioni.
   ({int ms, double v})? _ultimaGps, _ultimoCruscotto;
 
+  // La taratura di un viaggio di prima ([riprendi]): vale finché il telefono
+  // sta nel supporto come allora (la gravità nella stessa direzione).
+  ({List<double> u, List<double> g, Duration? ritardo, double qualita})? _ripresa;
+  var _campioniGravita = 0;
+
+  /// Quanti campioni della gravità servono per sapere com'è il telefono.
+  static const _gravitaSicura = 25;
+
   /// Un campione dell'accelerometro senza la gravità (m/s², nel riferimento
   /// del telefono), letto a [t].
   void campione(DateTime t, double x, double y, double z) {
@@ -108,6 +116,7 @@ class AccelerazioneDiMarcia {
   void gravita(DateTime t, double x, double y, double z) {
     if (!x.isFinite || !y.isFinite || !z.isFinite) return;
     final g = _g;
+    _campioniGravita++;
     _g = g == null ? [x, y, z] : [g[0] + (x - g[0]) * 0.02, g[1] + (y - g[1]) * 0.02, g[2] + (z - g[2]) * 0.02];
     final rif = _gTaratura;
     final ora = _g!;
@@ -160,16 +169,82 @@ class AccelerazioneDiMarcia {
   }
 
   /// Se si sa dov'è l'avanti.
-  bool get tarata => _scelta?.u != null;
+  bool get tarata => _u != null;
+
+  /// Se l'avanti viene da un viaggio di prima ([riprendi]): non ancora
+  /// imparato in questo.
+  bool get ripresa => _scelta?.u == null && _ripresaValida;
 
   /// Quanto la taratura spiega le accelerazioni dell'auto (0–1).
-  double get qualita => _scelta?.r2 ?? 0;
+  double get qualita => _scelta?.u != null ? _scelta!.r2 : (_ripresaValida ? _ripresa!.qualita : 0);
 
   /// Il ritardo della velocità del GPS che spiega meglio le frenate, se la
   /// taratura viene dal GPS: quanto questo telefono dice tardi quanto si va.
   Duration? get ritardoGpsMisurato {
     final s = _scelta;
-    return s == null || identical(s, _cruscotto) ? null : s.ritardo;
+    if (s?.u == null) return _ripresaValida ? _ripresa!.ritardo : null;
+    return identical(s, _cruscotto) ? null : s!.ritardo;
+  }
+
+  /*
+   * «Continua ad andare a scatto.» La taratura si impara guidando (qualche
+   * frenata e ripartenza vere) e si perdeva a ogni avvio dell'app: i primi
+   * minuti di ogni viaggio la freccia andava col solo GPS. Adesso si salva
+   * ([taratura]) con la direzione della gravità, e al viaggio dopo si
+   * riprende ([riprendi]) se il telefono sta nel supporto come allora.
+   * Appena se ne impara una nuova, vale quella.
+   */
+
+  /// L'avanti in uso: quello imparato in questo viaggio, o quello ripreso.
+  List<double>? get _u => _scelta?.u ?? (_ripresaValida ? _ripresa!.u : null);
+
+  bool get _ripresaValida {
+    final r = _ripresa, g = _g;
+    return r != null && g != null && _campioniGravita >= _gravitaSicura && _angolo(r.g, g) <= _spostatoGradi;
+  }
+
+  /// La taratura da salvare, se c'è: imparata in questo viaggio (o ripresa e
+  /// ancora buona), con la gravità di quando valeva.
+  Map<String, Object>? get taratura {
+    final s = _scelta, g = _g;
+    if (s?.u != null && g != null && _campioniGravita >= _gravitaSicura) {
+      return {
+        'u': [...s!.u!],
+        'g': [...g],
+        if (!identical(s, _cruscotto)) 'ritardoMs': s.ritardo.inMilliseconds,
+        'qualita': s.r2,
+      };
+    }
+    final r = _ripresa;
+    if (r == null) return null;
+    return {'u': r.u, 'g': r.g, if (r.ritardo != null) 'ritardoMs': r.ritardo!.inMilliseconds, 'qualita': r.qualita};
+  }
+
+  /// Riprende una [taratura] salvata (vedi sopra); una sbagliata si ignora.
+  void riprendi(Object? dati) {
+    if (dati is! Map) return;
+    List<double>? numeri(Object? v, int n) {
+      if (v is! List || v.length != n) return null;
+      final out = <double>[];
+      for (final x in v) {
+        if (x is! num || !x.isFinite) return null;
+        out.add(x.toDouble());
+      }
+      return out;
+    }
+
+    final u = numeri(dati['u'], 4), g = numeri(dati['g'], 3);
+    if (u == null || g == null) return;
+    final scala = math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+    if (scala <= 0.6 || scala >= 1.6) return;
+    final r = dati['ritardoMs'];
+    final q = dati['qualita'];
+    _ripresa = (
+      u: u,
+      g: g,
+      ritardo: r is int && r >= 0 && r <= 2000 ? Duration(milliseconds: r) : null,
+      qualita: q is num && q.isFinite ? q.toDouble().clamp(0.0, 1.0) : 0.6,
+    );
   }
 
   /// Quello imparato non vale più (il telefono si è spostato).
@@ -183,7 +258,7 @@ class AccelerazioneDiMarcia {
   /// L'accelerazione lungo la strada adesso (m/s², positiva accelerando), se
   /// tarata e se l'accelerometro parla: `null` altrimenti.
   double? adesso(DateTime ora) {
-    final u = _scelta?.u, ms = _ultimoMs;
+    final u = _u, ms = _ultimoMs;
     if (u == null || ms == null || ora.millisecondsSinceEpoch - ms > 400) return null;
     return _lungo(u, _f[0], _f[1], _f[2]);
   }
@@ -192,7 +267,7 @@ class AccelerazioneDiMarcia {
   /// misurate: mai all'indietro (fermi si resta fermi). `null` se non è
   /// tarata o se l'accelerometro non copre l'intervallo.
   double? strada(DateTime da, DateTime a, double v0) {
-    final u = _scelta?.u;
+    final u = _u;
     final t0 = da.millisecondsSinceEpoch, t1 = a.millisecondsSinceEpoch;
     if (u == null || t1 <= t0 || _storia.isEmpty) return u == null ? null : 0;
     if (_storia.first.ms > t0 + 100 || _storia.last.ms < t1 - 700) return null;

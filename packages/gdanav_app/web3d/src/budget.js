@@ -5,11 +5,16 @@
 // Le tessere costruite restano finché stanno entro [TENUTA_M]: senza rete
 // la scena resta quella di prima, non sparisce.
 
+import { chiave, mercPerMetro, mercX, mercY } from './geo.js';
+
 export const BUDGET = {
   /** Triangoli al più, in tutto. */
   triangoli: 900000,
   /** Entro questa distanza dall'auto (dal bordo della tessera) il dettaglio è pieno. */
   pienoM: 900,
+  /** Lungo il percorso, il dettaglio pieno arriva fin qui: una tessera fatta
+   * ridotta e poi, avvicinandosi, rifatta piena era il doppio del lavoro. */
+  pienoPercorsoM: 1500,
   /** Oltre questa non si costruisce. */
   lontanoM: 3200,
   /** Le tessere costruite si tengono fino a qui (poi si buttano). */
@@ -31,6 +36,9 @@ export function distanzaTessera(x, y, cx, cy, lato) {
  * dietro (quella dove si è, a zero, resta la prima).
  */
 function lontananza(t, d, x, y, verso) {
+  // Quelle che il percorso attraversa vengono prima: sono la strada che si
+  // vedrà, le altre sono di lato.
+  if (t.sulPercorso) d *= 0.5;
   if (!verso || d === 0) return d;
   const avanti = (t.cx - x) * verso[0] + (t.cy - y) * verso[1];
   return avanti < 0 ? d - avanti * 0.5 : d;
@@ -64,7 +72,8 @@ export function pianoTessere(disponibili, costruite, x, y, budget = BUDGET, vers
   for (const t of disponibili) {
     const d = distanzaTessera(x, y, t.cx, t.cy, t.lato);
     if (d > budget.lontanoM) continue;
-    voluto.set(t.chiave, { ...t, d, peso: lontananza(t, d, x, y, verso), dettaglio: d <= budget.pienoM ? 'pieno' : 'ridotto' });
+    const pieno = d <= budget.pienoM || (t.sulPercorso && d <= (budget.pienoPercorsoM ?? budget.pienoM));
+    voluto.set(t.chiave, { ...t, d, peso: lontananza(t, d, x, y, verso), dettaglio: pieno ? 'pieno' : 'ridotto' });
   }
   const richieste = [...voluto.values()]
     .filter((t) => {
@@ -161,4 +170,54 @@ export function daDisegnare(costruite, x, y, budget = BUDGET, prima = new Set())
     si.add(c.chiave);
   }
   return { si, triangoli: tri };
+}
+
+/**
+ * Le tessere [z] che il percorso attraversa da [da] a [da] + [fino] metri,
+ * nell'ordine in cui ci si arriva: [lonlat] i punti (`[lon, lat, …]`), [s]
+ * i metri di ognuno dalla partenza. Anche quella accanto, se il percorso le
+ * passa a meno di [margineM]: la strada si costruisce con le vicine.
+ *
+ * «Quando il percorso è lontano si carica mano mano.» MapLibre scarica solo
+ * le tessere che inquadra, e in prospettiva sono due o tre: la successiva si
+ * chiedeva quando entrava nell'inquadratura, e la si vedeva comparire. Queste
+ * si scaricano prima (vedi `precarica` in principale.js).
+ */
+export function tessereAvanti(lonlat, s, da, fino, { passoM = 150, margineM = 250, z = 14 } = {}) {
+  const out = [];
+  const visto = new Set();
+  const n = 2 ** z;
+  const metti = (x, y) => {
+    const k = chiave(z, x, y);
+    if (visto.has(k)) return;
+    visto.add(k);
+    out.push(k);
+  };
+  const np = Math.min(lonlat.length >> 1, s.length);
+  if (np === 0) return out;
+  const fine = Math.min(da + fino, s[np - 1]);
+  let i = 1;
+  for (let v = Math.max(0, da); ; v = Math.min(fine, v + passoM)) {
+    while (i < np - 1 && s[i] < v) i++;
+    const s0 = s[Math.max(0, i - 1)];
+    const s1 = s[i] ?? s0;
+    const t = np === 1 || s1 <= s0 ? 0 : Math.max(0, Math.min(1, (v - s0) / (s1 - s0)));
+    const a = Math.max(0, i - 1);
+    const b = Math.min(np - 1, i);
+    const lon = lonlat[2 * a] + (lonlat[2 * b] - lonlat[2 * a]) * t;
+    const lat = lonlat[2 * a + 1] + (lonlat[2 * b + 1] - lonlat[2 * a + 1]) * t;
+    const fx = mercX(lon) * n;
+    const fy = mercY(lat) * n;
+    const x = Math.floor(fx);
+    const y = Math.floor(fy);
+    metti(x, y);
+    const m = margineM * mercPerMetro(lat) * n;
+    const ox = fx - x < m ? -1 : x + 1 - fx < m ? 1 : 0;
+    const oy = fy - y < m ? -1 : y + 1 - fy < m ? 1 : 0;
+    if (ox) metti(x + ox, y);
+    if (oy) metti(x, y + oy);
+    if (ox && oy) metti(x + ox, y + oy);
+    if (v >= fine) break;
+  }
+  return out;
 }

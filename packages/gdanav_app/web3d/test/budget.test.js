@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BUDGET, daDisegnare, distanzaTessera, pianoTessere } from '../src/budget.js';
+import { BUDGET, daDisegnare, distanzaTessera, pianoTessere, tessereAvanti } from '../src/budget.js';
+import { chiave, mercX, mercY } from '../src/geo.js';
 
 const T = (chiave, cx, cy) => ({ chiave, cx, cy, lato: 1700 });
 
@@ -105,4 +106,37 @@ test('alla pari, prima la tessera davanti all\'auto che quella dietro', () => {
   assert.deepEqual(p.richieste.map((r) => r.chiave), ['qui', 'avanti', 'dietro']);
   // Senza verso, l'ordine delle distanze (pari: come arrivano).
   assert.equal(pianoTessere(d, new Map(), 0, 0).richieste[0].chiave, 'qui');
+});
+
+test('lungo il percorso il dettaglio pieno arriva più lontano, e quelle del percorso vengono prima', () => {
+  // A 1200 m: di lato ridotta, sul percorso piena (non si rifà avvicinandosi).
+  const d = [T('lato', 0, 2050), { ...T('strada', 2050, 0), sulPercorso: true }];
+  const p = pianoTessere(d, new Map(), 0, 0, BUDGET, [1, 0]);
+  assert.deepEqual(p.richieste.map((r) => [r.chiave, r.dettaglio]), [['strada', 'pieno'], ['lato', 'ridotto']]);
+});
+
+test('le tessere che il percorso attraversa davanti, in ordine, con quella accanto vicino al bordo', () => {
+  // Verso est lungo un parallelo: dieci chilometri, un punto ogni chilometro.
+  const lat = 45.4;
+  const lonlat = [];
+  const s = [];
+  const gradoLon = 111320 * Math.cos((lat * Math.PI) / 180);
+  for (let i = 0; i <= 10; i++) {
+    lonlat.push(9.1 + (i * 1000) / gradoLon, lat);
+    s.push(i * 1000);
+  }
+  const n = 2 ** 14;
+  const di = (lon) => chiave(14, Math.floor(mercX(lon) * n), Math.floor(mercY(lat) * n));
+  const k = tessereAvanti(lonlat, s, 2000, 3000, { margineM: 0 });
+  // Da due a cinque chilometri: le tessere di quei punti, senza ripetizioni, nell'ordine.
+  const attese = [...new Set([2000, 2500, 3000, 3500, 4000, 4500, 5000].map((m) => di(9.1 + m / gradoLon)))];
+  assert.deepEqual(k, attese);
+  // Col margine, anche la tessera a nord o a sud se il parallelo le passa vicino.
+  const y = mercY(lat) * n;
+  const conMargine = tessereAvanti(lonlat, s, 2000, 3000, { margineM: 2000 });
+  assert.ok(conMargine.length > k.length);
+  assert.ok(conMargine.every((c) => Math.abs(Number(c.split('/')[2]) - Math.floor(y)) <= 1));
+  // Oltre la fine del percorso non si va.
+  assert.ok(tessereAvanti(lonlat, s, 9000, 50000, { margineM: 0 }).every((c) => Number(c.split('/')[1]) <= Math.floor(mercX(9.1 + 10000 / gradoLon) * n)));
+  assert.deepEqual(tessereAvanti([], [], 0, 1000), []);
 });
