@@ -160,4 +160,52 @@ void main() {
     expect(vociFreccia(s, ora: t)[1].$3, contains('GPS in ritardo di 0,6 s'));
     await s.ferma();
   });
+
+  test('la taratura si riprende all\'avvio e si salva guidando e a fine guida, solo se cambia', () async {
+    final senza = StreamController<CampioneSensore>();
+    final con = StreamController<CampioneSensore>();
+    final salvate = <String>[];
+    final stima = _StimaDaSalvare();
+    final s = SensoriDiMarcia(
+      senzaGravita: () => senza.stream,
+      conGravita: () => con.stream,
+      stima: stima,
+      taraturaSalvata: '{"u":[1,0,0,0],"g":[0,0,9.8]}',
+      salvaTaratura: salvate.add,
+    );
+    expect(stima.ripresi, [
+      {
+        'u': [1, 0, 0, 0],
+        'g': [0, 0, 9.8],
+      },
+    ]);
+    s.avvia();
+    final t = DateTime.utc(2026, 1, 1, 8);
+    // Niente taratura: niente da salvare.
+    s.velocitaGps(t, 5);
+    expect(salvate, isEmpty);
+    stima.daSalvare = {'qualita': 0.8};
+    s.velocitaGps(t.add(const Duration(seconds: 30)), 5);
+    expect(salvate, isEmpty, reason: 'guidando, ogni due minuti');
+    s.velocitaGps(t.add(const Duration(minutes: 2)), 5);
+    expect(salvate, ['{"qualita":0.8}']);
+    await s.ferma();
+    expect(salvate, hasLength(1), reason: 'uguale: non si riscrive');
+    stima.daSalvare = {'qualita': 0.9};
+    await s.ferma();
+    expect(salvate.last, '{"qualita":0.9}');
+    // Una salvata rotta non fa niente di male.
+    SensoriDiMarcia(stima: _StimaDaSalvare(), taraturaSalvata: '{rotta');
+    await senza.close();
+    await con.close();
+  });
+}
+
+class _StimaDaSalvare extends AccelerazioneDiMarcia {
+  final ripresi = <Object?>[];
+  Map<String, Object>? daSalvare;
+  @override
+  void riprendi(Object? dati) => ripresi.add(dati);
+  @override
+  Map<String, Object>? get taratura => daSalvare;
 }

@@ -200,6 +200,8 @@ Future<GdanavApp> preparaGdanav({
               final kmh = auto.velocitaAuto(), alle = auto.velocitaLettaAlle;
               return kmh == null || alle == null ? null : (ms: kmh / 3.6, alle: alle);
             },
+            taraturaSalvata: await archivio.taraturaAccelerometro(),
+            salvaTaratura: (json) => unawaited(archivio.salvaTaraturaAccelerometro(json)),
           ),
   );
   // La velocità dell'auto entra anche qui: serve a sapere se si è fermi, e da

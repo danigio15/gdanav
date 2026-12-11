@@ -148,6 +148,7 @@ List<(String, bool?, String)> vociFreccia(SensoriDiMarcia? s, {DateTime? ora}) {
     final r = a.ritardoGpsMisurato;
     accelerometro =
         'Tarato (${(a.qualita * 100).round()}%)'
+        '${a.ripresa ? ' · dal viaggio di prima' : ''}'
         '${r == null ? '' : ' · GPS in ritardo di ${(r.inMilliseconds / 1000).toStringAsFixed(1).replaceAll('.', ',')} s'}.';
     okAccelerometro = true;
   }

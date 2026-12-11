@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:gdanav_core/gdanav_core.dart';
@@ -23,9 +24,28 @@ class SensoriDiMarcia {
     Stream<CampioneSensore> Function()? conGravita,
     this.velocitaAuto,
     AccelerazioneDiMarcia? stima,
+    String? taraturaSalvata,
+    this.salvaTaratura,
   }) : _senzaGravita = senzaGravita ?? _utente,
        _conGravita = conGravita ?? _totale,
-       stima = stima ?? AccelerazioneDiMarcia();
+       stima = stima ?? AccelerazioneDiMarcia() {
+    // La taratura del viaggio di prima: se il telefono sta nel supporto
+    // come allora, la freccia frena con l'auto da subito.
+    if (taraturaSalvata != null) {
+      try {
+        this.stima.riprendi(jsonDecode(taraturaSalvata));
+      } catch (_) {}
+    }
+  }
+
+  /// Dove salvare la taratura (il JSON di [AccelerazioneDiMarcia.taratura]):
+  /// a fine guida, e ogni tanto guidando (l'app può essere chiusa di colpo).
+  final void Function(String json)? salvaTaratura;
+  String? _salvata;
+  DateTime? _salvataAlle;
+
+  /// Ogni quanto, guidando, si salva la taratura se è cambiata.
+  static const _salvaOgni = Duration(minutes: 2);
 
   /// Quelli dell'app, per la diagnosi.
   static SensoriDiMarcia? attuale;
@@ -76,6 +96,7 @@ class SensoriDiMarcia {
   /// Spegne i sensori (fine guida): la taratura resta, il telefono nel
   /// supporto è lo stesso al prossimo viaggio (se no, si reimpara).
   Future<void> ferma() async {
+    _salva();
     await _a?.cancel();
     await _g?.cancel();
     _a = null;
@@ -103,5 +124,21 @@ class SensoriDiMarcia {
   }
 
   /// La velocità del GPS ([ms] m/s), letta [alle]: per tarare.
-  void velocitaGps(DateTime alle, double ms) => stima.velocita(alle, ms, cruscotto: false);
+  void velocitaGps(DateTime alle, double ms) {
+    stima.velocita(alle, ms, cruscotto: false);
+    final prima = _salvataAlle;
+    if (prima == null || alle.difference(prima) >= _salvaOgni) {
+      _salvataAlle = alle;
+      _salva();
+    }
+  }
+
+  void _salva() {
+    final t = stima.taratura, salva = salvaTaratura;
+    if (t == null || salva == null) return;
+    final json = jsonEncode(t);
+    if (json == _salvata) return;
+    _salvata = json;
+    salva(json);
+  }
 }

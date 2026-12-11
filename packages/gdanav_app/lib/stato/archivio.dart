@@ -223,6 +223,12 @@ class Archivio {
 
   Future<void> salvaAvvisiDiCasa(String json) => _p.write(key: 'avvisi_di_casa', value: json);
 
+  /// La taratura dell'accelerometro nel supporto (JSON di
+  /// `AccelerazioneDiMarcia.taratura`): si riprende al viaggio dopo.
+  Future<String?> taraturaAccelerometro() => _p.read(key: 'taratura_accelerometro');
+
+  Future<void> salvaTaraturaAccelerometro(String json) => _p.write(key: 'taratura_accelerometro', value: json);
+
   /// La musica nel navigatore: accesa di serie, si scrive solo spenta.
   Future<bool> musicaNelNavigatore() async => await _p.read(key: 'musica_nel_navigatore') != 'no';
 
