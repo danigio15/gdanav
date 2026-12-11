@@ -39,6 +39,9 @@ class ClientePhoton implements FonteLuoghi {
   final Uri indirizzo;
   final http.Client _http;
 
+  /// Quante localita' lontane si chiedono accanto ai risultati vicini.
+  static const quanteLocalita = 8;
+
   @override
   Future<List<Luogo>> cerca(String testo, {Punto? vicinoA}) async {
     final q = testo.trim();
@@ -51,9 +54,39 @@ class ClientePhoton implements FonteLuoghi {
       // «default» sono i nomi del posto, che in Italia sono gia' italiani.
       if (vicinoA != null) ...{'lat': '${vicinoA.lat}', 'lon': '${vicinoA.lon}'},
     });
-    final r = await _http.get(uri, headers: {'user-agent': 'gdanav (github.com/danigio15/gdanav)'});
+    // «Non cerca tutte le località, si blocca in base alla vicinanza»: con
+    // la posizione Photon mette davanti quello che e' vicino, e in dieci
+    // risultati un paese lontano col nome giusto non entrava. Accanto si
+    // chiedono le sole localita' — citta', paesi, frazioni, quartieri —
+    // senza la posizione: quelle si trovano a qualsiasi distanza.
+    final localita = vicinoA == null
+        ? null
+        : indirizzo.replace(queryParameters: {
+            'q': q,
+            'limit': '$quanteLocalita',
+            'layer': ['city', 'locality', 'district'],
+          });
+    Future<http.Response> chiedi(Uri u) =>
+        _http.get(u, headers: {'user-agent': 'gdanav (github.com/danigio15/gdanav)'});
+    final risposte = await Future.wait([
+      chiedi(uri),
+      if (localita != null) chiedi(localita).then<http.Response?>((r) => r, onError: (_) => null),
+    ]);
+    final r = risposte.first!;
     if (r.statusCode != 200) throw Exception('Photon: ${r.statusCode}');
-    final luoghi = leggi(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, Object?>);
+    final vicine = leggi(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, Object?>);
+    final luoghi = [...vicine];
+    final lontane = risposte.length > 1 ? risposte[1] : null;
+    if (lontane != null && lontane.statusCode == 200) {
+      try {
+        for (final l in leggi(jsonDecode(utf8.decode(lontane.bodyBytes)) as Map<String, Object?>)) {
+          final doppio = luoghi.any((g) => g.nome == l.nome && distanzaM(g.posizione, l.posizione) < 1000);
+          if (!doppio) luoghi.add(l);
+        }
+      } catch (_) {
+        // Le localita' sono in piu': se non si leggono, restano le altre.
+      }
+    }
     // Chi scrive un numero civico vuole quello: se Photon lo conosce, prima
     // del nome della via (che con la posizione vicina spesso gli passa avanti).
     final numero = RegExp(r'\b(\d+[a-zA-Z]?)\b').firstMatch(q)?.group(1)?.toLowerCase();
