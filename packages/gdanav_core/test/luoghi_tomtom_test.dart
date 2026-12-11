@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:gdanav_core/gdanav_core.dart';
@@ -269,5 +270,25 @@ void main() {
     expect(LuoghiInsieme.senzaSigla('verdi servizi spa napoli'), 'verdi servizi napoli');
     expect(LuoghiInsieme.senzaSigla('Verdi S.p.A., Napoli'), 'Verdi Napoli');
     expect(LuoghiInsieme.senzaSigla('terme spa napoli'), 'terme spa napoli');
+  });
+
+  test('una fonte che non risponde non tiene la ricerca a girare: si mostrano le altre', () async {
+    // «Va in ricerca e non finisce»: si aspettavano tutte le fonti, senza limite.
+    const qui = Luogo(nome: 'Via Roma', descrizione: 'Milano', posizione: Punto(45.46, 9.19));
+    final piantata = _Fonte(() => Completer<List<Luogo>>().future);
+    final orologio = Stopwatch()..start();
+    final l = await LuoghiInsieme(
+      piantata,
+      _Fonte(() async => [qui]),
+      altre: [piantata],
+      attesa: const Duration(milliseconds: 200),
+    ).cerca('via roma');
+    expect(l, [qui]);
+    expect(orologio.elapsedMilliseconds, lessThan(2000));
+    // Tutte piantate: un errore, non un'attesa senza fine.
+    await expectLater(
+      LuoghiInsieme(piantata, piantata, attesa: const Duration(milliseconds: 100)).cerca('via roma'),
+      throwsA(isA<TimeoutException>()),
+    );
   });
 }

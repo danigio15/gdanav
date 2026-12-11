@@ -242,7 +242,14 @@ class LuoghiInsieme implements FonteLuoghi {
     this.altre = const [],
     this.quanti = 15,
     this.quantiPerCategoria = 50,
+    this.attesa = const Duration(seconds: 6),
   });
+
+  /// Quanto si aspetta ogni fonte. «Va in ricerca e non finisce»: le fonti
+  /// si aspettavano tutte, senza limite, e una sola piantata (la rete
+  /// dell'auto, una galleria, un servizio giu') teneva la ricerca a girare
+  /// per minuti. Passato questo tempo si mostra quello delle altre.
+  final Duration attesa;
 
   final FonteLuoghi prima;
   final FonteLuoghi seconda;
@@ -306,7 +313,7 @@ class LuoghiInsieme implements FonteLuoghi {
     final testo = senzaSigla(scritto);
     Future<List<Luogo>?> da(FonteLuoghi f) async {
       try {
-        return await f.cerca(testo, vicinoA: vicinoA);
+        return await f.cerca(testo, vicinoA: vicinoA).timeout(attesa);
       } catch (_) {
         return null;
       }
@@ -321,7 +328,7 @@ class LuoghiInsieme implements FonteLuoghi {
     ]);
     if (risposte.every((r) => r == null)) {
       // Nessuna ha risposto: lo dice la seconda, col suo errore.
-      return seconda.cerca(testo, vicinoA: vicinoA);
+      return seconda.cerca(testo, vicinoA: vicinoA).timeout(attesa);
     }
     final dellaCategoria = perCategoria != null ? risposte.last : null;
     final delleFonti = perCategoria != null ? risposte.sublist(0, risposte.length - 1) : risposte;

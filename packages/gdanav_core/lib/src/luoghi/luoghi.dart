@@ -42,6 +42,9 @@ class ClientePhoton implements FonteLuoghi {
   /// Quante localita' lontane si chiedono accanto ai risultati vicini.
   static const quanteLocalita = 8;
 
+  /// Quanto si aspettano le localita' lontane, che sono in piu'.
+  static const attesaLocalita = Duration(seconds: 4);
+
   @override
   Future<List<Luogo>> cerca(String testo, {Punto? vicinoA}) async {
     final q = testo.trim();
@@ -70,7 +73,9 @@ class ClientePhoton implements FonteLuoghi {
         _http.get(u, headers: {'user-agent': 'gdanav (github.com/danigio15/gdanav)'});
     final risposte = await Future.wait([
       chiedi(uri),
-      if (localita != null) chiedi(localita).then<http.Response?>((r) => r, onError: (_) => null),
+      // In piu': se tarda, si va avanti senza (vedi [attesaLocalita]).
+      if (localita != null)
+        chiedi(localita).timeout(attesaLocalita).then<http.Response?>((r) => r, onError: (_) => null),
     ]);
     final r = risposte.first!;
     if (r.statusCode != 200) throw Exception('Photon: ${r.statusCode}');
