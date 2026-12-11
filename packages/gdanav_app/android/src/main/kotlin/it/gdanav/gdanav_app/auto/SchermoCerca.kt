@@ -26,9 +26,12 @@ class SchermoCerca(carContext: CarContext, private val imposta: String? = null) 
 
     private val richiamo = object : SearchTemplate.SearchCallback {
         override fun onSearchTextChanged(testo: String) {
+            // Il testo si ricorda subito: ogni schermata nuova lo rimette nel
+            // campo (vedi [onGetTemplate]).
+            scritto = testo
             // Una richiesta quando si smette di scrivere, non una per lettera.
             attesa.removeCallbacksAndMessages(null)
-            attesa.postDelayed({ cerca(testo) }, 500)
+            attesa.postDelayed({ cerca(testo) }, 700)
         }
 
         override fun onSearchSubmitted(testo: String) {
@@ -49,7 +52,9 @@ class SchermoCerca(carContext: CarContext, private val imposta: String? = null) 
         }
         val questa = ++ultima
         cercando = true
-        invalidate()
+        // Coi risultati di prima sullo schermo non si ridisegna niente: si
+        // aspetta quelli nuovi.
+        if (risultati.isEmpty()) invalidate()
         PonteAuto.cerca(testo) { trovati ->
             if (questa != ultima) return@cerca
             risultati = trovati
@@ -59,7 +64,14 @@ class SchermoCerca(carContext: CarContext, private val imposta: String? = null) 
     }
 
     override fun onGetTemplate(): Template {
+        /* «Dopo tre lettere va in ricerca e non si riesce più a scrivere»:
+         * alla terza lettera la ricerca ridisegnava la schermata, e la
+         * schermata nuova nasceva col campo vuoto — quello che si stava
+         * scrivendo spariva, e al suo posto girava la rotella. Adesso il
+         * campo riparte sempre da quello che si è scritto, e mentre si cerca
+         * restano i risultati di prima: la rotella solo la prima volta. */
         val modello = SearchTemplate.Builder(richiamo)
+            .setInitialSearchText(scritto)
             .setHeaderAction(Action.BACK)
             .setSearchHint(
                 when (imposta) {
@@ -69,8 +81,10 @@ class SchermoCerca(carContext: CarContext, private val imposta: String? = null) 
                 },
             )
             .setShowKeyboardByDefault(true)
-        if (cercando) return modello.setLoading(true).build()
-        val elenco = ItemList.Builder().setNoItemsMessage("Scrivi almeno tre lettere")
+        if (cercando && risultati.isEmpty()) return modello.setLoading(true).build()
+        val elenco = ItemList.Builder().setNoItemsMessage(
+            if (scritto.trim().length >= 3 && !cercando) "Nessun posto trovato" else "Scrivi almeno tre lettere",
+        )
         /* Prima di scrivere: le ultime ricerche, come in Waze. «Su Android
          * Auto continuano a non uscire le ultime ricerche fatte»: l'elenco
          * restava vuoto fino alla terza lettera. */

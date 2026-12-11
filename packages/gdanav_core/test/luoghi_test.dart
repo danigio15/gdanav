@@ -32,7 +32,51 @@ void main() {
     expect(chieste, isEmpty);
     final l = await p.cerca(' bologna ', vicinoA: const Punto(45, 9));
     expect(l, hasLength(3));
-    expect(chieste.single.queryParameters, {'q': 'bologna', 'limit': '10', 'lat': '45.0', 'lon': '9.0'});
+    expect(chieste.first.queryParameters, {'q': 'bologna', 'limit': '10', 'lat': '45.0', 'lon': '9.0'});
+    // Accanto, le sole localita', senza la posizione: le stesse tornano una
+    // volta sola.
+    expect(chieste[1].queryParametersAll, {
+      'q': ['bologna'],
+      'limit': ['8'],
+      'layer': ['city', 'locality', 'district'],
+    });
+    // Senza posizione basta una domanda.
+    chieste.clear();
+    await p.cerca('bologna');
+    expect(chieste.single.queryParameters, {'q': 'bologna', 'limit': '10'});
+  });
+
+  test("le localita' lontane si trovano anche quando le vicine riempiono la lista", () async {
+    Map<String, Object?> posto(String nome, double lat, double lon, {String? stato}) => {
+          'geometry': {
+            'coordinates': [lon, lat]
+          },
+          'properties': {'name': nome, if (stato != null) 'state': stato},
+        };
+    final client = MockClient((r) async {
+      final soloLocalita = r.url.queryParametersAll['layer'] != null;
+      return http.Response(
+          jsonEncode({
+            'features': soloLocalita
+                ? [
+                    posto('Castelrotto', 46.57, 11.56, stato: 'Trentino-Alto Adige'),
+                    posto('Castellammare di Stabia', 40.70, 14.48)
+                  ]
+                : [posto('Castellammare di Stabia', 40.70, 14.48), posto('Castel Volturno', 41.03, 13.94)],
+          }),
+          200);
+    });
+    final l = await ClientePhoton(client: client).cerca('castel', vicinoA: const Punto(40.85, 14.27));
+    expect(l.map((x) => x.nome), ['Castellammare di Stabia', 'Castel Volturno', 'Castelrotto']);
+  });
+
+  test("se le localita' non rispondono restano i risultati vicini", () async {
+    final client = MockClient((r) async {
+      if (r.url.queryParametersAll['layer'] != null) throw const SocketException('giu');
+      return http.Response(jsonEncode(esempio()), 200);
+    });
+    final l = await ClientePhoton(client: client).cerca('bologna', vicinoA: const Punto(45, 9));
+    expect(l, hasLength(3));
   });
 
   test('chi scrive il civico lo trova prima della via', () async {

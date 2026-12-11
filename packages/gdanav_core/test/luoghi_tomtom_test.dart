@@ -247,6 +247,19 @@ void main() {
     expect(l.map((x) => x.nome), ['Verdi Servizi', 'Verdi Servizi Milano', 'Garage Verdi Mec']);
   });
 
+  test("lontano resta anche chi ha la citta' scritta nella riga sotto", () async {
+    // «Non cerca tutte le località»: «via roma milano» cercato da Napoli
+    // perdeva la via di Milano, perche' «Milano» non sta nel nome.
+    const napoli = Punto(40.85, 14.27);
+    const viaRomaMilano = Luogo(nome: 'Via Roma', descrizione: 'Milano, Lombardia', posizione: Punto(45.46, 9.18));
+    const viaRomaTorino = Luogo(nome: 'Via Roma', descrizione: 'Torino, Piemonte', posizione: Punto(45.07, 7.68));
+    final l = await LuoghiInsieme(
+      _Fonte(() async => [viaRomaTorino]),
+      _Fonte(() async => [viaRomaMilano]),
+    ).cerca('via roma milano', vicinoA: napoli);
+    expect(l.map((x) => x.descrizione), ['Milano, Lombardia']);
+  });
+
   test('la forma della societa\' non si cerca', () {
     expect(LuoghiInsieme.senzaSigla('Verdi Servizi S.p.A.'), 'Verdi Servizi');
     expect(LuoghiInsieme.senzaSigla('rossi srl'), 'rossi');

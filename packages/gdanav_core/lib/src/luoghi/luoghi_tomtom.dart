@@ -267,6 +267,19 @@ class LuoghiInsieme implements FonteLuoghi {
     return parole.isNotEmpty && parole.every((p) => nome.any((n) => n.startsWith(p)));
   }
 
+  /// Tutte le parole scritte stanno nel nome o nella riga sotto (la via, la
+  /// citta', la provincia).
+  ///
+  /// «Non cerca tutte le località, si blocca in base alla vicinanza»: oltre
+  /// [lontanoKm] restava solo chi aveva tutte le parole nel NOME, e «via roma
+  /// milano» cercato da Napoli perdeva la via di Milano — «Milano» sta nella
+  /// riga sotto. Chi scrive anche la citta' vuole quella, a qualsiasi distanza.
+  static bool haTutteLeParoleScritte(Luogo l, String testo) {
+    final parole = normalizzato(testo).split(' ').where((p) => p.length >= 2).toList();
+    final dove = [...normalizzato(l.nome).split(' '), ...normalizzato(l.descrizione).split(' ')];
+    return parole.isNotEmpty && parole.every((p) => dove.any((n) => n.startsWith(p)));
+  }
+
   /// Le forme della societa', senza punti.
   static const _sigle = {'spa', 'srl', 'srls', 'snc', 'sas'};
 
@@ -325,11 +338,14 @@ class LuoghiInsieme implements FonteLuoghi {
       return tutti.take(quantiPerCategoria).toList();
     }
     // «verdi servizi» dava anche Cipro, la Spagna e il Canada: Photon cerca
-    // in tutto il mondo. Lontano piu' di [lontanoKm] resta solo chi ha nel
-    // nome tutte le parole scritte (chi cerca un posto preciso lo trova).
+    // in tutto il mondo. Lontano piu' di [lontanoKm] resta solo chi ha tutte
+    // le parole scritte, nel nome o nella riga sotto (chi cerca un posto
+    // preciso lo trova, anche scrivendo la citta').
     final vicini = vicinoA == null
         ? tutti
-        : tutti.where((l) => distanzaM(vicinoA, l.posizione) <= lontanoKm * 1000 || haTutteLeParole(l, testo)).toList();
+        : tutti
+            .where((l) => distanzaM(vicinoA, l.posizione) <= lontanoKm * 1000 || haTutteLeParoleScritte(l, testo))
+            .toList();
     return ordinatiPerNome(vicini, testo, vicinoA: vicinoA).take(quanti).toList();
   }
 
