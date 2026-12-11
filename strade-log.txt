@@ -1,0 +1,425 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-11 09:52:08.852 Df Runner[29986:169b9] [com.apple.KeyboardArbiter:Client] RX sceneBecameFocused:(null)
+2026-12-11 09:52:18.163 A  Runner[29986:16a0f] (RunningBoardServices) didChangeInheritances
+2026-12-11 09:52:18.176 Df Runner[29986:17bad] [com.apple.BoardServices:XPCErrors] [C:3] Alloc 31577:FBWorkspace-com.apple.CarPlayTemplateUIHost
+2026-12-11 09:52:18.176 Df Runner[29986:17bad] [com.apple.xpc:connection] [0x1027d7ed0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-11 09:52:18.177 Df Runner[29986:17bad] [com.apple.FrontBoard:Common] FBSWorkspace registering source: 31577:FBWorkspace-com.apple.CarPlayTemplateUIHost
+2026-12-11 09:52:18.177 Df Runner[29986:17bad] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x600000201580; target: 31577:FBWorkspace-com.apple.CarPlayTemplateUIHost; service: com.apple.frontboard.workspace-service>
+2026-12-11 09:52:18.177 Df Runner[29986:17bad] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x600003022010 31577:FBWorkspace-com.apple.CarPlayTemplateUIHost> attempting immediate handshake from activate
+2026-12-11 09:52:18.177 Df Runner[29986:17bad] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x600003022010 31577:FBWorkspace-com.apple.CarPlayTemplateUIHost> sent handshake
+2026-12-11 09:52:18.182 E  Runner[29986:0] [com.apple.os_debug_log:] assertion failed: 24H241 23C54: libxpc.dylib + 56152 [5D3B42DD-89E9-36F1-8E20-F4BBF2B7644E]: 0x87
+2026-12-11 09:52:18.241 Df Runner[29986:17bad] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneCarPlaySessionSettings on FBSSceneSettings
+2026-12-11 09:52:18.244 Df Runner[29986:17bad] [com.apple.FrontBoard:SceneExtension] CPUIMutableTemplateApplicationSceneSettings setting counterpart class: CPUITemplateApplicationSceneSettings
+2026-12-11 09:52:18.247 Df Runner[29986:169b9] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x11c5eb050> for initial
+2026-12-11 09:52:18.247 Df Runner[29986:169b9] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x11c5eb050> for CADisplay KVO
+2026-12-11 09:52:18.256 E  Runner[29986:17bad] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-11 09:52:18.256 Df Runner[29986:17bad] [com.apple.carkit:DisplayScale] Physical size is zero, applying default size Result({0, 0}) = PointSize({0, 0})/CROptimalPointsPerMM(0.376647834274953)
+2026-12-11 09:52:18.259 Df Runner[29986:17bad] [com.apple.carkit:General] connected session <CARSession: 0x600002179860> configuration: [<CARSessionConfiguration: 0x1027b7cd0> session: (null), name: (null), modelName: (null), manufacturer: (null), serialNumber: (null), transport: USB, ETC supported: NO, right hand drive: NO, limitableUserInterfaces: (), manufacturerIconLabel: OEM, manufacturerIconVisible: YES, night mode supported: NO, supports AC_BACK: YES, screens: (
+    "<CARScreenInfo: 0x60000377c300>, identifier: PurpleTVOut, availableInteractionModels: Touch, Knob, primaryInteractionModel: Knob, isLimited: NO, isNightMode: NO, supportsHiFi: NO, maxFPS: 0, physicalSize: {w: 0.000000, h: 0.000000}, pixelSize: {w: 0.000000, h: 0.000000}, wantsCornerMasks: NO, initialFocusOwner: YES, viewAreas: (\134n    \134"<CARScreenViewArea: 0x60000332dfe0> {visibleFrame: {x: 0.000000, y: 0.000000, w: 800.000000, h: 480.000000} safeFrame: {x: 0.000000, y: 0.000000, w: 800.000000, h: 480.000000} displaysTransitionControl: 0 statusBarEdge: 0 supportsFocusTransfer: no}\134"\134n), displayScaleInfo: DisplayInfo: phys
+2026-12-11 09:52:18.260 Df Runner[29986:169b9] [com.apple.carkit:General] disconnected session <CARSession: 0x600002179860>
+2026-12-11 09:52:18.261 E  Runner[29986:169b9] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-11 09:52:18.262 Df Runner[29986:169b9] [com.apple.carkit:DisplayScale] Physical size is zero, applying default size Result({0, 0}) = PointSize({0, 0})/CROptimalPointsPerMM(0.376647834274953)
+2026-12-11 09:52:18.262 Df Runner[29986:169b9] [com.apple.carkit:General] connected session <CARSession: 0x60000218ceb0> configuration: [<CARSessionConfiguration: 0x102a71350> session: (null), name: (null), modelName: (null), manufacturer: (null), serialNumber: (null), transport: USB, ETC supported: NO, right hand drive: NO, limitableUserInterfaces: (), manufacturerIconLabel: OEM, manufacturerIconVisible: YES, night mode supported: NO, supports AC_BACK: YES, screens: (
+    "<CARScreenInfo: 0x60000377a640>, identifier: PurpleTVOut, availableInteractionModels: Touch, Knob, primaryInteractionModel: Knob, isLimited: NO, isNightMode: NO, supportsHiFi: NO, maxFPS: 0, physicalSize: {w: 0.000000, h: 0.000000}, pixelSize: {w: 0.000000, h: 0.000000}, wantsCornerMasks: NO, initialFocusOwner: YES, viewAreas: (\134n    \134"<CARScreenViewArea: 0x60000333c3c0> {visibleFrame: {x: 0.000000, y: 0.000000, w: 800.000000, h: 480.000000} safeFrame: {x: 0.000000, y: 0.000000, w: 800.000000, h: 480.000000} displaysTransitionControl: 0 statusBarEdge: 0 supportsFocusTransfer: no}\134"\134n), displayScaleInfo: DisplayInfo: phys
+2026-12-11 09:52:18.328 Df Runner[29986:169b9] [com.apple.carplayframework:General] Template scene content style updated to dark
+2026-12-11 09:52:18.329 Df Runner[29986:169b9] [com.apple.carplayframework:General] Template app scene updated to unrestricted frame rate
+2026-12-11 09:52:18.331 Df Runner[29986:169b9] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x600002940380>; with scene: <CPTemplateApplicationScene: 0x102a8edd0>
+2026-12-11 09:52:18.331 Df Runner[29986:169b9] [com.apple.BacklightServices:scenes] 0x600000cb6760 setDelegate:<0x600000cb6820 _UIBacklightEnvironment> hasDelegate:YES for environment:Car[2-3]:it.gdanav.gdanav
+2026-12-11 09:52:18.332 Df Runner[29986:169b9] [com.apple.UIKit:EventDeferring] [0x6000029401c0] Initialized with scene: <CPTemplateApplicationScene: 0x102a8edd0>; behavior: <_UIEventDeferringBehavior_CarPlay: 0x6000002da360>; availableForProcess: 1, systemShellManagesKeyboardFocus: 0
+2026-12-11 09:52:18.332 Df Runner[29986:169b9] [com.apple.carplayframework:General] Application declares maps entitlement.
+2026-12-11 09:52:18.346 Df Runner[29986:169b9] [com.apple.carplayframework:General] Application declares maps entitlement.
+2026-12-11 09:52:18.346 Df Runner[29986:169b9] [com.apple.carplayframework:General] Connecting to listener endpoint for scene identifier: Car[2-3]:it.gdanav.gdanav
+2026-12-11 09:52:18.349 Df Runner[29986:169b9] [com.apple.xpc:connection] [0x11c5c5a60] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-11 09:52:18.351 Df Runner[29986:169b9] [com.apple.carplayframework:General] Scene will connect observer fired
+2026-12-11 09:52:18.351 Df Runner[29986:169b9] [com.apple.carplayframework:General] Attempting to deliver interface controller...
+2026-12-11 09:52:18.351 Df Runner[29986:169b9] [com.apple.carplayframework:General] App ready to receive interface controller
+2026-12-11 09:52:18.351 Df Runner[29986:169b9] [com.apple.carplayframework:General] App supports CPTemplateApplicationScene method with window
+2026-12-11 09:52:18.399 Df Runner[29986:169b9] [com.apple.network:path] nw_path_evaluator_start [0CE75293-C3A5-4C4E-BA0C-6CE167F29332 <NULL> generic, attribution: developer]
+	path: satisfied (Path is satisfied), interface: en0
+2026-12-11 09:52:18.400 A  Runner[29986:169b9] (CoreLocation) CL: CLLocationManager
+2026-12-11 09:52:18.400 Df Runner[29986:169b9] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":initWithEffectiveBundleIdentifier:bundlePath:websiteIdentifier:delegate:silo:, "self":"0x6000000331d0", "identifier":(null), "bundlePath":(null)}
+2026-12-11 09:52:18.400 Df Runner[29986:169b9] [com.apple.locationd.Core:Client] {"msg":"client allocated", "client":"0x1029de060"}
+2026-12-11 09:52:18.400 A  Runner[29986:169b9] (CoreLocation) CL: _CLClientCreateConnection
+2026-12-11 09:52:18.400 Df Runner[29986:169b9] [com.apple.locationd.Core:Client] {"msg":"_CLClientCreateConnection", "event":activity, "client":"0x1029de060"}
+2026-12-11 09:52:18.401 A  Runner[29986:17bad] (LocationSupport) CL: Sending cached messages to daemon
+2026-12-11 09:52:18.402 A  Runner[29986:169b9] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-11 09:52:18.402 Df Runner[29986:17bad] [com.apple.LocationSupport:Connection] {"msg":"Sending cached messages to daemon", "event":activity}
+2026-12-11 09:52:18.402 Df Runner[29986:17bad] [com.apple.xpc:connection] [0x1027cda00] activating connection: mach=true listener=false peer=false name=com.apple.locationd.registration
+2026-12-11 09:52:18.402 A  Runner[29986:169b9] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-11 09:52:18.402 A  Runner[29986:17bad] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-11 09:52:18.402 A  Runner[29986:169b9] (CoreLocation) CL: CLLocationManager
+2026-12-11 09:52:18.402 Df Runner[29986:169b9] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setDelegate:, "self":"0x6000000331d0", "delegate":"0x6000002dcda0"}
+2026-12-11 09:52:18.402 A  Runner[29986:17bad] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-11 09:52:18.535 Df Runner[29986:169b9] (Foundation) gdanav carplay: inquadro le strade, 42 punti, posizione no, mappa 0x0
+2026-12-11 09:52:18.543 Df Runner[29986:169b9] (Foundation) gdanav carplay: inquadro le strade, 42 punti, posizione no, mappa 400x240
+2026-12-11 09:52:18.544 Df Runner[29986:169b9] [com.apple.coreanimation:WindowServer] CADisplayLink: new link for external display id 2
+2026-12-11 09:52:18.547 Df Runner[29986:169b9] [com.apple.coreanimation:WindowServer] CADisplayLink: new link for external display id 2
+2026-12-11 09:52:18.553 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: Set automatically hides navigation bar: 0
+2026-12-11 09:52:18.553 Df Runner[29986:169b9] [com.apple.carplayframework:General] Setting root template <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0> animated 0
+2026-12-11 09:52:18.553 Df Runner[29986:169b9] [com.apple.carplayframework:General] Application declares maps entitlement.
+2026-12-11 09:52:18.553 Df Runner[29986:169b9] [com.apple.carplayframework:General] Creating template: <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>; presentation style: 1; animated: NO
+2026-12-11 09:52:18.555 Df Runner[29986:169b9] [com.apple.carplayframework:General] Template did push, stack count: 1
+2026-12-11 09:52:18.580 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:18.580 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002181770> {UUID: F392B8DA-9382-4897-B899-7E95419D42A6, enabled: YES}",
+    "<CPBarButton: 0x6000021818b0> {UUID: 62CAB990-EF8C-4A0B-8998-61D3CEE31680, enabled: YES}"
+)
+2026-12-11 09:52:18.753 Df Runner[29986:169b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:it.gdanav.gdanav-FBE9B8EE-58E0-4ADE-8530-81C833185373  persistentID: FBE9B8EE-58E0-4ADE-8530-81C833185373
+2026-12-11 09:52:18.756 Df Runner[29986:169b9] [com.apple.FrontBoard:SceneExtension] Ingesting properties from CPUITemplateApplicationSceneSettings...
+2026-12-11 09:52:18.757 Df Runner[29986:169b9] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <CPUITemplateApplicationSceneSettings[derived]> on FBSSceneSettings
+2026-12-11 09:52:18.757 Df Runner[29986:169b9] [com.apple.FrontBoard:SceneExtension] Ingesting properties from UIApplicationSceneSettings...
+2026-12-11 09:52:18.760 Df Runner[29986:169b9] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIApplicationSceneSettings[derived]> on FBSSceneSettings
+2026-12-11 09:52:18.763 A  Runner[29986:169b9] (CoreLocation) CL: CLLocationManager
+2026-12-11 09:52:18.763 Df Runner[29986:169b9] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":onClientEventRegistration:, "self":"0x6000000331d0", "clientKey":iit.gdanav.gdanav:}
+2026-12-11 09:52:18.763 Df Runner[29986:169b9] [com.apple.locationd.Core:Client] {"msg":"#CLLocationManager invoking #delegate", "self":"0x6000000331d0", "delegate":"0x6000002dcda0", "selector":locationManagerDidChangeAuthorization:, "authorizationStatus":4, "limitsPrecision":0, "isAuthorizedForWidgetUpdates":0}
+2026-12-11 09:52:18.764 A  Runner[29986:169b9] (CoreLocation) CL: CLLocationManager
+2026-12-11 09:52:18.764 Df Runner[29986:169b9] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":stopUpdatingLocation, "self":"0x6000000331d0"}
+2026-12-11 09:52:18.764 A  Runner[29986:169b9] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-11 09:52:18.765 A  Runner[29986:169b9] (CoreLocation) CL: CLLocationManager
+2026-12-11 09:52:18.765 Df Runner[29986:169b9] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":stopUpdatingHeading, "self":"0x6000000331d0"}
+2026-12-11 09:52:18.765 A  Runner[29986:17bad] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-11 09:52:18.765 Df Runner[29986:169b9] [com.apple.locationd.Core:Client] Stop updating heading
+2026-12-11 09:52:18.765 A  Runner[29986:169b9] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-11 09:52:18.765 Df Runner[29986:169b9] [com.apple.carplayframework:General] Fetched interface controller image sizes.
+2026-12-11 09:52:18.765 A  Runner[29986:17bad] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-11 09:52:18.766 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:18.766 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000219c000> {UUID: 3017A978-0539-4899-A55B-DD0A6B95134B, enabled: YES}",
+    "<CPBarButton: 0x60000219c050> {UUID: 682166F7-C2D5-48FE-A2D2-5F4226E56C56, enabled: YES}"
+)
+2026-12-11 09:52:18.768 Df Runner[29986:169b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:it.gdanav.gdanav-FBE9B8EE-58E0-4ADE-8530-81C833185373  persistentID: FBE9B8EE-58E0-4ADE-8530-81C833185373
+2026-12-11 09:52:18.772 A  Runner[29986:17bad] (Security) SecItemCopyMatching_ios
+2026-12-11 09:52:18.772 Df Runner[29986:17bad] [com.apple.securityd:thread-local-client-debug] SecSecurityClientGet new thread!
+2026-12-11 09:52:18.773 A  Runner[29986:17bad] (Security) SecItemCopyMatching_ios
+2026-12-11 09:52:18.775 A  Runner[29986:17bad] (Security) SecItemCopyMatching_ios
+2026-12-11 09:52:18.775 A  Runner[29986:17bad] (Security) SecItemCopyMatching_ios
+2026-12-11 09:52:18.775 A  Runner[29986:17bad] (Security) SecItemCopyMatching_ios
+2026-12-11 09:52:18.775 A  Runner[29986:17bad] (Security) SecItemCopyMatching_ios
+2026-12-11 09:52:18.839 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:18.839 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000219d310> {UUID: 66695347-9394-4671-807E-E68E1E709A2C, enabled: YES}",
+    "<CPBarButton: 0x60000219d360> {UUID: 8AD868FB-8BE1-47BF-B3D7-C4B7D9F7B29F, enabled: YES}"
+)
+2026-12-11 09:52:18.846 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <EF8578A6-B661-491E-83C9-DEEDB6171A44>.<46> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:18.896 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <BC91383B-CB24-4ED4-B2CA-CD51D82A1D4C>.<47> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:18.897 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <25A73BAD-D3FF-4E0F-9CCA-888040EBF79B>.<48> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:18.907 A  Runner[29986:16a0f] (Metal) Metal Compiling Shader
+2026-12-11 09:52:19.157 Df Runner[29986:17bad] [com.apple.network:connection] [C1] event: client:connection_reused @48.329s
+2026-12-11 09:52:19.175 Df Runner[29986:17bad] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-11 09:52:19.175 E  Runner[29986:17bad] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-11 09:52:19.184 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <EF8578A6-B661-491E-83C9-DEEDB6171A44>.<46> now using Connection 1
+2026-12-11 09:52:19.188 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <BC91383B-CB24-4ED4-B2CA-CD51D82A1D4C>.<47> now using Connection 1
+2026-12-11 09:52:19.189 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <25A73BAD-D3FF-4E0F-9CCA-888040EBF79B>.<48> now using Connection 1
+2026-12-11 09:52:19.192 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <EF8578A6-B661-491E-83C9-DEEDB6171A44>.<46> sent request, body N 0
+2026-12-11 09:52:19.193 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <BC91383B-CB24-4ED4-B2CA-CD51D82A1D4C>.<47> sent request, body N 0
+2026-12-11 09:52:19.193 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <25A73BAD-D3FF-4E0F-9CCA-888040EBF79B>.<48> sent request, body N 0
+2026-12-11 09:52:19.243 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <25A73BAD-D3FF-4E0F-9CCA-888040EBF79B>.<48> received response, status 200 content K
+2026-12-11 09:52:19.243 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <BC91383B-CB24-4ED4-B2CA-CD51D82A1D4C>.<47> received response, status 200 content K
+2026-12-11 09:52:19.244 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <EF8578A6-B661-491E-83C9-DEEDB6171A44>.<46> received response, status 200 content K
+2026-12-11 09:52:19.244 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <25A73BAD-D3FF-4E0F-9CCA-888040EBF79B>.<48> done using Connection 1
+2026-12-11 09:52:19.244 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <BC91383B-CB24-4ED4-B2CA-CD51D82A1D4C>.<47> done using Connection 1
+2026-12-11 09:52:19.244 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <EF8578A6-B661-491E-83C9-DEEDB6171A44>.<46> done using Connection 1
+2026-12-11 09:52:19.244 Df Runner[29986:17bcb] [com.apple.network:connection] [C1] event: client:connection_idle @48.416s
+2026-12-11 09:52:19.246 Df Runner[29986:17bcb] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-11 09:52:19.246 E  Runner[29986:17bcb] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-11 09:52:19.284 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <25A73BAD-D3FF-4E0F-9CCA-888040EBF79B>.<48> response ended
+2026-12-11 09:52:19.285 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <BC91383B-CB24-4ED4-B2CA-CD51D82A1D4C>.<47> response ended
+2026-12-11 09:52:19.285 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <EF8578A6-B661-491E-83C9-DEEDB6171A44>.<46> response ended
+2026-12-11 09:52:19.285 Df Runner[29986:17bcb] [com.apple.CFNetwork:Summary] Task <25A73BAD-D3FF-4E0F-9CCA-888040EBF79B>.<48> summary for task success {transaction_duration_ms=387, response_status=200, connection=1, reused=1, reused_after_ms=0, request_start_ms=292, request_duration_ms=3, response_start_ms=345, response_duration_ms=42, request_bytes=44, request_throughput_kbps=108, response_bytes=111906, response_throughput_kbps=21308, cache_hit=false}
+2026-12-11 09:52:19.286 Df Runner[29986:17bcb] [com.apple.CFNetwork:Summary] Task <BC91383B-CB24-4ED4-B2CA-CD51D82A1D4C>.<47> summary for task success {transaction_duration_ms=388, response_status=200, connection=1, reused=1, reused_after_ms=0, request_start_ms=292, request_duration_ms=3, response_start_ms=345, response_duration_ms=41, request_bytes=44, request_throughput_kbps=108, response_bytes=128633, response_throughput_kbps=24710, cache_hit=false}
+2026-12-11 09:52:19.286 Df Runner[29986:17bcb] [com.apple.CFNetwork:Summary] Task <EF8578A6-B661-491E-83C9-DEEDB6171A44>.<46> summary for task success {transaction_duration_ms=394, response_status=200, connection=1, reused=1, reused_after_ms=42705, request_start_ms=298, request_duration_ms=2, response_start_ms=352, response_duration_ms=41, request_bytes=44, request_throughput_kbps=139, response_bytes=49394, response_throughput_kbps=9526, cache_hit=false}
+2026-12-11 09:52:19.287 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <25A73BAD-D3FF-4E0F-9CCA-888040EBF79B>.<48> finished successfully
+2026-12-11 09:52:19.308 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <BC91383B-CB24-4ED4-B2CA-CD51D82A1D4C>.<47> finished successfully
+2026-12-11 09:52:19.310 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <EF8578A6-B661-491E-83C9-DEEDB6171A44>.<46> finished successfully
+2026-12-11 09:52:19.751 A  Runner[29986:17bad] (Metal) Metal Compiling Shader
+2026-12-11 09:52:19.758 A  Runner[29986:17bad] (Metal) Metal Compiling Shader
+2026-12-11 09:52:19.821 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:19.821 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002181e00> {UUID: 9614D556-59BD-4B00-BE3A-F77A68F14686, enabled: YES}",
+    "<CPBarButton: 0x6000021828a0> {UUID: 6DE0EBA2-7CF7-4263-9832-A711006B49DA, enabled: YES}"
+)
+2026-12-11 09:52:19.852 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <5B32BBC9-8CEF-4D33-A922-8EF31375A9A7>.<49> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:19.853 Df Runner[29986:17bcf] [com.apple.network:connection] [C1] event: client:connection_reused @49.025s
+2026-12-11 09:52:19.853 Df Runner[29986:17bcf] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-11 09:52:19.854 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <1F52050B-220A-4BFD-92A8-37A77EBAB392>.<50> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:19.859 E  Runner[29986:17bcf] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-11 09:52:19.860 Df Runner[29986:17bcf] [com.apple.CFNetwork:Default] Task <5B32BBC9-8CEF-4D33-A922-8EF31375A9A7>.<49> now using Connection 1
+2026-12-11 09:52:19.864 Df Runner[29986:17bcf] [com.apple.CFNetwork:Default] Task <5B32BBC9-8CEF-4D33-A922-8EF31375A9A7>.<49> sent request, body N 0
+2026-12-11 09:52:19.865 Df Runner[29986:17bcf] [com.apple.CFNetwork:Default] Task <1F52050B-220A-4BFD-92A8-37A77EBAB392>.<50> now using Connection 1
+2026-12-11 09:52:19.865 Df Runner[29986:17bcf] [com.apple.CFNetwork:Default] Task <1F52050B-220A-4BFD-92A8-37A77EBAB392>.<50> sent request, body N 0
+2026-12-11 09:52:19.931 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <5B32BBC9-8CEF-4D33-A922-8EF31375A9A7>.<49> received response, status 200 content K
+2026-12-11 09:52:19.932 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <1F52050B-220A-4BFD-92A8-37A77EBAB392>.<50> received response, status 200 content K
+2026-12-11 09:52:20.016 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <5B32BBC9-8CEF-4D33-A922-8EF31375A9A7>.<49> done using Connection 1
+2026-12-11 09:52:20.016 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <1F52050B-220A-4BFD-92A8-37A77EBAB392>.<50> done using Connection 1
+2026-12-11 09:52:20.016 Df Runner[29986:17bad] [com.apple.network:connection] [C1] event: client:connection_idle @49.188s
+2026-12-11 09:52:20.016 Df Runner[29986:17bad] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-11 09:52:20.016 E  Runner[29986:17bad] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-11 09:52:20.039 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <5B32BBC9-8CEF-4D33-A922-8EF31375A9A7>.<49> response ended
+2026-12-11 09:52:20.039 Df Runner[29986:17bae] [com.apple.CFNetwork:Summary] Task <5B32BBC9-8CEF-4D33-A922-8EF31375A9A7>.<49> summary for task success {transaction_duration_ms=186, response_status=200, connection=1, reused=1, reused_after_ms=613, request_start_ms=10, request_duration_ms=0, response_start_ms=78, response_duration_ms=108, request_bytes=45, request_throughput_kbps=447, response_bytes=411154, response_throughput_kbps=30380, cache_hit=false}
+2026-12-11 09:52:20.039 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <5B32BBC9-8CEF-4D33-A922-8EF31375A9A7>.<49> finished successfully
+2026-12-11 09:52:20.042 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <1F52050B-220A-4BFD-92A8-37A77EBAB392>.<50> response ended
+2026-12-11 09:52:20.046 Df Runner[29986:17bae] [com.apple.CFNetwork:Summary] Task <1F52050B-220A-4BFD-92A8-37A77EBAB392>.<50> summary for task success {transaction_duration_ms=181, response_status=200, connection=1, reused=1, reused_after_ms=0, request_start_ms=0, request_duration_ms=0, response_start_ms=66, response_duration_ms=114, request_bytes=45, request_throughput_kbps=6201, response_bytes=393650, response_throughput_kbps=27539, cache_hit=false}
+2026-12-11 09:52:20.046 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <1F52050B-220A-4BFD-92A8-37A77EBAB392>.<50> finished successfully
+2026-12-11 09:52:20.242 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <31F2FF11-ACEE-4E63-9C21-719C22356B64>.<51> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:20.243 Df Runner[29986:17bae] [com.apple.network:connection] [C1] event: client:connection_reused @49.415s
+2026-12-11 09:52:20.244 Df Runner[29986:17bae] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-11 09:52:20.244 E  Runner[29986:17bae] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-11 09:52:20.244 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <31F2FF11-ACEE-4E63-9C21-719C22356B64>.<51> now using Connection 1
+2026-12-11 09:52:20.245 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <31F2FF11-ACEE-4E63-9C21-719C22356B64>.<51> sent request, body N 0
+2026-12-11 09:52:20.252 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <A0884AD9-BB56-4ED6-B757-5FCC2E48836B>.<52> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:20.253 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <A0884AD9-BB56-4ED6-B757-5FCC2E48836B>.<52> now using Connection 1
+2026-12-11 09:52:20.253 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <A0884AD9-BB56-4ED6-B757-5FCC2E48836B>.<52> sent request, body N 0
+2026-12-11 09:52:20.260 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <CFAF23E9-BB31-47BD-A695-2B5ABF2EAD90>.<53> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:20.261 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <CFAF23E9-BB31-47BD-A695-2B5ABF2EAD90>.<53> now using Connection 1
+2026-12-11 09:52:20.261 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <CFAF23E9-BB31-47BD-A695-2B5ABF2EAD90>.<53> sent request, body N 0
+2026-12-11 09:52:20.269 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <31F2FF11-ACEE-4E63-9C21-719C22356B64>.<51> received response, status 200 content U
+2026-12-11 09:52:20.269 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <39B5C5B6-15F1-4AC5-9B70-D16CE618B208>.<54> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:20.269 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <81078F77-240A-4CDA-94EA-7C27482964A6>.<55> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:20.270 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <3E3C8349-072A-4186-819A-96163CFD3BCE>.<56> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:20.270 Df Runner[29986:16c31] [com.apple.CFNetwork:Default] Task <58AB54AF-D910-4838-80BF-E19E4FC477EE>.<57> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-11 09:52:20.271 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <39B5C5B6-15F1-4AC5-9B70-D16CE618B208>.<54> now using Connection 1
+2026-12-11 09:52:20.272 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <39B5C5B6-15F1-4AC5-9B70-D16CE618B208>.<54> sent request, body N 0
+2026-12-11 09:52:20.272 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <31F2FF11-ACEE-4E63-9C21-719C22356B64>.<51> done using Connection 1
+2026-12-11 09:52:20.272 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <31F2FF11-ACEE-4E63-9C21-719C22356B64>.<51> response ended
+2026-12-11 09:52:20.273 Df Runner[29986:17bad] [com.apple.CFNetwork:Summary] Task <31F2FF11-ACEE-4E63-9C21-719C22356B64>.<51> summary for task success {transaction_duration_ms=30, response_status=200, connection=1, reused=1, reused_after_ms=227, request_start_ms=2, request_duration_ms=0, response_start_ms=25, response_duration_ms=3, request_bytes=49, request_throughput_kbps=1689, response_bytes=40539, response_throughput_kbps=82522, cache_hit=false}
+2026-12-11 09:52:20.273 Df Runner[29986:16a0f] [com.apple.CFNetwork:Default] Task <31F2FF11-ACEE-4E63-9C21-719C22356B64>.<51> finished successfully
+2026-12-11 09:52:20.274 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <81078F77-240A-4CDA-94EA-7C27482964A6>.<55> now using Connection 1
+2026-12-11 09:52:20.275 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <3E3C8349-072A-4186-819A-96163CFD3BCE>.<56> now using Connection 1
+2026-12-11 09:52:20.275 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <58AB54AF-D910-4838-80BF-E19E4FC477EE>.<57> now using Connection 1
+2026-12-11 09:52:20.276 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <A0884AD9-BB56-4ED6-B757-5FCC2E48836B>.<52> received response, status 200 content U
+2026-12-11 09:52:20.276 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <81078F77-240A-4CDA-94EA-7C27482964A6>.<55> sent request, body N 0
+2026-12-11 09:52:20.276 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <3E3C8349-072A-4186-819A-96163CFD3BCE>.<56> sent request, body N 0
+2026-12-11 09:52:20.276 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <58AB54AF-D910-4838-80BF-E19E4FC477EE>.<57> sent request, body N 0
+2026-12-11 09:52:20.276 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <A0884AD9-BB56-4ED6-B757-5FCC2E48836B>.<52> done using Connection 1
+2026-12-11 09:52:20.277 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <A0884AD9-BB56-4ED6-B757-5FCC2E48836B>.<52> response ended
+2026-12-11 09:52:20.277 Df Runner[29986:17bcb] [com.apple.CFNetwork:Summary] Task <A0884AD9-BB56-4ED6-B757-5FCC2E48836B>.<52> summary for task success {transaction_duration_ms=24, response_status=200, connection=1, reused=1, reused_after_ms=0, request_start_ms=0, request_duration_ms=0, response_start_ms=23, response_duration_ms=1, request_bytes=47, request_throughput_kbps=2786, response_bytes=44837, response_throughput_kbps=345579, cache_hit=false}
+2026-12-11 09:52:20.277 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <A0884AD9-BB56-4ED6-B757-5FCC2E48836B>.<52> finished successfully
+2026-12-11 09:52:20.280 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <CFAF23E9-BB31-47BD-A695-2B5ABF2EAD90>.<53> received response, status 200 content U
+2026-12-11 09:52:20.285 Df Runner[29986:16a0f] [com.apple.CFNetwork:Default] Task <CFAF23E9-BB31-47BD-A695-2B5ABF2EAD90>.<53> done using Connection 1
+2026-12-11 09:52:20.285 Df Runner[29986:16a0f] [com.apple.CFNetwork:Default] Task <CFAF23E9-BB31-47BD-A695-2B5ABF2EAD90>.<53> response ended
+2026-12-11 09:52:20.285 Df Runner[29986:16a0f] [com.apple.CFNetwork:Summary] Task <CFAF23E9-BB31-47BD-A695-2B5ABF2EAD90>.<53> summary for task success {transaction_duration_ms=24, response_status=200, connection=1, reused=1, reused_after_ms=0, request_start_ms=0, request_duration_ms=0, response_start_ms=19, response_duration_ms=5, request_bytes=47, request_throughput_kbps=4133, response_bytes=91381, response_throughput_kbps=131175, cache_hit=false}
+2026-12-11 09:52:20.286 Df Runner[29986:16a0f] [com.apple.CFNetwork:Default] Task <CFAF23E9-BB31-47BD-A695-2B5ABF2EAD90>.<53> finished successfully
+2026-12-11 09:52:20.291 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <39B5C5B6-15F1-4AC5-9B70-D16CE618B208>.<54> received response, status 200 content U
+2026-12-11 09:52:20.294 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <39B5C5B6-15F1-4AC5-9B70-D16CE618B208>.<54> done using Connection 1
+2026-12-11 09:52:20.294 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <81078F77-240A-4CDA-94EA-7C27482964A6>.<55> received response, status 200 content U
+2026-12-11 09:52:20.295 Df Runner[29986:17bae] [com.apple.CFNetwork:Default] Task <39B5C5B6-15F1-4AC5-9B70-D16CE618B208>.<54> response ended
+2026-12-11 09:52:20.295 Df Runner[29986:16a0f] [com.apple.CFNetwork:Summary] Task <39B5C5B6-15F1-4AC5-9B70-D16CE618B208>.<54> summary for task success {transaction_duration_ms=25, response_status=200, connection=1, reused=1, reused_after_ms=0, request_start_ms=1, request_duration_ms=0, response_start_ms=21, response_duration_ms=3, request_bytes=47, request_throughput_kbps=1670, response_bytes=51783, response_throughput_kbps=104347, cache_hit=false}
+2026-12-11 09:52:20.295 Df Runner[29986:16a0f] [com.apple.CFNetwork:Default] Task <39B5C5B6-15F1-4AC5-9B70-D16CE618B208>.<54> finished successfully
+2026-12-11 09:52:20.297 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <3E3C8349-072A-4186-819A-96163CFD3BCE>.<56> received response, status 200 content U
+2026-12-11 09:52:20.297 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <81078F77-240A-4CDA-94EA-7C27482964A6>.<55> done using Connection 1
+2026-12-11 09:52:20.297 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <81078F77-240A-4CDA-94EA-7C27482964A6>.<55> response ended
+2026-12-11 09:52:20.298 Df Runner[29986:17bad] [com.apple.CFNetwork:Summary] Task <81078F77-240A-4CDA-94EA-7C27482964A6>.<55> summary for task success {transaction_duration_ms=25, response_status=200, connection=1, reused=1, reused_after_ms=0, request_start_ms=3, request_duration_ms=0, response_start_ms=22, response_duration_ms=3, request_bytes=47, request_throughput_kbps=801, response_bytes=54208, response_throughput_kbps=128038, cache_hit=false}
+2026-12-11 09:52:20.298 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <58AB54AF-D910-4838-80BF-E19E4FC477EE>.<57> received response, status 200 content U
+2026-12-11 09:52:20.298 Df Runner[29986:16a0f] [com.apple.CFNetwork:Default] Task <81078F77-240A-4CDA-94EA-7C27482964A6>.<55> finished successfully
+2026-12-11 09:52:20.299 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <3E3C8349-072A-4186-819A-96163CFD3BCE>.<56> done using Connection 1
+2026-12-11 09:52:20.299 Df Runner[29986:17bcb] [com.apple.CFNetwork:Default] Task <3E3C8349-072A-4186-819A-96163CFD3BCE>.<56> response ended
+2026-12-11 09:52:20.300 Df Runner[29986:17bad] [com.apple.CFNetwork:Summary] Task <3E3C8349-072A-4186-819A-96163CFD3BCE>.<56> summary for task success {transaction_duration_ms=27, response_status=200, connection=1, reused=1, reused_after_ms=0, request_start_ms=3, request_duration_ms=0, response_start_ms=24, response_duration_ms=2, request_bytes=47, request_throughput_kbps=761, response_bytes=24690, response_throughput_kbps=77979, cache_hit=false}
+2026-12-11 09:52:20.301 Df Runner[29986:16a0f] [com.apple.CFNetwork:Default] Task <3E3C8349-072A-4186-819A-96163CFD3BCE>.<56> finished successfully
+2026-12-11 09:52:20.301 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <58AB54AF-D910-4838-80BF-E19E4FC477EE>.<57> done using Connection 1
+2026-12-11 09:52:20.301 Df Runner[29986:17bad] [com.apple.network:connection] [C1] event: client:connection_idle @49.474s
+2026-12-11 09:52:20.302 Df Runner[29986:17bad] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-11 09:52:20.302 E  Runner[29986:17bad] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-11 09:52:20.302 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <58AB54AF-D910-4838-80BF-E19E4FC477EE>.<57> response ended
+2026-12-11 09:52:20.303 Df Runner[29986:17bad] [com.apple.CFNetwork:Summary] Task <58AB54AF-D910-4838-80BF-E19E4FC477EE>.<57> summary for task success {transaction_duration_ms=30, response_status=200, connection=1, reused=1, reused_after_ms=0, request_start_ms=3, request_duration_ms=0, response_start_ms=25, response_duration_ms=4, request_bytes=47, request_throughput_kbps=723, response_bytes=62047, response_throughput_kbps=102769, cache_hit=false}
+2026-12-11 09:52:20.303 Df Runner[29986:17bad] [com.apple.CFNetwork:Default] Task <58AB54AF-D910-4838-80BF-E19E4FC477EE>.<57> finished successfully
+2026-12-11 09:52:23.939 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:23.939 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021c39d0> {UUID: E622DD99-4B97-4ECD-96A1-B819D4AD2CA3, enabled: YES}",
+    "<CPBarButton: 0x6000021c3890> {UUID: C0B8B8B0-EF89-446E-A3BA-D4A3725FAB61, enabled: YES}"
+)
+2026-12-11 09:52:28.937 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:28.938 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021c3b10> {UUID: 0F5BABA9-54AC-465F-8508-1AA66572E282, enabled: YES}",
+    "<CPBarButton: 0x6000021c3a20> {UUID: F7CD48BB-4331-4028-923B-C95F3912C7B4, enabled: YES}"
+)
+2026-12-11 09:52:33.944 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:33.944 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021750e0> {UUID: E063AA02-5520-436B-95AA-BDC947B580E0, enabled: YES}",
+    "<CPBarButton: 0x600002175180> {UUID: 1783E85A-2A14-4CF8-93A5-F019E5CF7007, enabled: YES}"
+)
+2026-12-11 09:52:38.938 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:38.939 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021db020> {UUID: F96052FD-A62A-40DC-96B6-92C76E4BD56B, enabled: YES}",
+    "<CPBarButton: 0x6000021dbd40> {UUID: 4F32A535-0399-4F15-9650-D3D05D6D0501, enabled: YES}"
+)
+2026-12-11 09:52:43.931 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:43.932 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021db0c0> {UUID: 8AF10F80-EC30-4A95-A8FF-27ADB00AFD90, enabled: YES}",
+    "<CPBarButton: 0x6000021daf80> {UUID: 4F544855-FD7B-409B-8584-22444A73D534, enabled: YES}"
+)
+2026-12-11 09:52:48.935 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:48.935 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021dc140> {UUID: 927D3663-F34A-4F72-8C9A-AACB917F0AA8, enabled: YES}",
+    "<CPBarButton: 0x6000021dc190> {UUID: F6CE3E3C-FD53-4BC0-829E-B415C52C253E, enabled: YES}"
+)
+2026-12-11 09:52:53.950 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:53.950 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e0410> {UUID: C797AAFB-2AB0-4097-9038-ECE358C03817, enabled: YES}",
+    "<CPBarButton: 0x6000021e03c0> {UUID: 744F9FF5-7F49-4DE3-8BAF-11F3F058FA57, enabled: YES}"
+)
+2026-12-11 09:52:58.935 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:52:58.936 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021dc050> {UUID: 87850DE9-B8EC-4E29-B6E9-F5B85247CF62, enabled: YES}",
+    "<CPBarButton: 0x6000021dc230> {UUID: E5DA14CA-C98C-4C72-8947-C79AF076C2A3, enabled: YES}"
+)
+2026-12-11 09:53:03.939 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:03.940 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021dc000> {UUID: 76F41072-73B6-4B40-92F0-DCA350C710AB, enabled: YES}",
+    "<CPBarButton: 0x6000021dc1e0> {UUID: 3877BA76-BAEA-4969-AFB0-A3D68DBB0FD8, enabled: YES}"
+)
+2026-12-11 09:53:08.938 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:08.939 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e09b0> {UUID: BB82C94F-85BC-4AA0-A679-A148B9DBE33F, enabled: YES}",
+    "<CPBarButton: 0x6000021e0230> {UUID: E960CF04-B44A-449D-82E6-E3ECA1A0FFBE, enabled: YES}"
+)
+2026-12-11 09:53:13.943 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:13.944 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021dc0a0> {UUID: 6163BC7E-8E18-47FD-8B59-844039A4022E, enabled: YES}",
+    "<CPBarButton: 0x6000021dc280> {UUID: F84C0020-74B0-4736-BDE6-4320175CD685, enabled: YES}"
+)
+2026-12-11 09:53:18.932 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:18.932 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e1630> {UUID: B59BAB45-6803-486C-8ABE-4336A751FA18, enabled: YES}",
+    "<CPBarButton: 0x6000021e1c70> {UUID: 5638BA74-71A3-49DD-A04D-E0D708D3705E, enabled: YES}"
+)
+2026-12-11 09:53:23.423 A  Runner[29986:16a0f] (RunningBoardServices) didChangeInheritances
+2026-12-11 09:53:23.439 A  Runner[29986:16a0f] (RunningBoardServices) didChangeInheritances
+2026-12-11 09:53:23.439 Df Runner[29986:169b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-11 09:53:23.447 Df Runner[29986:169b9] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:TVOut PurpleTVOut>, <CADisplay:LCD PurpleMain>
+2026-12-11 09:53:23.738 Df Runner[29986:169b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-11 09:53:23.823 Df Runner[29986:169b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-11 09:53:23.824 Df Runner[29986:169b9] [com.apple.UIKit:UIScreen] CarPlay session settings updated for scene: 31577:FBWorkspace-com.apple.CarPlayTemplateUIHost/FBSceneManager:Car%5B2-3%5D%3Ait.gdanav.gdanav, availableInteractionModels: touch|knob, primaryInteractionModel: knob, touchLevel: lowFidelity
+2026-12-11 09:53:23.825 A  Runner[29986:16a0f] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-11 09:53:23.827 Df Runner[29986:169b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x102a0a6c0> (FBE9B8EE-58E0-4ADE-8530-81C833185373)
+2026-12-11 09:53:23.828 A  Runner[29986:16a0f] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-11 09:53:23.874 Df Runner[29986:16a0f] [com.apple.xpc:connection] [0x102acd2f0] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-11 09:53:23.884 Df Runner[29986:16a0f] [com.apple.xpc:connection] [0x120091a90] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-11 09:53:23.898 Df Runner[29986:19687] [com.apple.xpc:connection] [0x120042c10] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-11 09:53:23.899 Df Runner[29986:16a0f] [com.apple.xpc:connection] [0x11c5d1e80] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-11 09:53:23.941 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:23.942 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e1ae0> {UUID: 1821769F-1D26-4BE2-ABC5-F6462C56802C, enabled: YES}",
+    "<CPBarButton: 0x6000021e18b0> {UUID: 590F9783-FFCC-4FE1-9B74-69FDFF2AFC7E, enabled: YES}"
+)
+2026-12-11 09:53:24.846 Df Runner[29986:169b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-11 09:53:25.442 Df Runner[29986:169b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-11 09:53:28.945 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:28.945 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021752c0> {UUID: BBA5B9CF-40C0-49EB-A328-89FBE5DF0F59, enabled: YES}",
+    "<CPBarButton: 0x600002175450> {UUID: A5DE237A-A278-42DA-861C-CAAB023E61A6, enabled: YES}"
+)
+2026-12-11 09:53:33.936 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:33.936 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e0230> {UUID: 4B3F3C97-F4FA-4E05-91A7-091D91980362, enabled: YES}",
+    "<CPBarButton: 0x6000021e0320> {UUID: 1D1A62E5-6D60-4E76-A001-975F384F8803, enabled: YES}"
+)
+2026-12-11 09:53:38.928 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:38.929 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e1ae0> {UUID: C4881231-714E-42D9-ACDA-B0B0076ACD42, enabled: YES}",
+    "<CPBarButton: 0x6000021e18b0> {UUID: BFD6BA47-B396-4248-9066-86E7B65C5389, enabled: YES}"
+)
+2026-12-11 09:53:43.941 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:43.942 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021dbd90> {UUID: AC36D54A-1DD3-4E0A-BE29-2598B6C7A46E, enabled: YES}",
+    "<CPBarButton: 0x6000021daf80> {UUID: 03A03F4B-D9A3-47A8-B997-121421F90F0E, enabled: YES}"
+)
+2026-12-11 09:53:48.952 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:48.952 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e1ae0> {UUID: A090335C-D5BF-40E0-A079-9784A5B6A20F, enabled: YES}",
+    "<CPBarButton: 0x6000021e0410> {UUID: 1A72BE08-0F9A-4736-8A0E-BB11531D6C98, enabled: YES}"
+)
+2026-12-11 09:53:53.937 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:53.938 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002197160> {UUID: 76E15B20-61A3-41C2-A890-81AF27DA9C53, enabled: YES}",
+    "<CPBarButton: 0x600002196f30> {UUID: 5C793552-8A77-49AB-99D4-81BA93874D03, enabled: YES}"
+)
+2026-12-11 09:53:58.929 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:53:58.929 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021dad50> {UUID: 5D04FE71-F80C-4643-8071-2FC10442810A, enabled: YES}",
+    "<CPBarButton: 0x6000021db980> {UUID: 19134CE0-E490-4DC2-84E4-43C6C0C1B204, enabled: YES}"
+)
+2026-12-11 09:54:03.950 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:03.951 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021dc280> {UUID: C8748A6B-2191-43C5-AA0E-2DD9AFCEB345, enabled: YES}",
+    "<CPBarButton: 0x6000021dd400> {UUID: 3584BA16-FA0A-40B6-B9E2-27E91639211C, enabled: YES}"
+)
+2026-12-11 09:54:08.933 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:08.934 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021dc0a0> {UUID: 80029866-6479-4D8C-B33E-3ED6B4679862, enabled: YES}",
+    "<CPBarButton: 0x6000021dd950> {UUID: 83EDE023-B376-4FD2-81B9-799181C5AB3A, enabled: YES}"
+)
+2026-12-11 09:54:13.934 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:13.934 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e0a00> {UUID: 801CC0C4-737A-4593-9AD2-85539DE0498D, enabled: YES}",
+    "<CPBarButton: 0x6000021e1d60> {UUID: 1C33AC52-D5EA-4A30-B842-E1125F95DD97, enabled: YES}"
+)
+2026-12-11 09:54:18.929 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:18.934 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021992c0> {UUID: 8BD03B8F-3662-4E1C-9484-B7E79F2CCF3B, enabled: YES}",
+    "<CPBarButton: 0x600002198780> {UUID: B1D76DB3-B537-4276-B368-43534D1612A9, enabled: YES}"
+)
+2026-12-11 09:54:23.936 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:23.937 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ddc70> {UUID: 5B00F29C-4D82-462E-81D7-75C6E3ABA98F, enabled: YES}",
+    "<CPBarButton: 0x6000021dd4a0> {UUID: 0DD8FAE6-86E5-4303-8508-D2DF22BAC65B, enabled: YES}"
+)
+2026-12-11 09:54:28.927 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:28.928 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021dbd90> {UUID: C932B89E-9B1D-4E3E-882D-8FB1A19D42A4, enabled: YES}",
+    "<CPBarButton: 0x6000021dbe80> {UUID: 9A521DD8-FB10-49E5-835A-1DFFE9BF404A, enabled: YES}"
+)
+2026-12-11 09:54:33.927 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:33.927 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e0050> {UUID: 1C31CC71-9815-4496-972E-BEC5F776283F, enabled: YES}",
+    "<CPBarButton: 0x6000021e05a0> {UUID: D6A5D5AF-01D1-4E05-8319-736BB6368019, enabled: YES}"
+)
+2026-12-11 09:54:38.937 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:38.937 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021db980> {UUID: C642A5F8-8C1A-44CB-8E24-7013AA18171F, enabled: YES}",
+    "<CPBarButton: 0x6000021dba20> {UUID: DCA7EA2A-4736-4911-AFE0-D428B9CCF9A2, enabled: YES}"
+)
+2026-12-11 09:54:43.929 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:43.929 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e1d60> {UUID: C3A22E6C-D4BB-49E2-8B0E-11D6A6385560, enabled: YES}",
+    "<CPBarButton: 0x6000021e1950> {UUID: 1FB0C410-E6FE-4E56-8399-F8DBFE5A422E, enabled: YES}"
+)
+2026-12-11 09:54:48.929 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-11 09:54:48.929 Df Runner[29986:169b9] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003779440> <identifier: 6FA17722-64CC-4206-B5EB-70D67A62407B, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021e0230> {UUID: 9B818519-6C0B-4229-AAF4-4A11471C9409, enabled: YES}",
+    "<CPBarButton: 0x6000021e0050> {UUID: E78E3FA3-A78C-48F5-AE0B-0816E7F92CEB, enabled: YES}"
+)
