@@ -74,6 +74,19 @@ const ACC_MAX = 12;
  */
 /** In quanto la freccia recupera la distanza dalla stima (s). */
 const RECUPERO_S = 0.9;
+/** Col solo GPS (niente cruscotto, niente accelerometro) la stima salta di
+ * qualche metro a ogni lettura: recuperarla in [RECUPERO_S] faceva correre e
+ * poi frenare la freccia a ogni secondo («o corre troppo o è ferma»). Piano. */
+const RECUPERO_SOLO_GPS_S = 1.8;
+/** Col GPS che tace da tanto così (s), l'accelerazione non spinge più avanti:
+ * nessuno la conferma, e la stima correva decine di metri oltre l'auto. */
+const SPINTA_MUTA_S = 1.2;
+/** Avanti alla stima ferma oltre [INDIETRO_AL_PIU_M], la freccia torna al più
+ * così svelta (m/s). */
+const INDIETRO_PIANO_MS = 2;
+/** E torna solo se il GPS dice fermi da tanto così (ms): non per una
+ * lettura sola, che può essere in ritardo. */
+const TORNA_DOPO_MS = 1500;
 /** Avanti alla stima che va, la freccia rallenta al più di tanto (della velocità). */
 const RALLENTA_AL_PIU = 0.5;
 /** In quanto la velocità della freccia raggiunge quella voluta (s). */
@@ -150,6 +163,7 @@ export class FiltroSullaStrada {
     let s1;
     let v1 = v + a * dt;
     let a1 = a * e;
+    if (silenzio > SPINTA_MUTA_S && a1 > 0 && !this.accelerometroVivo(t)) a1 = 0;
     if (v1 < 0) {
       // Frenando ci si ferma dentro il passo: dove la frenata porta, e lì.
       const t0 = a < 0 ? v / -a : 0;
@@ -339,6 +353,11 @@ export class FiltroSullaStrada {
     this.ultimoPasso = adesso;
     dt = Math.min(dt, 0.5);
     const w = OMEGA;
+    const soloGps = !(
+      (this.ultimaVelocitaAuto != null && adesso - this.ultimaVelocitaAuto < VELOCITA_VECCHIA_MS) ||
+      this.accelerometroVivo(adesso)
+    );
+    const recupero = soloGps ? RECUPERO_SOLO_GPS_S : RECUPERO_S;
     // A passi corti: una scheda rimasta indietro non fa esplodere la molla.
     for (let resto = dt; resto > 1e-6; ) {
       const h = Math.min(resto, 1 / 60);
@@ -355,12 +374,19 @@ export class FiltroSullaStrada {
         // riprendere la distanza in [RECUPERO_S]. Avanti alla stima rallenta,
         // ma finché la stima va non si ferma (se non è avanti di molto).
         const minimo = errore < -INDIETRO_AL_PIU_M / 2 ? -vf : -vf * RALLENTA_AL_PIU;
-        const corr = Math.max(minimo, Math.min(vf * 0.6 + Math.max(2, errore), errore / RECUPERO_S));
-        acc = (Math.max(0, vf + corr) - this.velMostrata) / TAU_VEL + af;
+        const corr = Math.max(minimo, Math.min(vf * 0.6 + Math.max(2, errore), errore / recupero));
+        let voluta = Math.max(0, vf + corr);
+        // La stima è ferma e la freccia le sta avanti oltre la tolleranza:
+        // torna, piano, fino a [INDIETRO_AL_PIU_M]. Prima restava lì, avanti
+        // di venti o trenta metri, finché non saltava a [SALTO_INDIETRO_M].
+        if (vf <= FERMO_MS && errore < -INDIETRO_AL_PIU_M && this.fermoDa != null && adesso - this.fermoDa > TORNA_DOPO_MS) {
+          voluta = Math.max(-INDIETRO_PIANO_MS, (errore + INDIETRO_AL_PIU_M) / 2);
+        }
+        acc = (voluta - this.velMostrata) / TAU_VEL + af;
         let freno = FRENO_DOLCE + Math.max(0, -af);
         // La stima si sta fermando: la freccia si ferma dove si fermerà lei,
         // e non oltre. Con la frenata che serve, e non di più.
-        if (af < -0.3 || vf < 1.5) {
+        if (this.velMostrata > 0 && (af < -0.3 || vf < 1.5)) {
           const arresto = sf + vf * (dt - resto - h) + (af < -0.3 ? (vf * vf) / (2 * -af) : vf * 0.5);
           const serve = (this.velMostrata * this.velMostrata) / (2 * Math.max(0.3, arresto - this.mostrato));
           if (serve > FRENO_DOLCE / 2) {

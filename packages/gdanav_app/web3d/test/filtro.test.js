@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FiltroSullaStrada } from '../src/filtro.js';
+import { FiltroSullaStrada, INDIETRO_AL_PIU_M } from '../src/filtro.js';
 
 /** Fermi 3 s, su a 14 m/s, costante, frenata fino a fermi, fermi. */
 function viaggio(t) {
@@ -172,7 +172,9 @@ test('fermandosi col GPS in ritardo la freccia frena e resta lì: mai indietro',
     ultima = s;
   }
   assert.ok(indietro < 0.01, `è tornata indietro di ${indietro.toFixed(2)} m`);
-  assert.ok(ultima - 90 < 8 && ultima >= 90 - 1, `ferma a 90 o poco oltre: ${ultima.toFixed(1)} m`);
+  // Col solo GPS la frenata si sa un secondo dopo: qualche metro oltre si
+  // resta, fino a [INDIETRO_AL_PIU_M] e qualche centimetro.
+  assert.ok(ultima - 90 < INDIETRO_AL_PIU_M + 0.5 && ultima >= 90 - 1, `ferma a 90 o poco oltre: ${ultima.toFixed(1)} m`);
 });
 
 test('con l\'accelerometro del telefono la freccia frena con l\'auto: si ferma lì, né oltre né indietro', () => {
@@ -326,4 +328,104 @@ test('fermi col cruscotto a zero: l\'accelerometro storto e il GPS che balla non
     if (s !== null) ultima = s;
   }
   assert.ok(Math.abs(ultima - prima) < 2, `in un minuto da fermi si è mossa di ${(ultima - prima).toFixed(1)} m`);
+});
+
+test('col solo GPS, fermi dopo un buco: la freccia rimasta avanti torna, piano', () => {
+  // «O corre troppo o è ferma.» A 12 m/s il GPS tace due secondi e mezzo,
+  // poi dice che l'auto si è fermata: la freccia era già trenta metri oltre,
+  // e restava lì, ferma, finché non si ripartiva.
+  const f = new FiltroSullaStrada();
+  let s = null;
+  let prima = null;
+  let indietro = 0;
+  for (let t = 0; t <= 30_000; t += 33) {
+    const k = t / 1000;
+    if (t % 1000 < 33 && (k < 6 || k > 8.5)) f.misura({ metri: k < 6 ? 12 * k : 76, alle: t, v: k < 6 ? 12 : 0, precisione: 5 }, t);
+    s = f.passo(t);
+    if (prima !== null) indietro = Math.max(indietro, (prima - s) / 0.033);
+    prima = s;
+  }
+  assert.ok(s - 76 <= INDIETRO_AL_PIU_M + 1, `la freccia e' ${(s - 76).toFixed(1)} m oltre l'auto ferma`);
+  assert.ok(indietro <= 2.05, `torna indietro a ${indietro.toFixed(1)} m/s`);
+});
+
+test('il GPS che tace non fa accelerare la stima da sola (senza accelerometro)', () => {
+  const f = new FiltroSullaStrada();
+  for (let k = 0; k <= 5; k++) f.misura({ metri: k * k, alle: k * 1000, v: 2 * k, precisione: 5 }, k * 1000);
+  f.passo(5_000);
+  assert.ok(f.x[2] > 0.5, `accelera: ${f.x[2].toFixed(2)} m/s²`);
+  f.passo(6_500);
+  assert.ok(f.x[2] <= 0, `dopo un secondo e mezzo di silenzio: ${f.x[2].toFixed(2)} m/s²`);
+});
+
+test('in città col solo GPS (niente cruscotto, niente accelerometro): meno ferma, meno di corsa', () => {
+  // La prova di città qui sopra ha l'accelerometro; senza, coi fix che
+  // arrivano a sbalzi e qualche buco, la freccia si fermava e ripartiva.
+  const fasi = [
+    [3, 0], [4, 2.0], [6, 0], [3, -2.7], [4, 0],
+    [3, 2.5], [2, 0], [1.5, -2], [2, 0.5], [3, 1.5], [5, 0], [2, -1.2], [3, 0.8], [4, 0], [3.5, -2.8], [3, 0],
+    [2, 1.8], [1.5, -1.5], [1, 0], [2, 1.5], [3, 0], [2.5, -3], [5, 0],
+  ];
+  const strada = [[2, 0], [10, 2.5], [60, 0], [5, -1], [20, 0], [5, 1], [20, 0]];
+  const misura = (fasi) => {
+    const vero = (t) => {
+      let s = 0, v = 0, resto = t;
+      for (const [d, acc] of fasi) {
+        const q = Math.min(resto, d);
+        const vq = v + acc * q;
+        if (vq < 0) {
+          const t0 = v / -acc;
+          s += v * t0 + 0.5 * acc * t0 * t0;
+          v = 0;
+        } else {
+          s += v * q + 0.5 * acc * q * q;
+          v = vq;
+        }
+        resto -= q;
+        if (resto <= 0) break;
+      }
+      return { s, v };
+    };
+    const durata = fasi.reduce((x, [d]) => x + d, 0);
+    let ferma = 0, corre = 0;
+    for (const seme of [3, 5, 7, 11]) {
+      let x = seme;
+      const u = () => (x = (x * 16807) % 2147483647) / 2147483647;
+      const g = () => Math.sqrt(-2 * Math.log(u() + 1e-12)) * Math.cos(2 * Math.PI * u());
+      const f = new FiltroSullaStrada();
+      const T0 = 1_000_000;
+      const coda = [];
+      let fix = T0, e = 0, prima = null;
+      for (let t = T0; t <= T0 + durata * 1000; t += 33) {
+        const k = (t - T0) / 1000;
+        while (fix <= t) {
+          e = 0.8 * e + 0.6 * g();
+          const p = vero(Math.max(0, (fix - T0) / 1000 - 0.9));
+          let arriva = fix + 80 + u() * 700;
+          if (u() < 0.1) arriva += 1500 + u() * 1500;
+          coda.push({ arriva, metri: p.s + e * 4, alle: fix, v: Math.max(0, p.v + g() * 0.3) });
+          fix += 1000;
+        }
+        coda.sort((a, b) => a.arriva - b.arriva);
+        while (coda.length && coda[0].arriva <= t) {
+          const l = coda.shift();
+          f.misura({ metri: l.metri, alle: l.alle, v: l.v, precisione: 5 }, t);
+        }
+        const s = f.passo(t);
+        if (prima !== null && k > 6) {
+          const v = (s - prima) / 0.033;
+          const ora = vero(k);
+          if (v < 0.5 && ora.v > 3) ferma += 0.033;
+          if (ora.v > 3 && v > ora.v * 1.4 + 1) corre += 0.033;
+        }
+        prima = s;
+      }
+    }
+    return { ferma, corre };
+  };
+  const citta = misura(fasi);
+  const fuori = misura(strada);
+  // Prima: in città ferma 26 s su 250, fuori città di corsa 4 s su 460.
+  assert.ok(citta.ferma < 21, `in città ferma per ${citta.ferma.toFixed(1)} s con l'auto che va`);
+  assert.ok(fuori.corre < 1.5, `fuori città di corsa per ${fuori.corre.toFixed(1)} s`);
 });

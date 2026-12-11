@@ -7,7 +7,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import * as THREE from 'three';
 import codiceLavoratore from 'gdanav:lavoratore';
-import { BUDGET, daDisegnare, pianoTessere } from './budget.js';
+import { BUDGET, daDisegnare, pianoTessere, tessereAvanti } from './budget.js';
 import { intervalloPerLaSonda, livelloDiCarico, rapportoPixel, Ritmo, valutaPrestazioni, valutaWebgl } from './capacita.js';
 import { chiave as chiaveTessera, codaDi, daChiave, mercPerMetro, latDaMerc, lonDaMerc, marginiAiLati, semaforoDiUnAltroPiano, zoomPerLoSpazio } from './geo.js';
 import { codeOrdinate, decodifica } from './messaggi.js';
@@ -172,6 +172,13 @@ const S = {
   /** Sul telefono, con un'altra scena sull'auto (messaggio `leggera`): le regole dell'auto. */
   leggera: false,
   grezze: new Map(),
+  /** Le tessere z14 che il percorso attraversa davanti all'auto (vedi [precarica]). */
+  avanti: new Set(),
+  /** Quelle che si stanno scaricando, e quelle andate male: `chiave → ms`. */
+  scaricando: new Set(),
+  scaricoFallito: new Map(),
+  /** Gli edifici chiesti all'app prima di servire: `chiave → ms` (vedi [chiediEdificiPrima]). */
+  edificiChiesti: new Map(),
   /** Gli edifici di Overture dall'app, per tessera: `{dati, quando}` (dati null: non ci sono). */
   edifici: new Map(),
   edificiDallApp: false,
@@ -1219,7 +1226,98 @@ function raccogliGrezze() {
     }
     S.grezze.set(k, t.latestRawTileData.slice(0));
   }
-  while (S.grezze.size > 48) S.grezze.delete(S.grezze.keys().next().value);
+  tieniGrezze();
+}
+
+/** Le tessere scaricate tenute al più: quelle che MapLibre inquadra, e quelle del percorso davanti. */
+const GREZZE_TENUTE = 72;
+
+/** Oltre [GREZZE_TENUTE] se ne va la meno usata di recente, ma non una del percorso davanti. */
+function tieniGrezze() {
+  if (S.grezze.size <= GREZZE_TENUTE) return;
+  for (const k of [...S.grezze.keys()]) {
+    if (S.grezze.size <= GREZZE_TENUTE) break;
+    if (!S.avanti.has(k)) S.grezze.delete(k);
+  }
+}
+
+/*
+ * «Quando il percorso è lontano si carica mano mano.» La scena 3D si fa con
+ * le tessere che MapLibre ha già scaricato, e MapLibre scarica solo quelle
+ * che inquadra: in prospettiva due o tre, la più lontana a due chilometri e
+ * mezzo. La successiva arrivava quando entrava nell'inquadratura, poi si
+ * costruiva, e si vedeva comparire la strada a pezzi. Adesso quelle che il
+ * percorso attraversa davanti all'auto — per tre chilometri, o per un minuto
+ * e mezzo di strada se si va più svelti, fino a [PRECARICA_AL_PIU_M] — si
+ * scaricano prima, dallo stesso indirizzo della mappa, tre alla volta.
+ */
+const PRECARICA_M = 3000;
+const PRECARICA_S = 90;
+const PRECARICA_AL_PIU_M = 6000;
+const PRECARICA_INSIEME = 3;
+const RIPROVA_SCARICO_MS = 30000;
+
+function indirizzoTessere() {
+  const src = S.mappa?.getSource?.('openmaptiles');
+  const t = src?.tiles?.[0];
+  return typeof t === 'string' && t.includes('{z}') ? t : null;
+}
+
+function precarica() {
+  const p = S.percorso;
+  const s = S.auto?.s;
+  if (!p?.linea || !Number.isFinite(s)) {
+    if (S.avanti.size) S.avanti = new Set();
+    return;
+  }
+  const fino = Math.min(PRECARICA_AL_PIU_M, Math.max(PRECARICA_M, (moto.velocita ?? 0) * PRECARICA_S));
+  const chiavi = tessereAvanti(p.lonlat, p.linea.s, s - 200, fino + 200);
+  S.avanti = new Set(chiavi);
+  const modello = indirizzoTessere();
+  if (!modello || typeof fetch !== 'function') return;
+  const ora = performance.now();
+  for (const k of chiavi) {
+    if (S.scaricando.size >= PRECARICA_INSIEME) break;
+    if (S.grezze.has(k) || S.scaricando.has(k)) continue;
+    const fallita = S.scaricoFallito.get(k);
+    if (fallita && ora - fallita < RIPROVA_SCARICO_MS) continue;
+    const { z, x, y } = daChiave(k);
+    const url = modello.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    S.scaricando.add(k);
+    fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
+      .then((b) => {
+        S.scaricoFallito.delete(k);
+        if (!S.grezze.has(k) && b.byteLength) S.grezze.set(k, b);
+        tieniGrezze();
+      })
+      .catch(() => S.scaricoFallito.set(k, performance.now()))
+      .finally(() => {
+        S.scaricando.delete(k);
+        pianificaPresto();
+      });
+  }
+}
+
+/*
+ * Gli edifici di Overture si chiedono all'app per le prossime tessere del
+ * piano, prima di costruirle: aspettandoli al momento (fino a un secondo e
+ * mezzo, dalla rete) il lavoratore restava fermo, e la strada lontana
+ * arrivava ancora più tardi.
+ */
+const EDIFICI_PRIMA = 3;
+
+function chiediEdificiPrima(richieste) {
+  if (!S.edificiDallApp) return;
+  const ora = performance.now();
+  for (const [k, quando] of S.edificiChiesti) if (ora - quando > RIPROVA_EDIFICI_MS) S.edificiChiesti.delete(k);
+  for (const r of richieste.slice(0, EDIFICI_PRIMA)) {
+    const k = r.chiave;
+    if (edificiDa(k) !== undefined || S.edificiChiesti.has(k) || S.attesaEdifici?.chiave === k) continue;
+    S.edificiChiesti.set(k, ora);
+    const { z, x, y } = daChiave(k);
+    manda('edifici?', { z, x, y });
+  }
 }
 
 /** Il centro e il lato della tessera, nei metri della scena; e la scala. */
@@ -1286,7 +1384,8 @@ function pianifica() {
   if (!qui) return;
   lavoroPerso();
   riprovaFallite();
-  const disponibili = [...S.grezze.keys()].map((k) => ({ chiave: k, ...postoTessera(k) }));
+  precarica();
+  const disponibili = [...S.grezze.keys()].map((k) => ({ chiave: k, ...postoTessera(k), sulPercorso: S.avanti.has(k) }));
   // Seguendo l'auto, prima le tessere davanti a lei (vedi `pianoTessere`).
   const conAuto = S.auto && qui[0] === S.auto.x && qui[1] === S.auto.y && Number.isFinite(S.auto.dir);
   const verso = conAuto ? [Math.cos(S.auto.dir), Math.sin(S.auto.dir)] : null;
@@ -1313,6 +1412,7 @@ function pianifica() {
   }
   S.disegnate = disegno.si;
   for (const k of S.costruite.keys()) scena.mostraTessera(k, disegno.si.has(k));
+  if (lavoratore) chiediEdificiPrima(piano.richieste);
   if (S.lavoro || !lavoratore) return;
   let prossima = piano.richieste[0];
   // Niente di nuovo: si rifà una tessera fatta senza una vicina che ora c'è.
@@ -1368,7 +1468,12 @@ function edificiDa(k) {
 }
 
 function chiedi(k, dettaglio) {
-  if (S.edificiDallApp && edificiDa(k) === undefined) {
+  // Chiesti prima (vedi [chiediEdificiPrima]) e non ancora arrivati: si
+  // aspetta solo quanto manca; passato il tempo, si fa con quelli di sempre
+  // (se arrivano dopo, la tessera si rifà).
+  const giaChiesti = S.edificiChiesti.get(k);
+  const attesa = giaChiesti == null ? ATTESA_EDIFICI_MS : ATTESA_EDIFICI_MS - (performance.now() - giaChiesti);
+  if (S.edificiDallApp && edificiDa(k) === undefined && attesa > 50) {
     const { z, x, y } = daChiave(k);
     // Fermi come un lavoro in corso: la pianificazione aspetta questa tessera.
     S.lavoro = { id: 0, chiave: k, dettaglio, vicine: new Set(), da: performance.now() };
@@ -1380,8 +1485,8 @@ function chiedi(k, dettaglio) {
       S.lavoro = null;
       chiedi(k, dettaglio);
     };
-    S.attesaEdifici = { chiave: k, fatto, timer: setTimeout(() => fatto(null), ATTESA_EDIFICI_MS) };
-    manda('edifici?', { z, x, y });
+    S.attesaEdifici = { chiave: k, fatto, timer: setTimeout(() => fatto(null), attesa) };
+    if (giaChiesti == null) manda('edifici?', { z, x, y });
     return;
   }
   const { z, x, y } = daChiave(k);
