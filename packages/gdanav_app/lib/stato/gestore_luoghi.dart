@@ -73,12 +73,55 @@ class GestoreLuoghi extends ChangeNotifier {
   Preferito? get lavoro => preferiti.where((p) => p.tipo == TipoPreferito.lavoro).firstOrNull;
   Iterable<Preferito> get altri => preferiti.where((p) => p.tipo == TipoPreferito.altro);
 
-  Future<void> carica() async {
-    final j = await archivio.luoghi();
+  /// Di chi sono i luoghi che si vedono adesso.
+  ///
+  /// gdanav da sola ha uno spazio solo, quello vuoto. Dentro GdAHome lo dice
+  /// l'app: una casa e la plancia scelta in quella casa. Chi guarda un'altra
+  /// plancia ha Casa, Lavoro, i preferiti e le ultime ricerche suoi, e non
+  /// quelli di chi c'era prima.
+  String get spazio => _spazio;
+  var _spazio = '';
+
+  /* Letture, scritture e cambi di spazio vanno uno alla volta: una scrittura
+   * rimasta indietro non deve finire nello spazio arrivato dopo. */
+  Future<void> _fila = Future.value();
+
+  Future<T> _inFila<T>(Future<T> Function() lavoro) {
+    final fatto = _fila.then((_) => lavoro());
+    _fila = fatto.then<void>((_) {}, onError: (_) {});
+    return fatto;
+  }
+
+  void _metti(Map<String, Object?> j) {
     preferiti = [for (final p in (j['preferiti'] as List?) ?? const []) ?Preferito.daJson(p)];
     recenti = [for (final l in (j['recenti'] as List?) ?? const []) ?luogoDaJson(l)];
     notifyListeners();
   }
+
+  /// Legge i luoghi dello spazio dell'ultima volta.
+  Future<void> carica() => _inFila(() async {
+    final spazio = await archivio.spazioDeiLuoghi();
+    final j = await archivio.luoghi(spazio);
+    _spazio = spazio;
+    _metti(j);
+  });
+
+  /// Da qui in poi i luoghi sono quelli di [spazio]: si leggono i suoi, e
+  /// quello che si salva va a lui.
+  ///
+  /// Il primo spazio che arriva si prende i luoghi di prima degli spazi
+  /// (`Archivio.ereditaILuoghi`): chi aggiorna non perde niente. Gli altri
+  /// partono vuoti.
+  Future<void> cambiaSpazio(String spazio) => _inFila(() async {
+    if (spazio == _spazio) return;
+    await archivio.ereditaILuoghi(spazio);
+    final j = await archivio.luoghi(spazio);
+    /* Da qui senza attese: spazio e luoghi cambiano insieme, e chi salva
+     * subito dopo scrive i luoghi giusti nel posto giusto. */
+    _spazio = spazio;
+    _metti(j);
+    await archivio.salvaSpazioDeiLuoghi(spazio);
+  });
 
   Future<void> salva(Preferito p) async {
     // Casa e Lavoro sono uno solo: il nuovo prende il posto del vecchio.
@@ -148,11 +191,15 @@ class GestoreLuoghi extends ChangeNotifier {
 
   static bool _stesso(Luogo a, Luogo b) => a.nome == b.nome && distanzaM(a.posizione, b.posizione) < 30;
 
-  Future<void> _scrivi() async {
+  Future<void> _scrivi() {
     notifyListeners();
-    await archivio.salvaLuoghi({
+    /* Luoghi e spazio si prendono adesso, insieme: se lo spazio cambia mentre
+     * si aspetta il proprio turno, questi restano di quello di prima. */
+    final spazio = _spazio;
+    final j = <String, Object?>{
       'preferiti': [for (final p in preferiti) p.toJson()],
       'recenti': [for (final l in recenti) luogoJson(l)],
-    });
+    };
+    return _inFila(() => archivio.salvaLuoghi(j, spazio));
   }
 }
