@@ -30,6 +30,8 @@ class Archivio {
   static const _premium = 'premium';
   static const _segnaposto = 'segnaposto';
   static const _luoghi = 'luoghi';
+  static const _spazioDeiLuoghi = 'luoghi_spazio';
+  static const _luoghiEreditati = 'luoghi_ereditati';
   static const _autoGdahome = 'auto_gdahome';
   static const _veicoloDaGdahome = 'veicolo_da_gdahome';
   static const _veicoloPrimaDiGdahome = 'veicolo_prima_di_gdahome';
@@ -380,9 +382,16 @@ class Archivio {
 
   Future<Segnaposto> segnaposto() async => Segnaposto.perNome(await _p.read(key: _segnaposto));
 
+  /* I luoghi di uno spazio stanno sotto una chiave loro. Lo spazio vuoto è
+   * quello di sempre: gdanav da sola ne ha uno solo. */
+  static String _chiaveDeiLuoghi(String spazio) => spazio.isEmpty ? _luoghi : '$_luoghi@$spazio';
+
   /// Casa, lavoro, i preferiti e le ultime mete, come JSON.
-  Future<Map<String, Object?>> luoghi() async {
-    final testo = await _p.read(key: _luoghi);
+  ///
+  /// [spazio] dice di chi sono: dentro GdAHome ogni plancia di ogni casa ha i
+  /// suoi (vedi `GestoreLuoghi.cambiaSpazio`).
+  Future<Map<String, Object?>> luoghi([String spazio = '']) async {
+    final testo = await _p.read(key: _chiaveDeiLuoghi(spazio));
     if (testo == null) return const {};
     try {
       return jsonDecode(testo) as Map<String, Object?>;
@@ -391,7 +400,34 @@ class Archivio {
     }
   }
 
-  Future<void> salvaLuoghi(Map<String, Object?> j) => _p.write(key: _luoghi, value: jsonEncode(j));
+  Future<void> salvaLuoghi(Map<String, Object?> j, [String spazio = '']) =>
+      _p.write(key: _chiaveDeiLuoghi(spazio), value: jsonEncode(j));
+
+  /// Lo spazio dei luoghi dell'ultima volta: all'avvio si riparte da lì,
+  /// senza aspettare che qualcuno lo ridica.
+  Future<String> spazioDeiLuoghi() async => await _p.read(key: _spazioDeiLuoghi) ?? '';
+
+  Future<void> salvaSpazioDeiLuoghi(String spazio) =>
+      spazio.isEmpty ? _p.delete(key: _spazioDeiLuoghi) : _p.write(key: _spazioDeiLuoghi, value: spazio);
+
+  /// I luoghi di prima degli spazi — quelli comuni a tutti — passano a
+  /// [spazio], **una volta sola**: al primo che arriva.
+  ///
+  /// Chi aveva salvato Casa, Lavoro e le sue mete non deve ritrovarsi a mani
+  /// vuote; ma da lì in poi quei luoghi sono suoi e basta, e a un altro
+  /// spazio non arrivano. Per questo i comuni si tolgono dopo averli copiati,
+  /// e resta scritto chi li ha presi.
+  Future<void> ereditaILuoghi(String spazio) async {
+    if (spazio.isEmpty) return;
+    if (await _p.read(key: _luoghiEreditati) != null) return;
+    final comuni = await _p.read(key: _luoghi);
+    final chiave = _chiaveDeiLuoghi(spazio);
+    if (comuni != null) {
+      if (await _p.read(key: chiave) == null) await _p.write(key: chiave, value: comuni);
+    }
+    await _p.write(key: _luoghiEreditati, value: spazio);
+    if (comuni != null) await _p.delete(key: _luoghi);
+  }
 
   /// I viaggi pianificati di GdANav da sola, come JSON (dentro GdAHome
   /// stanno nella casa).
