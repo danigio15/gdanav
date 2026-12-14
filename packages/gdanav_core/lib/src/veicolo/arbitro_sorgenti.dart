@@ -99,6 +99,20 @@ class ArbitroSorgenti {
     _consumoDopo[tipo] = 0;
   }
 
+  /// Una sorgente che non ha più un'auto da raccontare: via la sua ultima
+  /// lettura, la sua ora e la stima fatta dopo di lei.
+  ///
+  /// Dal campo: «se seleziono una plancia dove non c'è l'auto, nel navigatore
+  /// restano i dati dell'auto». L'ultima lettura di una sorgente vale per
+  /// quanto è vecchia ([statoAttuale]): senza questo restava lì, con la sua
+  /// batteria e il suo «2 h fa», anche quando l'auto non c'era più. Le altre
+  /// sorgenti non si toccano: tolta questa, vale la più recente fra loro.
+  void dimentica(TipoSorgente tipo) {
+    _ultime.remove(tipo);
+    _quando.remove(tipo);
+    _consumoDopo.remove(tipo);
+  }
+
   /// Il motore (la guida) lo chiama man mano che l'auto consuma, in kWh.
   ///
   /// Con [ora] il consumo non si conta per le letture ancora fresche: quelle

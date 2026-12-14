@@ -62,6 +62,238 @@ void main() {
     dopo.dispose();
   });
 
+  /* «Se seleziono una plancia dove non c'è l'auto, nel navigatore restano i
+   * dati dell'auto»: il modello, la batteria, l'autonomia e «Ultimo dato da
+   * GdAHome · 2 h fa». GdAHome toglieva la sua ultima lettura, ma nessuno lo
+   * veniva a sapere: l'arbitro la teneva per quanto era vecchia, e l'auto
+   * messa dalla plancia restava l'auto scelta. */
+  group('la plancia senza auto', () {
+    // Due auto del catalogo, prese per come la plancia le scriverebbe (marca,
+    // modello, capacità) e non per nome: quella della plancia e quella scelta
+    // a mano.
+    bool siRitrova(ProfiloVeicolo v) => veicoloPerNome(v.marca, v.modello, kwh: v.capacitaUtileKwh)?.id == v.id;
+    final dellaPlancia = catalogoVeicoli.firstWhere(siRitrova);
+    final aMano = catalogoVeicoli.lastWhere((v) => siRitrova(v) && v.marca != dellaPlancia.marca);
+    AutoDiGdahome scritta(ProfiloVeicolo v) =>
+        AutoDiGdahome(marca: v.marca, modello: v.modello, kwh: v.capacitaUtileKwh);
+    String chiave(ProfiloVeicolo v) => '${v.marca}|${v.modello}|${v.capacitaUtileKwh}';
+    StatoAuto lettura(double batteria, {Duration fa = Duration.zero}) => StatoAuto(
+      sorgente: TipoSorgente.gdahome,
+      letto: DateTime.now().subtract(fa),
+      batteria: batteria,
+      autonomiaKm: 250,
+    );
+
+    test('la fonte dimentica l\'auto, la lettura e i dati del consumo, e lo dice', () {
+      final g = SorgenteGdahome()
+        ..descrivi(scritta(dellaPlancia))
+        ..datiDelConsumo = {'energia_kwh': 30.0}
+        ..manda(lettura(72));
+      expect(g.ultima?.energiaKwh, 30);
+      var avvisi = 0;
+      g.addListener(() => avvisi++);
+
+      g.dimentica();
+      expect(g.auto, isNull);
+      expect(g.ultima, isNull);
+      expect(g.autoDetta, isTrue);
+      expect(avvisi, 1);
+      // Già dimenticata: niente da dire di nuovo, nemmeno a `descrivi(null)`.
+      g
+        ..dimentica()
+        ..descrivi(null);
+      expect(avvisi, 1);
+
+      // Un'auto che arriva dopo non eredita l'energia di quella di prima.
+      g
+        ..descrivi(scritta(aMano))
+        ..manda(lettura(50));
+      expect(g.ultima?.batteria, 50);
+      expect(g.ultima?.energiaKwh, isNull);
+    });
+
+    test('via la lettura, anche vecchia, e l\'auto che aveva messo GdAHome', () async {
+      final g = SorgenteGdahome()
+        ..collegamento(true)
+        ..descrivi(scritta(dellaPlancia))
+        ..manda(lettura(72, fa: const Duration(hours: 2)));
+      final auto = GestoreAuto(archivio: Archivio(), gdahome: g);
+      await auto.avvia();
+      await pumpEventQueue();
+      expect(auto.veicolo.id, dellaPlancia.id);
+      expect(auto.veicoloScelto, isTrue);
+      expect(auto.stato?.batteria, 72);
+
+      // Si sceglie una plancia senza auto.
+      g.dimentica();
+      await pumpEventQueue();
+      expect(auto.stato, isNull);
+      expect(auto.autonomiaKm(), isNull);
+      expect(auto.veicolo.id, ProfiloVeicolo.esempio.id);
+      expect(auto.veicoloScelto, isFalse);
+      expect(auto.elettricaConfigurata, isFalse);
+      expect(auto.percheSenzaDati, contains('non c\'è un\'auto elettrica'));
+      auto.dispose();
+
+      // Anche riaprendo l'app, prima che GdAHome dica qualcosa.
+      final poi = SorgenteGdahome();
+      final dopo = GestoreAuto(archivio: Archivio(), gdahome: poi);
+      await dopo.avvia();
+      await pumpEventQueue();
+      expect(dopo.veicolo.id, ProfiloVeicolo.esempio.id);
+      expect(dopo.veicoloScelto, isFalse);
+      expect(dopo.stato, isNull);
+
+      // Si torna alla plancia con l'auto: torna lei, coi suoi dati.
+      poi
+        ..descrivi(scritta(dellaPlancia))
+        ..manda(lettura(70));
+      await pumpEventQueue();
+      expect(dopo.veicolo.id, dellaPlancia.id);
+      expect(dopo.veicoloScelto, isTrue);
+      expect(dopo.stato?.batteria, 70);
+      dopo.dispose();
+    });
+
+    test('anche da una GdAHome di prima, che toglie la lettura e dice solo «nessuna auto»', () async {
+      final g = SorgenteGdahome()
+        ..descrivi(scritta(dellaPlancia))
+        ..manda(lettura(72));
+      final auto = GestoreAuto(archivio: Archivio(), gdahome: g);
+      await auto.avvia();
+      await pumpEventQueue();
+      expect(auto.stato?.batteria, 72);
+
+      g
+        ..ultima = null
+        ..descrivi(null);
+      await pumpEventQueue();
+      expect(auto.stato, isNull);
+      expect(auto.veicolo.id, ProfiloVeicolo.esempio.id);
+      expect(auto.veicoloScelto, isFalse);
+      auto.dispose();
+    });
+
+    test('resta la batteria scritta a mano', () async {
+      final g = SorgenteGdahome()
+        ..descrivi(scritta(dellaPlancia))
+        ..manda(lettura(72));
+      final auto = GestoreAuto(archivio: Archivio(), gdahome: g);
+      await auto.avvia();
+      auto.manuale.imposta(55);
+      await pumpEventQueue();
+      expect(auto.stato?.sorgente, TipoSorgente.gdahome);
+
+      g.dimentica();
+      await pumpEventQueue();
+      expect(auto.stato?.sorgente, TipoSorgente.manuale);
+      expect(auto.stato?.batteria, 55);
+      auto.dispose();
+    });
+
+    test('un\'auto scelta a mano non si toglie', () async {
+      final g = SorgenteGdahome()
+        ..descrivi(scritta(dellaPlancia))
+        ..manda(lettura(72));
+      final auto = GestoreAuto(archivio: Archivio(), gdahome: g);
+      await auto.avvia();
+      await pumpEventQueue();
+      expect(auto.veicolo.id, dellaPlancia.id);
+      await auto.scegliVeicolo(aMano);
+
+      g.dimentica();
+      await pumpEventQueue();
+      expect(auto.stato, isNull);
+      expect(auto.veicolo.id, aMano.id);
+      expect(auto.veicoloScelto, isTrue);
+
+      // E se l'auto della plancia torna, è la stessa di prima: la scelta a
+      // mano resta, come quando non se n'era mai andata.
+      g
+        ..descrivi(scritta(dellaPlancia))
+        ..manda(lettura(71));
+      await pumpEventQueue();
+      expect(auto.veicolo.id, aMano.id);
+      expect(auto.stato?.batteria, 71);
+      auto.dispose();
+
+      // Anche riaprendo l'app su una plancia senza auto.
+      final poi = SorgenteGdahome();
+      final dopo = GestoreAuto(archivio: Archivio(), gdahome: poi);
+      await dopo.avvia();
+      poi.descrivi(null);
+      await pumpEventQueue();
+      expect(dopo.veicolo.id, aMano.id);
+      expect(dopo.veicoloScelto, isTrue);
+      dopo.dispose();
+    });
+
+    test('l\'auto scelta a mano che GdAHome aveva sostituito torna', () async {
+      final g = SorgenteGdahome();
+      final auto = GestoreAuto(archivio: Archivio(), gdahome: g);
+      await auto.avvia();
+      await auto.scegliVeicolo(aMano);
+
+      // Nella plancia arriva un'auto: da adesso è lei.
+      g
+        ..descrivi(scritta(dellaPlancia))
+        ..manda(lettura(72));
+      await pumpEventQueue();
+      expect(auto.veicolo.id, dellaPlancia.id);
+
+      // E quando sparisce torna quella di prima, non il profilo d'esempio.
+      g.dimentica();
+      await pumpEventQueue();
+      expect(auto.stato, isNull);
+      expect(auto.veicolo.id, aMano.id);
+      expect(auto.veicoloScelto, isTrue);
+      auto.dispose();
+
+      final dopo = GestoreAuto(archivio: Archivio(), gdahome: SorgenteGdahome());
+      await dopo.avvia();
+      await pumpEventQueue();
+      expect(dopo.veicolo.id, aMano.id);
+      expect(dopo.veicoloScelto, isTrue);
+      dopo.dispose();
+    });
+
+    test('all\'avvio l\'auto salvata resta finché GdAHome non dice che non c\'è più', () async {
+      // Un'installazione di prima: l'auto messa dalla plancia è salvata, ma
+      // senza scritto chi l'ha messa.
+      preparaPiattaforma(portachiavi: {'veicolo': dellaPlancia.id, 'auto_gdahome': chiave(dellaPlancia)});
+      final g = SorgenteGdahome();
+      final auto = GestoreAuto(archivio: Archivio(), gdahome: g);
+      await auto.avvia();
+      // La casa non ha ancora risposto, anche se il filo c'è: non si sa
+      // niente, e non si tocca niente.
+      g.collegamento(true);
+      await pumpEventQueue();
+      expect(auto.veicolo.id, dellaPlancia.id);
+      expect(auto.veicoloScelto, isTrue);
+
+      // La plancia di adesso non ha un'auto.
+      g.descrivi(null);
+      await pumpEventQueue();
+      expect(auto.veicolo.id, ProfiloVeicolo.esempio.id);
+      expect(auto.veicoloScelto, isFalse);
+      expect(await Archivio().veicoloScelto(), isFalse);
+      expect(await Archivio().autoGdahome(), isNull);
+      auto.dispose();
+    });
+
+    test('in un\'installazione di prima un\'auto diversa da quella della plancia è scelta a mano', () async {
+      preparaPiattaforma(portachiavi: {'veicolo': aMano.id, 'auto_gdahome': chiave(dellaPlancia)});
+      final g = SorgenteGdahome();
+      final auto = GestoreAuto(archivio: Archivio(), gdahome: g);
+      await auto.avvia();
+      g.descrivi(null);
+      await pumpEventQueue();
+      expect(auto.veicolo.id, aMano.id);
+      expect(auto.veicoloScelto, isTrue);
+      auto.dispose();
+    });
+  });
+
   testWidgets('nell\'app GdANav da sola la voce dice come si accende', (tester) async {
     final auto = GestoreAuto(archivio: Archivio());
     expect(riassuntoGdahome(auto), 'Automatica dentro l\'app GdAHome');

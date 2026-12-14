@@ -71,6 +71,49 @@ void main() {
     expect(a.statoAttuale(ora), isNull);
   });
 
+  group('una sorgente dimenticata (dal campo: la plancia senza auto, e nel navigatore restano i suoi dati)', () {
+    test('la sua lettura non vale più, nemmeno vecchia, e nemmeno la stima fatta dopo', () {
+      final a = nuovo()
+        ..registra(lettura(TipoSorgente.gdahome, 64, const Duration(hours: 2)))
+        ..registraConsumo(6)
+        ..dimentica(TipoSorgente.gdahome);
+      expect(a.statoAttuale(ora), isNull);
+      // Nemmeno a chiederla per nome.
+      a.modalita = const Fissa(TipoSorgente.gdahome);
+      expect(a.statoAttuale(ora), isNull);
+    });
+
+    test('le altre restano: vale la batteria scritta a mano, con la sua stima', () {
+      final a = nuovo()
+        ..registra(lettura(TipoSorgente.manuale, 90, const Duration(hours: 3)))
+        ..registra(lettura(TipoSorgente.gdahome, 64, const Duration(minutes: 1)))
+        ..registraConsumo(6) // 6 kWh su 60 = 10 punti
+        ..dimentica(TipoSorgente.gdahome);
+      final s = a.statoAttuale(ora)!;
+      expect(s.stimataDa, TipoSorgente.manuale);
+      expect(s.batteria, closeTo(80, 1e-9));
+    });
+
+    test('se l\'auto torna, la sua prima lettura vale come una prima lettura', () {
+      final a = nuovo()
+        ..registra(lettura(TipoSorgente.gdahome, 64, const Duration(minutes: 1)))
+        ..registraConsumo(6)
+        ..dimentica(TipoSorgente.gdahome)
+        // Anche una più vecchia di quella dimenticata: non c'è più niente con cui confrontarla.
+        ..registra(lettura(TipoSorgente.gdahome, 70, const Duration(minutes: 2)));
+      final s = a.statoAttuale(ora)!;
+      expect(s.sorgente, TipoSorgente.gdahome);
+      expect(s.batteria, 70);
+    });
+
+    test('dimenticare una sorgente che non ha detto niente non fa niente', () {
+      final a = nuovo()
+        ..registra(lettura(TipoSorgente.manuale, 90, const Duration(minutes: 1)))
+        ..dimentica(TipoSorgente.gdahome);
+      expect(a.statoAttuale(ora)!.batteria, 90);
+    });
+  });
+
   group('i dati dell\'auto contro la stima (dal campo: auto 23% e 95 km, GdANav 21% e 88 km)', () {
     StatoAuto daCasa(double batteria, double km, Duration fa) => StatoAuto(
           sorgente: TipoSorgente.gdahome,

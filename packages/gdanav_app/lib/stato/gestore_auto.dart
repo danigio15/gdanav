@@ -374,21 +374,118 @@ class GestoreAuto extends ChangeNotifier {
   /// l'auto della plancia resta la stessa, invece, una scelta fatta a mano in
   /// «La tua auto» non si tocca: GdAHome può aver scritto un modello che il
   /// catalogo non ha, o una versione vicina.
+  ///
+  /// E quando nella plancia l'auto non c'è più, se ne va anche da qui
+  /// ([_senzaAutoDiGdahome]).
+  ///
+  /// Un giro alla volta: la fonte avvisa a ogni lettura, e un'auto che
+  /// sparisce e torna (si cambia plancia e si torna indietro) non deve
+  /// trovare a metà quello che il giro di prima sta ancora scrivendo. Chi
+  /// avvisa mentre un giro è in corso ne fa fare un altro subito dopo, con
+  /// quello che la fonte dice allora.
   Future<void> _autoDaGdahome() async {
-    final a = gdahome?.auto;
-    if (a == null) return;
+    if (_seguendoGdahome) {
+      _ancoraGdahome = true;
+      return;
+    }
+    _seguendoGdahome = true;
+    try {
+      do {
+        _ancoraGdahome = false;
+        await _seguiGdahome();
+      } while (_ancoraGdahome);
+    } finally {
+      _seguendoGdahome = false;
+    }
+  }
+
+  bool _seguendoGdahome = false;
+  bool _ancoraGdahome = false;
+
+  Future<void> _seguiGdahome() async {
+    final g = gdahome;
+    if (g == null) return;
+    final a = g.auto;
+    if (a == null) {
+      // Finché GdAHome non ha detto niente non si tocca niente: all'avvio la
+      // casa risponde un momento dopo, e l'auto salvata vale ancora.
+      if (g.autoDetta) await _senzaAutoDiGdahome();
+      return;
+    }
     final chiave = '${a.marca}|${a.modello}|${a.kwh ?? ''}';
     final prima = _autoGdahomeVista ??= await archivio.autoGdahome() ?? '';
     if (chiave == prima && veicolo.id != ProfiloVeicolo.esempio.id) return;
     _autoGdahomeVista = chiave;
     await archivio.salvaAutoGdahome(chiave);
     final v = veicoloPerNome(a.marca, a.modello, kwh: a.kwh);
-    if (v != null && v.id != veicolo.id) await scegliVeicolo(v);
+    if (v == null || v.id == veicolo.id) return;
+    // Un'auto scelta a mano si ricorda: torna quando dalla plancia l'auto
+    // sparisce. Quella messa dall'auto di prima della plancia no.
+    if (veicoloScelto && !await _messaDaGdahome(prima)) await archivio.salvaVeicoloPrimaDiGdahome(_scheda.id);
+    await _mettiVeicolo(v);
+    await archivio.salvaVeicoloDaGdahome(v.id);
   }
 
   String? _autoGdahomeVista;
 
+  /// Nella plancia di GdAHome non c'è (più) un'auto: tolta, sezione Auto
+  /// spenta, o scelta una plancia che non ne ha.
+  ///
+  /// Dal campo: «se seleziono una plancia dove non c'è l'auto, nel navigatore
+  /// restano i dati dell'auto». Restavano la sua ultima lettura, nell'arbitro
+  /// (che la tiene per quanto è vecchia: «Ultimo dato da GdAHome · 2 h fa»),
+  /// e il suo modello come auto scelta. Adesso la lettura si dimentica — vale
+  /// la batteria scritta a mano, se c'è, se no la scheda dice perché non ci
+  /// sono dati ([percheSenzaDati]) — e il modello se ne va **solo se l'aveva
+  /// messo GdAHome**: torna l'auto scelta a mano che aveva sostituito, o
+  /// nessuna (il profilo d'esempio). Un'auto scelta a mano non si toglie mai.
+  Future<void> _senzaAutoDiGdahome() async {
+    arbitro.dimentica(TipoSorgente.gdahome);
+    _aggiorna();
+    final vista = _autoGdahomeVista ??= await archivio.autoGdahome() ?? '';
+    if (!await _messaDaGdahome(vista)) return;
+    final prima = veicoloPerId(await archivio.veicoloPrimaDiGdahome() ?? '');
+    if (prima != null) {
+      await scegliVeicolo(prima);
+    } else {
+      _scheda = ProfiloVeicolo.esempio;
+      _veicolo = _scheda.conCapacitaDi(stato);
+      veicoloScelto = false;
+      arbitro.capacitaUtileKwh = _scheda.capacitaUtileKwh;
+      await archivio.salvaVeicolo(null);
+      await archivio.salvaVeicoloDaGdahome(null);
+      notifyListeners();
+    }
+    // Se quell'auto torna nella plancia, torna anche qui.
+    _autoGdahomeVista = '';
+    await archivio.salvaAutoGdahome(null);
+  }
+
+  /// Se l'auto scelta adesso l'ha messa la plancia di GdAHome, e non chi usa
+  /// l'app. [vista] è l'ultima auto vista nella plancia (`Archivio.autoGdahome`).
+  ///
+  /// Un'installazione di prima non lo scriveva: lì vale «è quella che il
+  /// catalogo dà per l'ultima auto vista nella plancia».
+  Future<bool> _messaDaGdahome(String vista) async {
+    if (!veicoloScelto) return false;
+    final chi = await archivio.veicoloDaGdahome();
+    if (chi != null) return chi == _scheda.id;
+    final parti = vista.split('|');
+    if (parti.length < 3) return false;
+    final modello = parti.sublist(1, parti.length - 1).join('|');
+    return veicoloPerNome(parti.first, modello, kwh: double.tryParse(parti.last))?.id == _scheda.id;
+  }
+
+  /// Un'auto scelta a mano, in «La tua auto».
   Future<void> scegliVeicolo(ProfiloVeicolo v) async {
+    await _mettiVeicolo(v);
+    // Da adesso è una scelta di chi usa l'app: non se ne va con l'auto della
+    // plancia di GdAHome, e non c'è più un'auto di prima da rimettere.
+    await archivio.salvaVeicoloDaGdahome(Archivio.sceltoAMano);
+    await archivio.salvaVeicoloPrimaDiGdahome(null);
+  }
+
+  Future<void> _mettiVeicolo(ProfiloVeicolo v) async {
     _scheda = v;
     _veicolo = v.conCapacitaDi(stato);
     veicoloScelto = true;

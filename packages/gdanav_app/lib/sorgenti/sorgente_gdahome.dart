@@ -137,10 +137,39 @@ class SorgenteGdahome extends ChangeNotifier implements SorgenteDatiAuto {
     }
   }
 
-  /// Quale auto c'è nella plancia; `null` se non ce n'è nessuna.
+  /// Quale auto c'è nella plancia; `null` se non ce n'è nessuna, e allora si
+  /// dimentica anche quello che l'auto di prima aveva detto ([dimentica]).
   void descrivi(AutoDiGdahome? auto) {
+    if (auto == null) {
+      dimentica();
+      return;
+    }
     if (auto == _auto) return;
     _auto = auto;
+    _autoDetta = true;
+    notifyListeners();
+  }
+
+  /// Se GdAHome ha già detto quale auto c'è nella plancia, o che non ce n'è:
+  /// prima, [auto] è `null` solo perché non si sa ancora (la casa non ha
+  /// ancora risposto), e non c'è niente da togliere.
+  bool get autoDetta => _autoDetta;
+  bool _autoDetta = false;
+
+  /// Nella plancia non c'è più un'auto (tolta, sezione Auto spenta, o scelta
+  /// una plancia che non ne ha): via l'auto, la sua ultima lettura e i suoi
+  /// dati del consumo, e lo si dice a chi ascolta.
+  ///
+  /// Dal campo: «se seleziono una plancia dove non c'è l'auto, nel navigatore
+  /// restano i dati dell'auto». GdAHome metteva [ultima] a `null`, ma un campo
+  /// non avvisa nessuno: chi aveva già preso la lettura ([GestoreAuto], col
+  /// suo arbitro) se la teneva, col modello, la batteria e «2 h fa».
+  void dimentica() {
+    if (_autoDetta && _auto == null && ultima == null && _consumo.isEmpty) return;
+    _auto = null;
+    _autoDetta = true;
+    ultima = null;
+    _consumo = const {};
     notifyListeners();
   }
 

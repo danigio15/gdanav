@@ -31,6 +31,8 @@ class Archivio {
   static const _segnaposto = 'segnaposto';
   static const _luoghi = 'luoghi';
   static const _autoGdahome = 'auto_gdahome';
+  static const _veicoloDaGdahome = 'veicolo_da_gdahome';
+  static const _veicoloPrimaDiGdahome = 'veicolo_prima_di_gdahome';
   static const _telefono = 'licenza_telefono';
   static const _gettone = 'licenza_gettone';
   static const _ztl = 'ztl';
@@ -84,7 +86,9 @@ class Archivio {
   /// L'auto scelta; il profilo d'esempio finché non se ne sceglie una.
   Future<ProfiloVeicolo> veicolo() async => veicoloPerId(await _p.read(key: _veicolo) ?? '') ?? ProfiloVeicolo.esempio;
 
-  Future<void> salvaVeicolo(ProfiloVeicolo v) => _p.write(key: _veicolo, value: v.id);
+  /// Con `null` si torna a nessuna auto scelta: il profilo d'esempio.
+  Future<void> salvaVeicolo(ProfiloVeicolo? v) =>
+      v == null ? _p.delete(key: _veicolo) : _p.write(key: _veicolo, value: v.id);
 
   /// Se un'auto è stata scelta davvero (a mano o dalla plancia di GdAHome):
   /// finché no, [veicolo] è solo il profilo d'esempio.
@@ -94,7 +98,30 @@ class Archivio {
   /// quando cambia, cambia anche la tua auto.
   Future<String?> autoGdahome() => _p.read(key: _autoGdahome);
 
-  Future<void> salvaAutoGdahome(String chiave) => _p.write(key: _autoGdahome, value: chiave);
+  /// Con `null` la si dimentica: se quell'auto torna nella plancia, vale
+  /// come un'auto nuova.
+  Future<void> salvaAutoGdahome(String? chiave) =>
+      chiave == null ? _p.delete(key: _autoGdahome) : _p.write(key: _autoGdahome, value: chiave);
+
+  /// Quello che [veicoloDaGdahome] dice di un'auto scelta a mano.
+  static const sceltoAMano = '-';
+
+  /// Chi ha messo l'auto scelta: l'id dell'auto, se l'ha messa la plancia di
+  /// GdAHome; [sceltoAMano] se è stata scelta in «La tua auto»; `null` se non
+  /// si sa (un'installazione di prima, che non lo scriveva). Serve quando
+  /// dalla plancia l'auto sparisce: quella messa da GdAHome se ne va con lei,
+  /// quella scelta a mano resta.
+  Future<String?> veicoloDaGdahome() => _p.read(key: _veicoloDaGdahome);
+
+  Future<void> salvaVeicoloDaGdahome(String? id) =>
+      id == null ? _p.delete(key: _veicoloDaGdahome) : _p.write(key: _veicoloDaGdahome, value: id);
+
+  /// L'auto scelta a mano che la plancia di GdAHome ha sostituito con la sua:
+  /// torna quando dalla plancia l'auto sparisce.
+  Future<String?> veicoloPrimaDiGdahome() => _p.read(key: _veicoloPrimaDiGdahome);
+
+  Future<void> salvaVeicoloPrimaDiGdahome(String? id) =>
+      id == null ? _p.delete(key: _veicoloPrimaDiGdahome) : _p.write(key: _veicoloPrimaDiGdahome, value: id);
 
   /// Auto elettrica (con soste di ricarica e batteria) o termica
   /// (benzina, diesel, GPL, ibrida): navigatore normale. Di base elettrica.
