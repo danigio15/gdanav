@@ -1055,8 +1055,15 @@ object PonteAuto {
     /** Chi la mostra: gli si consegna il JavaScript che arriva dal telefono. */
     @Volatile var scena3d: ((String) -> Unit)? = null
 
-    /** Un messaggio della pagina 3D, per la regia sul telefono. */
-    fun dalla3d(testo: String) = principale.post { canale?.invokeMethod("dalla3d", mapOf("testo" to testo)) }
+    /**
+     * Un messaggio della pagina 3D, per la regia sul telefono. Il resoconto
+     * del ritmo si ferma qui, nella diagnosi ([DiagnosiCalore]): alla regia
+     * non serve.
+     */
+    fun dalla3d(testo: String) {
+        if (DiagnosiCalore.guarda(testo)) return
+        principale.post { canale?.invokeMethod("dalla3d", mapOf("testo" to testo)) }
+    }
 
     /** Come la vede l'auto: giorno o notte, la vista, quanto coprono le schede (in punti). */
     fun stato3d(notte: Boolean, vista: String, sopra: Double, sinistra: Double, destra: Double, zoom: Double) =

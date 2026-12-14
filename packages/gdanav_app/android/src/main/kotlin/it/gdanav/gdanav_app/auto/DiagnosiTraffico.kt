@@ -67,6 +67,7 @@ object DiagnosiTraffico {
         scena = null
         sceneAperte.set(0)
         inizio = System.currentTimeMillis()
+        DiagnosiCalore.inizia(context)
         ascoltaErrori()
     }
 
@@ -215,6 +216,8 @@ object DiagnosiTraffico {
         put("quando", quando)
         // Un testo, non un oggetto: così passa dal canale com'è.
         put("scena3d", scena ?: JSONObject.NULL)
+        // Il calore del telefono e i fotogrammi veri della scena ([DiagnosiCalore]).
+        put("calore", DiagnosiCalore.comeTesto() ?: JSONObject.NULL)
     }
 
     private fun letto(): JSONObject? = try {

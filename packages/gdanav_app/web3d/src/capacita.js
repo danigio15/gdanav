@@ -207,3 +207,38 @@ export class Ritmo {
     }
   }
 }
+
+/** Ogni quanto la scena sull'auto dice quanti fotogrammi ha disegnato davvero ([resocontoDelRitmo]). */
+export const RESOCONTO_MS = 15000;
+
+/**
+ * Il resoconto del ritmo, per la diagnosi sul telefono (`DiagnosiCalore.kt`).
+ *
+ * «Il telefono si surriscalda.» Quanti fotogrammi al secondo vuole la scena
+ * lo si sa ([fpsInAuto]); quanti ne fa davvero, col telefono caldo, no. Qui:
+ * i [disegnati] negli ultimi [ms], quanti ne voleva al secondo adesso
+ * ([passo], ms), a che velocità si andava — dalla strada fatta ([da], [a]:
+ * metri lungo il percorso) se si sa, sennò quella di adesso ([velocita],
+ * m/s) —, il [livello] di carico e quanto pesa la scena. `null` se la
+ * finestra non dice niente (l'orologio fermo).
+ */
+export function resocontoDelRitmo({ disegnati, ms, passo, da = null, a = null, velocita = 0, livello = 0, telefono = false, nascosta = false, msDisegno = null, larghezza = 0, altezza = 0, triangoli = 0 }) {
+  if (!(ms > 0)) return null;
+  const uno = (v) => Math.round(v * 10) / 10;
+  const secondi = ms / 1000;
+  const fatta = Number.isFinite(da) && Number.isFinite(a) ? Math.abs(a - da) / secondi : null;
+  const v = fatta ?? (Number.isFinite(velocita) ? Math.max(0, velocita) : 0);
+  return {
+    fotogrammi: Math.max(0, Math.round(disegnati) || 0),
+    secondi: uno(secondi),
+    ...(passo > 0 ? { voluti: uno(1000 / passo) } : {}),
+    velocita: uno(v),
+    livello,
+    telefono: telefono === true,
+    nascosta: nascosta === true,
+    ...(Number.isFinite(msDisegno) ? { ms: uno(msDisegno) } : {}),
+    larghezza,
+    altezza,
+    triangoli,
+  };
+}

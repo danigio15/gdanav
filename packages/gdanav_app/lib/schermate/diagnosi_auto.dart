@@ -88,6 +88,15 @@ class DiagnosiAuto extends StatelessWidget {
               child: Text('Il traffico sull\'auto', style: t.titleMedium),
             ),
             for (final (titolo, ok, dettaglio) in vociTraffico(d['traffico'])) voce(titolo, ok, dettaglio),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Text('Il calore in guida', style: t.titleMedium),
+            ),
+            for (final (titolo, ok, dettaglio) in vociCalore(switch (d['traffico']) {
+              final Map m => m['calore'],
+              _ => null,
+            }))
+              voce(titolo, ok, dettaglio),
           ],
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -248,6 +257,117 @@ List<(String, bool?, String)> vociScena3d(Object? testo) {
         if (quando > 0) 'Alle ${_ora(DateTime.fromMillisecondsSinceEpoch(quando))}.',
       ].join('\n'),
     ),
+  ];
+}
+
+/// Quanto scaldava il telefono e quanti fotogrammi faceva davvero la scena
+/// 3D sull'auto nell'ultimo viaggio (`DiagnosiCalore.kt`): lo stato termico
+/// di Android, il margine prima della frenata, i gradi della batteria, per
+/// quanto la scena si è alleggerita, i fotogrammi al secondo in marcia e da
+/// fermi.
+///
+/// «Il telefono si surriscalda»: da fuori non si vede né quanto caldo sente
+/// Android né quanto disegna la scena. Qui sì, e basta una foto di questa
+/// scheda per saperlo.
+List<(String, bool?, String)> vociCalore(Object? testo) {
+  const niente = [('Non ancora misurato', null, 'Guida qualche minuto con la mappa 3D sull\'auto, poi torna qui.')];
+  if (testo is! String || testo.isEmpty) return niente;
+  final Object? letto;
+  try {
+    letto = jsonDecode(testo);
+  } on FormatException {
+    return niente;
+  }
+  if (letto is! Map || letto.isEmpty) return niente;
+  final Map j = letto;
+  double? n(String k, [Map? da]) => ((da ?? j)[k] as num?)?.toDouble();
+  int i(String k, [Map? da]) => ((da ?? j)[k] as num?)?.toInt() ?? 0;
+  String v(double? x, [int cifre = 1]) => x == null ? '?' : x.toStringAsFixed(cifre).replaceAll('.', ',');
+  String durata(int secondi) => secondi < 90 ? '$secondi s' : '${(secondi / 60).round()} min';
+  String stato(int? s) => switch (s) {
+    null => '?',
+    0 => 'normale',
+    1 => 'tiepido',
+    2 => 'caldo',
+    3 => 'molto caldo',
+    4 => 'critico',
+    _ => 'emergenza',
+  };
+
+  final statoMassimo = (j['stato_massimo'] as num?)?.toInt();
+  final margineMassimo = n('margine_massimo');
+  final batteriaMassima = n('batteria_massima');
+  final cariche = i('cariche');
+  final carica = [
+    if (cariche & 4 != 0) 'senza fili',
+    if (cariche & 2 != 0) 'USB',
+    if (cariche & 1 != 0) 'presa',
+    if (cariche & 8 != 0) 'base',
+  ];
+  final inizio = i('inizio'), quando = i('quando');
+  final calore = [
+    if (inizio > 0 && quando > 0)
+      'Dalle ${_ora(DateTime.fromMillisecondsSinceEpoch(inizio))} alle ${_ora(DateTime.fromMillisecondsSinceEpoch(quando))}.',
+    statoMassimo == null
+        ? 'Android non dice lo stato termico (serve Android 10).'
+        : 'Android: al massimo «${stato(statoMassimo)}», all\'ultimo «${stato((j['stato'] as num?)?.toInt())}».',
+    if (margineMassimo != null)
+      'Margine prima della frenata: fino a ${v(margineMassimo, 2)}, all\'ultimo ${v(n('margine'), 2)} '
+          '(a 1 Android frena; la scena si alleggerisce da 0,85).',
+    if (batteriaMassima != null)
+      'Batteria: da ${v(n('batteria_prima'))} fino a ${v(batteriaMassima)} °C, all\'ultimo ${v(n('batteria'))} °C; '
+          '${carica.isEmpty ? 'non in carica' : 'in carica (${carica.join(', ')})'}.',
+  ];
+
+  final livelli = [for (final s in (j['secondi_al_livello'] as List?) ?? const []) (s as num?)?.toInt() ?? 0];
+  int livello(int l) => l < livelli.length ? livelli[l] : 0;
+  final alleggerita = livello(1) + livello(2) + livello(3);
+  final scena = [
+    'Piena per ${durata(livello(0))}; alleggerita di uno per ${durata(livello(1))}, '
+        'di due per ${durata(livello(2))}, al minimo per ${durata(livello(3))}.',
+    if (i('secondi_in_uso') > 0) 'Col telefono in uso (vale almeno uno) per ${durata(i('secondi_in_uso'))}.',
+    if (i('secondi_nascosta') > 0) 'Con un\'altra app sullo schermo dell\'auto per ${durata(i('secondi_nascosta'))}.',
+  ];
+
+  final inMarcia = n('fps_in_marcia'), voluti = n('fps_voluti'), daFermi = n('fps_da_fermi');
+  final fotogrammi = [
+    inMarcia == null
+        ? 'In marcia: ancora troppo poco per dirlo.'
+        : 'In marcia ${v(inMarcia)} al secondo'
+              '${voluti == null ? '' : ' (ne voleva ${v(voluti)})'}'
+              '${n('fps_piu_lento') == null ? '' : '; il quarto di minuto più lento ${v(n('fps_piu_lento'))}'}'
+              ', su ${durata(i('secondi_in_marcia'))}.',
+    if (daFermi != null) 'Da fermi ${v(daFermi)} al secondo, su ${durata(i('secondi_da_fermi'))}.',
+    'Disegno ${v(n('ms_disegno'))} ms; ${i('larghezza')}×${i('altezza')} pixel; '
+        '${(i('triangoli') / 1000).round()} mila triangoli.',
+  ];
+
+  // Gli ultimi pezzi del viaggio (cinque minuti l'uno): un'ora e mezza.
+  final pezzi = [
+    for (final p in (j['pezzi'] as List?) ?? const [])
+      if (p is Map) p,
+  ];
+  final storia = [
+    for (final p in pezzi.length > 18 ? pezzi.sublist(pezzi.length - 18) : pezzi)
+      [
+        '+${i('minuto', p)} min',
+        if (p['stato'] != null) stato((p['stato'] as num).toInt()),
+        if (p['margine'] != null) 'margine ${v(n('margine', p), 2)}',
+        if (p['batteria'] != null) '${v(n('batteria', p))} °C',
+        'livello ${i('livello', p)}',
+        if (p['fps'] != null) '${v(n('fps', p))} al secondo',
+      ].join(' · '),
+  ];
+
+  return [
+    ('Calore del telefono', statoMassimo == null ? null : statoMassimo <= 1, calore.join('\n')),
+    ('Scena 3D alleggerita', livelli.isEmpty ? null : alleggerita == 0, scena.join('\n')),
+    (
+      'Fotogrammi della scena',
+      inMarcia == null || voluti == null ? null : inMarcia >= voluti * 0.8,
+      fotogrammi.join('\n'),
+    ),
+    if (storia.isNotEmpty) ('Lungo il viaggio', null, storia.join('\n')),
   ];
 }
 

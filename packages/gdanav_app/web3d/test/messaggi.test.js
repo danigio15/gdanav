@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { codeOrdinate, decodifica } from '../src/messaggi.js';
-import { FPS_IN_AUTO, PASSO_30, PASSO_60, PIXEL_IN_AUTO, Ritmo, fpsInAuto, intervalloPerLaSonda, livelloDiCarico, rapportoPixel, valutaPrestazioni, valutaWebgl } from '../src/capacita.js';
+import { FPS_IN_AUTO, PASSO_30, PASSO_60, PIXEL_IN_AUTO, RESOCONTO_MS, Ritmo, fpsInAuto, intervalloPerLaSonda, livelloDiCarico, rapportoPixel, resocontoDelRitmo, valutaPrestazioni, valutaWebgl } from '../src/capacita.js';
 
 test('i messaggi buoni passano, quelli storti no', () => {
   assert.ok(decodifica({ v: 1, tipo: 'opzioni', notte: false, vista: 'inclinata', auto: '#d62a26' }));
@@ -206,4 +206,30 @@ test('nella vista «Corsie», più vicina, i fotogrammi seguono la strada sullo 
   assert.equal(fpsInAuto(2.8, 3, false, 2 ** 2.5), 15);
   const r = new Ritmo({ fisso30: true });
   assert.equal(r.intervallo(2.8, false, 2 ** 2.5), 1000 / 30);
+});
+
+test('il resoconto del ritmo: i fotogrammi veri, per la diagnosi del calore', () => {
+  // Quindici secondi in marcia: 330 fotogrammi, ne voleva 24 al secondo, 180 metri di strada.
+  const r = resocontoDelRitmo({ disegnati: 330, ms: RESOCONTO_MS, passo: 1000 / 24, da: 1000, a: 1180, velocita: 3, livello: 1, telefono: true, msDisegno: 6.24, larghezza: 1600, altezza: 900, triangoli: 484000 });
+  assert.deepEqual(r, { fotogrammi: 330, secondi: 15, voluti: 24, velocita: 12, livello: 1, telefono: true, nascosta: false, ms: 6.2, larghezza: 1600, altezza: 900, triangoli: 484000 });
+  // Il tipo è la prima chiave del messaggio: `DiagnosiCalore.kt` lo riconosce da come comincia.
+  assert.ok(JSON.stringify({ tipo: 'ritmo', ...r }).startsWith('{"tipo":"ritmo"'));
+  // Fuori dal percorso la strada fatta non si sa: vale la velocità di adesso.
+  assert.equal(resocontoDelRitmo({ disegnati: 10, ms: 15000, passo: 50, da: null, a: 1180, velocita: 7.26 }).velocita, 7.3);
+  assert.equal(resocontoDelRitmo({ disegnati: 10, ms: 15000, passo: 50, velocita: NaN }).velocita, 0);
+  // Fermi al semaforo: la strada fatta è zero anche se la velocità di adesso non lo è più.
+  assert.equal(resocontoDelRitmo({ disegnati: 15, ms: 15000, passo: 66, da: 500, a: 500, velocita: 4 }).velocita, 0);
+  // All'indietro lungo il percorso (un ricalcolo) è strada fatta lo stesso.
+  assert.equal(resocontoDelRitmo({ disegnati: 15, ms: 10000, passo: 66, da: 500, a: 400 }).velocita, 10);
+  // Quel che non si sa non si dice.
+  const poco = resocontoDelRitmo({ disegnati: 0, ms: 15000, passo: 0 });
+  assert.equal('voluti' in poco, false);
+  assert.equal('ms' in poco, false);
+  assert.equal(poco.fotogrammi, 0);
+  assert.equal(resocontoDelRitmo({ disegnati: NaN, ms: 15000, passo: 50 }).fotogrammi, 0);
+  assert.equal(resocontoDelRitmo({ disegnati: 5, ms: 15000, passo: 50, nascosta: true }).nascosta, true);
+  // L'orologio fermo o all'indietro: niente resoconto.
+  assert.equal(resocontoDelRitmo({ disegnati: 5, ms: 0, passo: 50 }), null);
+  assert.equal(resocontoDelRitmo({ disegnati: 5, ms: -20, passo: 50 }), null);
+  assert.equal(resocontoDelRitmo({ disegnati: 5, ms: NaN, passo: 50 }), null);
 });

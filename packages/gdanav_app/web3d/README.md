@@ -96,6 +96,15 @@ la mappa scarica già (OpenFreeMap, schema OpenMapTiles).
   un'altra app sull'auto (messaggio `nascosta`) non disegna. La sonda dei
   fotogrammi conta rispetto al passo voluto (`intervalloPerLaSonda`):
   quindici voluti non sono un telefono lento.
+  Ogni quindici secondi la pagina dice quanti fotogrammi ha disegnato
+  davvero (messaggio `ritmo`, `resocontoDelRitmo`): col calore letto da
+  Android finisce nella scheda «Android Auto» del telefono
+  (`DiagnosiCalore.kt`, «Il calore in guida»).
+- **Le maschere di MapLibre** (`src/maschere.js`): prima di ogni strato
+  MapLibre ridisegna le maschere di ritaglio delle tessere, anche per gli
+  strati nascosti (da vicino, quelli della mappa di sempre). Per quelli
+  non si fa: a schermo non cambia un pixel, e sono ottanta chiamate di
+  disegno in meno a fotogramma.
 - **Sul telefono con la scena anche sull'auto** (messaggio `leggera`, da
   `Regia3d.sullAuto`): la scena del telefono segue le regole dell'auto, così
   le due scene non si contendono la scheda grafica a sessanta fotogrammi.
