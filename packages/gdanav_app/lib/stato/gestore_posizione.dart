@@ -94,6 +94,17 @@ class GestorePosizione extends ChangeNotifier {
     return velocitaKmh;
   }
 
+  /// Dove si è, se l'ultima lettura buona è di meno di [entro] fa; `null`
+  /// altrimenti. Per chi calcola un percorso: con la mappa aperta il GPS
+  /// parla già ogni secondo, e chiederne una lettura nuova apposta voleva
+  /// dire aspettarla fino a dieci secondi («è lentissimo nel calcolare il
+  /// percorso la prima volta»).
+  Punto? quiSeFresca([Duration entro = const Duration(seconds: 5)]) {
+    final t = lettoAlle;
+    if (t == null || _ora().difference(t) > entro) return null;
+    return qui;
+  }
+
   /// Se il GPS tace da almeno [d], o non ha mai parlato.
   ///
   /// Serve a dirlo sullo schermo. Una mappa ferma e una velocità vecchia

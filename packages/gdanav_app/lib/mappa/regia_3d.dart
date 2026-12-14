@@ -456,6 +456,7 @@ class Regia3d {
               velocitaStradaKmh: a?.velocitaStradaKmh ?? 0,
               allaProssimaM: a == null ? 0 : (a.prossima == null ? a.restantiM : a.allaProssimaM),
               tipoProssima: a?.prossima?.tipo,
+              corsieInAuto: inAuto && vista() == VistaMappa.corsie,
             ) +
             piuVicina +
             (zoomScelto?.call() ?? 0),

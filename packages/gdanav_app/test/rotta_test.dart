@@ -122,6 +122,22 @@ void main() {
     expect(p.rotta, 90);
   });
 
+  test('per chi calcola un percorso: dove si è, se il GPS ha appena parlato', () async {
+    // «È lentissimo nel calcolare il percorso la prima volta»: con la mappa
+    // aperta la posizione c'è già, e non se ne aspetta un'altra.
+    daMandare = [const Lettura(Punto(40.9700, 14.2060), precisioneM: 8)];
+    final p = costruisci();
+    expect(p.quiSeFresca(), isNull, reason: 'non ha ancora parlato');
+    p.avvia();
+    await Future<void>.delayed(Duration.zero);
+    expect(p.quiSeFresca(), const Punto(40.9700, 14.2060));
+    adesso = adesso.add(const Duration(seconds: 4));
+    expect(p.quiSeFresca(), const Punto(40.9700, 14.2060));
+    adesso = adesso.add(const Duration(seconds: 2));
+    expect(p.quiSeFresca(), isNull, reason: 'sei secondi fa: se ne chiede una nuova');
+    p.dispose();
+  });
+
   test("senza l'auto si torna al GPS, e da fermi resta fermo", () async {
     /* GdANav si usa anche a piedi, o con un'auto che la velocita' non la dice:
      * li' decide il GPS, come prima. Con letture a dieci metri e mezzo secondo

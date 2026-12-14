@@ -328,8 +328,19 @@ class DisponibilitaPun implements FonteDisponibilita {
 ///
 /// Se lo stato non arriva — la PUN giù, niente rete — le colonnine passano
 /// com'erano: il viaggio si calcola lo stesso.
+///
+/// E non lo si aspetta per sempre. «È lentissimo nel calcolare il percorso la
+/// prima volta»: lo stato di tutta Italia sono sette richieste in fila e
+/// quasi nove megabyte, e il primo percorso li aspettava tutti, anche per
+/// andare a venti chilometri con la batteria piena. Oltre [attesa] dalle
+/// colonnine trovate si va avanti senza: le soste scelte si controllano
+/// comunque una per una, e la lettura continua per chi la chiede dopo.
 class ColonnineConStato implements FonteColonnine {
-  ColonnineConStato(this.fonte, {required this.stati, this.inOrdine});
+  ColonnineConStato(this.fonte, {required this.stati, this.inOrdine, this.attesa});
+
+  /// Quanto si aspetta lo stato di tutta Italia, una volta trovate le
+  /// colonnine; `null`: finché arriva.
+  final Duration? attesa;
 
   final FonteColonnine fonte;
   final Future<Map<String, String>> Function() stati;
@@ -340,8 +351,12 @@ class ColonnineConStato implements FonteColonnine {
 
   @override
   Future<List<Colonnina>> lungo(List<Punto> percorso, {double distanzaKm = 3}) async {
-    final (trovate, adesso, ordinati) =
-        await (fonte.lungo(percorso, distanzaKm: distanzaKm), _stati(), _inOrdine()).wait;
+    // Lo stato parte subito, insieme alle colonnine.
+    final inArrivo = _stati();
+    final (trovate, ordinati) = await (fonte.lungo(percorso, distanzaKm: distanzaKm), _inOrdine()).wait;
+    final quanto = attesa;
+    final adesso =
+        quanto == null ? await inArrivo : await inArrivo.timeout(quanto, onTimeout: () => const <String, String>{});
     if (adesso.isEmpty) return trovate;
     return [for (final c in trovate) DisponibilitaPun.conStati(c, adesso, inOrdine: ordinati)];
   }

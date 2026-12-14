@@ -84,7 +84,7 @@ class SchermoStrade(carContext: CarContext) : Screen(carContext), DefaultLifecyc
                 .setLoading(true)
                 .build()
         }
-        for (v in s.voci) lista.addItem(riga(v))
+        for (v in s.voci) lista.addItem(rigaStrada(v))
         lista.setSelectedIndex(s.scelta.coerceIn(0, s.voci.size - 1))
         lista.setOnSelectedListener { i ->
             mostrate = s.copy(scelta = i)
@@ -100,30 +100,33 @@ class SchermoStrade(carContext: CarContext) : Screen(carContext), DefaultLifecyc
             .setNavigateAction(avvia.build())
             .build()
     }
+}
 
-    /**
-     * Una strada: nel titolo la durata (Android Auto la vuole come
-     * [DurationSpan]) e il nome; sotto da dove
-     * passa, i km e la batteria all'arrivo; poi consumo, pedaggio e traffico.
-     */
-    private fun riga(v: PonteAuto.VoceStrada): Row {
-        // Nel titolo niente colori (Android Auto non li vuole lì): il verde
-        // della strada che risparmia sta nel consumo, sotto.
-        val titolo = SpannableString("  · ${v.nome}")
-        titolo.setSpan(DurationSpan.create(v.durataS), 0, 1, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
-        val riga = Row.Builder().setTitle(titolo)
-        riga.addText(listOfNotNull(v.via.ifEmpty { null }, v.km, v.arrivo?.let { "arrivi con il $it%" }).joinToString(" · "))
-        val sotto = SpannableStringBuilder()
-        fun pezzo(t: String, colore: CarColor? = null) {
-            if (sotto.isNotEmpty()) sotto.append(" · ")
-            val da = sotto.length
-            sotto.append(t)
-            colore?.let { sotto.setSpan(ForegroundCarColorSpan.create(it), da, sotto.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE) }
-        }
-        v.consumo?.let { pezzo(if (v.risparmio != null) "$it (${v.risparmio})" else it, if (v.eco) CarColor.GREEN else null) }
-        v.pedaggio?.let { pezzo(it, if (v.paga) CarColor.YELLOW else CarColor.GREEN) }
-        v.traffico?.let { pezzo(it, if (it.startsWith("+")) CarColor.YELLOW else null) }
-        if (sotto.isNotEmpty()) riga.addText(sotto)
-        return riga.build()
+/**
+ * Una strada: nel titolo la durata (Android Auto la vuole come
+ * [DurationSpan]) e il nome; sotto da dove
+ * passa, i km e la batteria all'arrivo; poi consumo, pedaggio e traffico.
+ * La stessa riga prima di partire ([SchermoStrade]) e in guida
+ * ([SchermoPercorsiInGuida], che al nome aggiunge «in uso» e il tocco).
+ */
+internal fun rigaStrada(v: PonteAuto.VoceStrada, nome: String = v.nome, tocco: (() -> Unit)? = null): Row {
+    // Nel titolo niente colori (Android Auto non li vuole lì): il verde
+    // della strada che risparmia sta nel consumo, sotto.
+    val titolo = SpannableString("  · $nome")
+    titolo.setSpan(DurationSpan.create(v.durataS), 0, 1, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+    val riga = Row.Builder().setTitle(titolo)
+    tocco?.let { f -> riga.setOnClickListener { f() } }
+    riga.addText(listOfNotNull(v.via.ifEmpty { null }, v.km, v.arrivo?.let { "arrivi con il $it%" }).joinToString(" · "))
+    val sotto = SpannableStringBuilder()
+    fun pezzo(t: String, colore: CarColor? = null) {
+        if (sotto.isNotEmpty()) sotto.append(" · ")
+        val da = sotto.length
+        sotto.append(t)
+        colore?.let { sotto.setSpan(ForegroundCarColorSpan.create(it), da, sotto.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE) }
     }
+    v.consumo?.let { pezzo(if (v.risparmio != null) "$it (${v.risparmio})" else it, if (v.eco) CarColor.GREEN else null) }
+    v.pedaggio?.let { pezzo(it, if (v.paga) CarColor.YELLOW else CarColor.GREEN) }
+    v.traffico?.let { pezzo(it, if (it.startsWith("+")) CarColor.YELLOW else null) }
+    if (sotto.isNotEmpty()) riga.addText(sotto)
+    return riga.build()
 }

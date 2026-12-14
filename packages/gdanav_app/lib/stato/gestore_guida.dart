@@ -11,6 +11,7 @@ import 'gestore_risparmio.dart';
 import 'gestore_viaggio.dart';
 import 'scelte_avvisi.dart';
 import 'sensori_di_marcia.dart';
+import 'strade_da_qui.dart';
 import 'strade_osm.dart';
 import 'voce.dart';
 
@@ -494,6 +495,9 @@ class GestoreGuida extends ChangeNotifier {
     _sensiSveglia?.cancel();
     _sensiSveglia = null;
     _stima.dimentica();
+    _sonno.dimentica();
+    _metriDelPuntoFermo = null;
+    _dormiva = false;
     await sensori?.ferma();
     // La velocità della guida è di quando si guidava: finita, non vale più
     // («senza navigazione di nuovo fermo, non cammina»: restava lo zero
@@ -786,6 +790,49 @@ class GestoreGuida extends ChangeNotifier {
   /// La stima senza GPS è finita (tre minuti senza letture buone).
   bool get gpsPersoInGuida => attiva && _stima.persa(_ora());
 
+  /* ─── Il GPS che si addormenta a passo d'uomo ─────────────────────────────
+   *
+   * «Segna che sto ancora alla rotonda ma sono fermo nella strada che dovevo
+   * girare, nel traffico.» In coda, a passo d'uomo, il telefono si crede
+   * fermo e il suo GPS ripete il punto di quando ha rallentato (o tace, e a
+   * chiederglielo ridà quello): per la guida ogni lettura era buona, e la
+   * freccia restava lì mentre l'auto faceva decine di metri. Provato a
+   * tavolino con la scena 3D: quaranta metri indietro, ferma sulla rotonda.
+   *
+   * Il tachimetro dell'auto conta le ruote ([GpsAddormentato]): una lettura
+   * uguale a quella di prima, con l'auto che intanto ha fatto più di cinque
+   * metri, dice dove si era. Non si usa, e si va avanti lungo il percorso
+   * coi metri del tachimetro, con la stima della galleria ([StimaSenzaGps]):
+   * le manovre, la voce e la scena vanno avanti con lei. Quando il GPS dice
+   * un punto nuovo si torna a lui. Senza tachimetro non cambia niente. */
+  final _sonno = GpsAddormentato();
+
+  /// I metri lungo il percorso del punto che il GPS sta ripetendo.
+  double? _metriDelPuntoFermo;
+
+  /// Il tachimetro parla adesso se la sua ultima lettura è così fresca: una
+  /// sorgente lenta (la casa, ogni tanto) non conta le ruote.
+  static const tachimetroVivo = Duration(milliseconds: 1500);
+
+  /// Si sta scartando il GPS perché ripete un punto vecchio.
+  bool get gpsAddormentato => _dormiva;
+  var _dormiva = false;
+
+  /// Legge il tachimetro dell'auto per la stima e per il conto della strada
+  /// fatta; torna i km/h, o `null` se l'auto non li dice.
+  double? _leggiIlTachimetro(DateTime ora) {
+    final kmh = auto.velocitaAuto(), letto = auto.velocitaLettaAlle;
+    final vivo = kmh != null && letto != null && DateTime.now().difference(letto).abs() < tachimetroVivo;
+    _sonno.tachimetro(vivo ? kmh / 3.6 : null, ora);
+    if (kmh != null && letto != null && letto != _tachimetroVisto) {
+      _tachimetroVisto = letto;
+      // Con l'ora della guida, come le letture: un orologio solo.
+      _stima.tachimetro(kmh / 3.6, ora);
+    }
+    if (!vivo) _stima.tachimetroTace();
+    return kmh;
+  }
+
   void _armaStima(Duration fra) {
     _svegliaStima?.cancel();
     if (!stimaInGalleria) return;
@@ -798,11 +845,7 @@ class GestoreGuida extends ChangeNotifier {
     final g = _guida;
     if (!attiva || g == null) return;
     final ora = _ora();
-    final kmh = auto.velocitaAuto(), letto = auto.velocitaLettaAlle;
-    if (kmh != null && letto != null && letto != _tachimetroVisto) {
-      _tachimetroVisto = letto;
-      _stima.tachimetro(kmh / 3.6, letto);
-    }
+    final kmh = _leggiIlTachimetro(ora);
     if (_stima.persa(ora)) {
       // Finita: si dice una volta, e si aspetta il GPS.
       notifyListeners();
@@ -828,6 +871,28 @@ class GestoreGuida extends ChangeNotifier {
 
   Future<void> _posizione(Punto qui, {bool stimata = false}) async {
     if (!stimata) {
+      final g = _guida, ora = _ora();
+      final kmh = _leggiIlTachimetro(ora);
+      /* Il GPS ripete il punto di prima e l'auto intanto ha fatto strada: non
+       * è dove si è. Si va avanti da quel punto coi metri del tachimetro. */
+      if (g != null && attiva) {
+        final dorme = _sonno.dorme(Punto(qui.lat, qui.lon));
+        final da = _metriDelPuntoFermo;
+        if (dorme && da != null && avanzamento?.posizioneSulPercorso != null) {
+          if (!_dormiva) {
+            _dormiva = true;
+            final metri = math.min(da + _sonno.stradaDallAncora, g.lunghezzaM);
+            final gia = _stima.persa(ora) ? null : _stima.metri(ora);
+            // Mai indietro: se il GPS taceva, la stima è già andata avanti.
+            if (gia == null || metri > gia) {
+              _stima.riparti(metri: metri, alle: ora, velocitaMs: (kmh ?? 0) / 3.6);
+            }
+            _armaStima(Duration.zero);
+          }
+          return;
+        }
+        if (_dormiva && !dorme) _dormiva = false;
+      }
       final precisione = qui is PuntoInMoto ? qui.precisioneM : null;
       // Una lettura larga (in galleria, dalle celle) con una buona sulla
       // strada da poco: non dice niente di più della stima, e staccherebbe
@@ -860,8 +925,10 @@ class GestoreGuida extends ChangeNotifier {
     final a = g.aggiorna(qui);
     avanzamento = a;
     if (!stimata) {
+      // Il punto che il GPS dice da adesso: da qui si conta la strada fatta.
+      if (_sonno.puntoNuovo) _metriDelPuntoFermo = a.posizioneSulPercorso != null ? a.percorsiM : null;
       if (a.posizioneSulPercorso != null && _stima.buona(_precisioneM)) {
-        _stima.lettura(metri: a.percorsiM, alle: _lettaAlle!, velocitaMs: _velocitaMs);
+        _stima.lettura(metri: a.percorsiM, alle: _lettaAlle!, velocitaMs: _velocitaMs, dalTachimetro: kmh != null);
         _armaStima(_stima.dopo + const Duration(milliseconds: 100));
       } else if (a.posizioneSulPercorso == null) {
         // Fuori dal percorso non si stima lungo il percorso.
@@ -959,6 +1026,10 @@ class GestoreGuida extends ChangeNotifier {
       if (pagato > 0 && tutto.stimato) _pedaggioPrimaStimato = true;
     }
     _guida = Guida(nuovo);
+    // I metri del percorso di prima non sono quelli di questo.
+    _sonno.dimentica();
+    _metriDelPuntoFermo = null;
+    _dormiva = false;
     final qui = _ultimaPosizione;
     avanzamento = qui == null ? null : Guida(nuovo).aggiorna(qui);
     // Un percorso nuovo (ricalcolo, strada proposta, tappa): i sensi unici
@@ -1494,6 +1565,10 @@ class GestoreGuida extends ChangeNotifier {
   /// Una lettura vera dall'auto: si misura il consumo e, se la batteria si
   /// allontana dal piano, si ricalcolano le soste da dove si è.
   void _datiAuto() {
+    // Il tachimetro appena cambia, non una volta al secondo: frenando da
+    // trenta all'ora al passo d'uomo, un secondo di velocità vecchia sono
+    // otto metri di strada mai fatta.
+    if (attiva && _guida != null) _leggiIlTachimetro(_ora());
     final p = pronto, s = auto.stato, ora = batteriaOra;
     if (!attiva || p == null || p.soloPercorso || s == null || ora == null || !ora.misurata) return;
     final metri = avanzamento?.percorsiM ?? 0;
@@ -1743,6 +1818,79 @@ class GestoreGuida extends ChangeNotifier {
 
   /// «Resto qui»: quella strada non si ripropone.
   void restaQui() => risparmio?.resta();
+
+  /// Le strade fra cui scegliere da dove si è alla meta (il tasto «percorsi»
+  /// dell'auto, vedi `strade_da_qui.dart`). Il viaggio resta quello di
+  /// adesso: cambia solo con [prendiStradaDaQui].
+  ///
+  /// Se non ce ne sono altre (una sola, o le tappe in mezzo), la strada di
+  /// adesso si rifà da dove si è, come un ricalcolo: il tasto è anche
+  /// «ricalcola». Se invece non si sono potute chiedere non si tocca niente:
+  /// col server che non risponde il ricalcolo non arriverebbe nemmeno lui.
+  Future<StradeDaQui> cercaStradeDaQui() async {
+    StradeDaQui senza(SenzaStrade perche, {bool ricalcolato = false}) =>
+        (strade: const <PercorsoCalcolato>[], inUso: -1, perche: perche, ricalcolato: ricalcolato);
+    final niente = senza(SenzaStrade.niente);
+    final qui = _ultimaPosizione;
+    if (pronto == null || !attiva || qui == null) return niente;
+    final strade = await viaggio.stradeDaQui(qui);
+    // Mentre si chiedeva la guida è finita: non c'è più niente da scegliere.
+    final adesso = pronto;
+    if (adesso == null || !attiva) return niente;
+    if (strade == null) return senza(SenzaStrade.errore);
+    if (strade.isEmpty) {
+      final perche = viaggio.tappa != null || viaggio.tappe.isNotEmpty ? SenzaStrade.tappe : SenzaStrade.una;
+      if (ricalcolando) return senza(perche);
+      await _ricalcola();
+      return senza(perche, ricalcolato: !identical(pronto, adesso) && attiva);
+    }
+    return (strade: strade, inUso: stradaInUso(strade, adesso.viaggio.percorso), perche: null, ricalcolato: false);
+  }
+
+  /// Una delle strade di [cercaStradeDaQui], toccata: il viaggio si rifà su
+  /// quella da dove si è, senza toglierlo dallo schermo, come «Prendila»
+  /// ([prendiStrada]). [altra]: non è quella che si sta già facendo, e allora
+  /// le soste scelte a mano si lasciano, come scegliendo una strada prima di
+  /// partire (`GestoreViaggio.scegli`): stavano sulla strada di prima.
+  /// `true` se il viaggio nuovo è arrivato; se no resta tutto com'era.
+  Future<bool> prendiStradaDaQui(PercorsoCalcolato strada, {bool altra = true}) async {
+    final p = pronto;
+    if (p == null || !attiva || ricalcolando) return false;
+    _giroStrade++;
+    risparmio?.lascia();
+    ricalcolando = true;
+    _ultimoRicalcolo = _ora();
+    notifyListeners();
+    // Le soste scelte già passate non valgono più, come in ogni ricalcolo.
+    final fatti = avanzamento?.percorsiM ?? 0;
+    for (final c in p.viaggio.colonnine) {
+      if (c.distanzaM <= fatti) viaggio.obbligate.remove(c.id);
+    }
+    final obbligate = Set.of(viaggio.obbligate);
+    try {
+      if (!muto) unawaited(voce.parla(altra ? 'Cambio strada.' : 'Ricalcolo il percorso.'));
+      if (altra) viaggio.obbligate.clear();
+      await viaggio.seguiStrada(strada, partenza: _ultimaPosizione, inGuida: true);
+      if (pronto case final nuovo? when !identical(nuovo, p)) {
+        _cambiaGuida(nuovo.viaggio.percorso);
+        _nuovoPiano(nuovo);
+        // Una strada appena scelta non si rimette subito a confronto.
+        _ultimoControlloStrade = _ora();
+        return true;
+      }
+    } catch (e) {
+      debugPrint('strada da qui: $e');
+    } finally {
+      _finitoIlRicalcolo();
+    }
+    // Non è arrivata: le soste scelte tornano quelle di prima.
+    if (identical(pronto, p)) {
+      viaggio.obbligate
+        ..clear()
+        ..addAll(obbligate);
+    }
+    return false;
+  }
 
   /// La batteria all'arrivo prendendo la strada [pr]: quella di adesso più
   /// quello che si risparmia. Solo senza soste davanti: con una sosta si

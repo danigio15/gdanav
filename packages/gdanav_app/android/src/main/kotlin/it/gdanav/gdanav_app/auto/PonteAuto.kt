@@ -433,23 +433,7 @@ object PonteAuto {
             }
             "strade" -> strade = (call.arguments as? Map<*, *>)?.let { m ->
                 val id = m["id"] as? String ?: return@let null
-                val voci = (m["voci"] as? List<*>).orEmpty().mapNotNull { v ->
-                    val x = v as? Map<*, *> ?: return@mapNotNull null
-                    VoceStrada(
-                        nome = x["nome"] as? String ?: "Percorso",
-                        eco = x["eco"] == true,
-                        durataS = (x["durata_s"] as? Number)?.toLong() ?: 0L,
-                        metri = (x["metri"] as? Number)?.toDouble() ?: 0.0,
-                        via = x["via"] as? String ?: "",
-                        km = x["km"] as? String ?: "",
-                        arrivo = (x["arrivo"] as? Number)?.toInt(),
-                        consumo = x["consumo"] as? String,
-                        risparmio = x["risparmio"] as? String,
-                        pedaggio = x["pedaggio"] as? String,
-                        paga = x["paga"] == true,
-                        traffico = x["traffico"] as? String,
-                    )
-                }
+                val voci = vociStrade(m["voci"])
                 if (voci.isEmpty()) null else Strade(id, m["meta"] as? String ?: "", (m["scelta"] as? Number)?.toInt() ?: 0, voci)
             }
             "messaggio" -> {
@@ -698,6 +682,47 @@ object PonteAuto {
 
     /** «Avvia» sulle strade: si parte con quella scelta. */
     fun avvia(id: String, indice: Int) = chiedi("avvia", mapOf("id" to id, "indice" to indice))
+
+    /** Le strade come le manda il telefono (`voci`), prima di partire e in guida. */
+    private fun vociStrade(voci: Any?): List<VoceStrada> = (voci as? List<*>).orEmpty().mapNotNull { v ->
+        val x = v as? Map<*, *> ?: return@mapNotNull null
+        VoceStrada(
+            nome = x["nome"] as? String ?: "Percorso",
+            eco = x["eco"] == true,
+            durataS = (x["durata_s"] as? Number)?.toLong() ?: 0L,
+            metri = (x["metri"] as? Number)?.toDouble() ?: 0.0,
+            via = x["via"] as? String ?: "",
+            km = x["km"] as? String ?: "",
+            arrivo = (x["arrivo"] as? Number)?.toInt(),
+            consumo = x["consumo"] as? String,
+            risparmio = x["risparmio"] as? String,
+            pedaggio = x["pedaggio"] as? String,
+            paga = x["paga"] == true,
+            traffico = x["traffico"] as? String,
+        )
+    }
+
+    /**
+     * Il tasto «percorsi» in guida ([SchermoPercorsiInGuida]): il telefono
+     * chiede le strade da dove si è e risponde con l'elenco ([risposta], sul
+     * filo principale). Il viaggio non cambia: cambia con [prendiPercorso].
+     * La risposta grezza la legge [PercorsiInGuida.leggi]; qui le righe.
+     */
+    fun percorsiInGuida(risposta: (PercorsiInGuida.Elenco, List<VoceStrada>) -> Unit) =
+        chiedi("percorsi_in_guida", null) { r ->
+            val voci = vociStrade((r as? Map<*, *>)?.get("voci")).take(PercorsiInGuida.RIGHE)
+            principale.post { risposta(PercorsiInGuida.leggi(r, voci.size), voci) }
+        }
+
+    /**
+     * Una delle strade dell'elenco [id], toccata: il telefono la prende senza
+     * fermare la guida. [risposta] (sul filo principale): `presa`, `scaduta`
+     * (l'elenco non vale più) o altro (non si è potuta calcolare).
+     */
+    fun prendiPercorso(id: String, indice: Int, risposta: (String?) -> Unit) =
+        chiedi("prendi_percorso", mapOf("id" to id, "indice" to indice)) { r ->
+            principale.post { risposta(r as? String) }
+        }
 
     /** «Prendila» (o «Resto qui») sulla strada proposta. */
     fun rispondiStrada(id: String, si: Boolean) = chiedi("strada", mapOf("id" to id, "si" to si))
