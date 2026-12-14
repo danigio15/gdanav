@@ -1,0 +1,1279 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-14 08:30:02.145 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102f05c50] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-14 08:30:02.470 A  Runner[29216:16b9f] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-14 08:30:02.471 Df Runner[29216:16985] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-14 08:30:02.478 Df Runner[29216:16ba0] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-14 08:30:02.481 Df Runner[29216:16ba0] [com.apple.xpc:connection] [0x102f07e60] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-14 08:30:02.490 Df Runner[29216:16b5c] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-14 08:30:02.507 Df Runner[29216:16b5c] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-14 08:30:02.507 Df Runner[29216:16b5c] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x60000210b660>
+2026-12-14 08:30:02.507 Df Runner[29216:16b5c] [com.apple.runningboard:connection] Initializing connection
+2026-12-14 08:30:02.508 Df Runner[29216:16b5c] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-14 08:30:02.508 Df Runner[29216:16b5c] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-14 08:30:02.508 Df Runner[29216:16b5c] [com.apple.xpc:connection] [0x102d06cf0] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-14 08:30:02.509 Df Runner[29216:16b9f] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-14 08:30:02.512 A  Runner[29216:16ba3] (RunningBoardServices) didChangeInheritances
+2026-12-14 08:30:02.515 Df Runner[29216:16b9f] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-14 08:30:02.515 Df Runner[29216:16b9f] [com.apple.runningboard:connection] Identity resolved as app<it.gdanav.gdanav((null))>
+2026-12-14 08:30:02.516 Df Runner[29216:16b5c] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x60000210b660>
+2026-12-14 08:30:02.518 Df Runner[29216:16b5c] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x600001701fc0>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1226 (elapsed = 0).
+2026-12-14 08:30:02.519 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-14 08:30:02.537 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-14 08:30:02.538 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSettings> on FBSSceneSettings
+2026-12-14 08:30:02.540 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferencesHostSettingsExtension on FBSSceneSettings
+2026-12-14 08:30:02.545 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneSafeAreaSettingsExtension on FBSSceneSettings
+2026-12-14 08:30:02.558 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferenceClientSettingsExtension on FBSSceneClientSettings
+2026-12-14 08:30:02.562 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-14 08:30:02.564 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-14 08:30:02.565 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-14 08:30:02.567 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneRenderingEnvironmentClientSettings> on FBSSceneClientSettings
+2026-12-14 08:30:02.567 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-14 08:30:02.568 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneFocusSystemSettings> on FBSSceneSettings
+2026-12-14 08:30:02.568 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationSettingsExtension on FBSSceneSettings
+2026-12-14 08:30:02.568 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationClientSettingsExtension on FBSSceneClientSettings
+2026-12-14 08:30:02.569 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneWindowingControlClientSettings on FBSSceneClientSettings
+2026-12-14 08:30:02.571 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-14 08:30:02.572 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-14 08:30:02.574 Df Runner[29216:16985] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-14 08:30:02.575 Df Runner[29216:16985] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-14 08:30:02.576 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-14 08:30:02.576 Df Runner[29216:16985] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-14 08:30:02.576 Df Runner[29216:16985] [com.apple.BoardServices:XPCErrors] [C:2] Alloc 26238:FBWorkspace-com.apple.CarPlayTemplateUIHost
+2026-12-14 08:30:02.577 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c0a0d0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-14 08:30:02.577 Df Runner[29216:16985] [com.apple.FrontBoard:Common] FBSWorkspace registering source: 26238:FBWorkspace-com.apple.CarPlayTemplateUIHost
+2026-12-14 08:30:02.580 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-14 08:30:02.581 E  Runner[29216:0] [com.apple.os_debug_log:] assertion failed: 24H241 23C54: libxpc.dylib + 56152 [5D3B42DD-89E9-36F1-8E20-F4BBF2B7644E]: 0x87
+2026-12-14 08:30:02.581 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-14 08:30:02.582 Df Runner[29216:16985] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x600000211860; target: 26238:FBWorkspace-com.apple.CarPlayTemplateUIHost; service: com.apple.frontboard.workspace-service>
+2026-12-14 08:30:02.582 Df Runner[29216:16985] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x6000030042d0 26238:FBWorkspace-com.apple.CarPlayTemplateUIHost> attempting immediate handshake from activate
+2026-12-14 08:30:02.582 Df Runner[29216:16985] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x6000030042d0 26238:FBWorkspace-com.apple.CarPlayTemplateUIHost> sent handshake
+2026-12-14 08:30:02.590 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-14 08:30:02.591 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-14 08:30:02.591 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingViewControllerPreferencePropagationClientSettings> on FBSSceneClientSettings
+2026-12-14 08:30:02.592 Df Runner[29216:16b5c] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneZoomTransitionSettings> on FBSSceneSettings
+2026-12-14 08:30:02.597 Df Runner[29216:16ba0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneCarPlaySessionSettings on FBSSceneSettings
+2026-12-14 08:30:02.598 Df Runner[29216:16ba0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-14 08:30:02.607 Df Runner[29216:16ba0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-14 08:30:02.610 Df Runner[29216:16ba0] [com.apple.FrontBoard:SceneExtension] CPUIMutableTemplateApplicationSceneSettings setting counterpart class: CPUITemplateApplicationSceneSettings
+2026-12-14 08:30:02.611 Df Runner[29216:16ba0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-14 08:30:02.615 Df Runner[29216:16ba0] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-14 08:30:02.615 Df Runner[29216:16ba0] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x6000002173a0; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-14 08:30:02.615 Df Runner[29216:16ba0] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x6000030085a0 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-14 08:30:02.615 Df Runner[29216:16ba0] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x6000030085a0 com.apple.frontboard.systemappservices> sent handshake
+2026-12-14 08:30:02.616 Df Runner[29216:16985] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x6000002197e0>
+2026-12-14 08:30:02.624 Df Runner[29216:16985] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x102f08720> for initial
+2026-12-14 08:30:02.625 Df Runner[29216:16985] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x102f08720> for CADisplay KVO
+2026-12-14 08:30:02.635 Df Runner[29216:16985] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-14 08:30:02.635 Df Runner[29216:16985] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-14 08:30:02.851 Df Runner[29216:16985] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-14 08:30:02.852 Df Runner[29216:16985] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-14 08:30:02.852 Df Runner[29216:16985] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-14 08:30:02.852 Df Runner[29216:16985] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-14 08:30:02.854 Df Runner[29216:16985] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-14 08:30:02.894 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102d06140] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-14 08:30:02.902 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c109f0] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-14 08:30:02.903 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c10b20] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-14 08:30:02.930 Df Runner[29216:16985] (Flutter) [IMPORTANT:flutter/shell/platform/darwin/graphics/FlutterDarwinContextMetalImpeller.mm(45)] Using the Impeller rendering backend (Metal).
+2026-12-14 08:30:03.002 Df Runner[29216:16b9f] [com.apple.xpc:connection] [0x102c12920] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-14 08:30:03.172 Df Runner[29216:16bee] (Flutter) flutter: The Dart VM service is listening on http://127.0.0.1:54066/3l_5y50Qkso=/
+2026-12-14 08:30:03.559 Df Runner[29216:16b9f] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-14 08:30:03.560 Df Runner[29216:16b9f] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x600001701fc0>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1226 (elapsed = 1), _expireHandler: (null)
+2026-12-14 08:30:03.560 Df Runner[29216:16b9f] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x60000210b660> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x600001701fc0>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1226 (elapsed = 1))
+2026-12-14 08:30:03.560 Df Runner[29216:16b9f] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x60000210b660> for task identifier: 1
+2026-12-14 08:30:04.470 Df Runner[29216:16985] [com.apple.audio.caulk:alloc] Registered notify signal com.apple.caulk.alloc.rtdump (0)
+2026-12-14 08:30:04.652 Df Runner[29216:16985] (CoreAudio)   HALPlugInManagement.cpp:443    HALPlugInManagement::RegisterPlugIns: loading in-process plug-ins
+2026-12-14 08:30:04.653 E  Runner[29216:16985] [com.apple.CFBundle:plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x60000022f080> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2026-12-14 08:30:04.734 Df Runner[29216:16985] [com.apple.coreaudio:as_client] AVAudioSessionImpl_Simulator.mm:111   Set volume on device 80 to 0.60
+2026-12-14 08:30:04.735 Df Runner[29216:16985] [com.apple.coreaudio:as_client] AVAudioSessionImpl_Simulator.mm:111   Set volume on device 80 to 0.60
+2026-12-14 08:30:04.774 Df Runner[29216:16985] [com.apple.network:] networkd_settings_read_from_file initialized networkd settings by reading plist directly
+2026-12-14 08:30:04.774 Df Runner[29216:16985] [com.apple.network:] networkd_settings_read_from_file initialized networkd settings by reading plist directly
+2026-12-14 08:30:04.784 Df Runner[29216:16985] [com.apple.network:path] nw_path_evaluator_start [A45C4285-F024-42B7-B1BA-6F06B97BCA41 <NULL> generic, multipath service: handover, attribution: developer]
+	path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:04.814 Df Runner[29216:16985] [com.apple.amp.mediaplayer:Volume] <MPVolumeControllerSystemDataSource: 0x600002605860> init
+2026-12-14 08:30:04.833 Df Runner[29216:16ba0] [com.apple.coremedia:] -AVSystemController- +[AVSystemController sharedInstance]: Failed to allocate AVSystemController, numberOfAttempts=1
+2026-12-14 08:30:04.833 Df Runner[29216:16ba0] [com.apple.coremedia:] -AVSystemController- +[AVSystemController sharedInstance]: Failed to allocate AVSystemController, numberOfAttempts=2
+2026-12-14 08:30:04.833 Df Runner[29216:16ba0] [com.apple.coremedia:] -AVSystemController- +[AVSystemController sharedInstance]: Failed to allocate AVSystemController, numberOfAttempts=3
+2026-12-14 08:30:04.833 Df Runner[29216:16985] [com.apple.amp.mediaplayer:Volume] <MPVolumeControllerSystemDataSource: 0x600002605860> changed volumeAudioCategory to: (null)
+2026-12-14 08:30:04.861 Df Runner[29216:16985] [com.apple.storekit:Default] [SKPaymentQueue] Adding storefront listener
+2026-12-14 08:30:04.865 A  Runner[29216:16985] (StoreKit) StoreKit/QueueCheck
+2026-12-14 08:30:04.873 Df Runner[29216:16ba0] [com.apple.storekit:Default] [7d295098_SK1] currentStorefront needs update
+2026-12-14 08:30:04.873 Df Runner[29216:16ba0] [com.apple.storekit:Default] [7d295098_SK1] Starting new storefront update task
+2026-12-14 08:30:04.876 Df Runner[29216:16b9f] [com.apple.storekit:Default] Registering for 'storefrontchanged' daemon notification
+2026-12-14 08:30:04.893 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102d25190] activating connection: mach=true listener=false peer=false name=com.apple.storekitd
+2026-12-14 08:30:04.893 Df Runner[29216:16ba0] [com.apple.xpc:connection] [0x102d20930] activating connection: mach=true listener=false peer=false name=com.apple.storekitd
+2026-12-14 08:30:04.894 Df Runner[29216:16985] [com.apple.storekit:Default] [<SKPaymentQueue: 0x60000001da60>] Adding purchase intent listener
+2026-12-14 08:30:04.898 A  Runner[29216:16b5c] (StoreKit) StoreKit/PurchaseIntentCheck
+2026-12-14 08:30:04.948 Df Runner[29216:16b5c] [com.apple.storekit:Default] Requesting purchase intents after 2026-12-14 08:27:38 +0000
+2026-12-14 08:30:05.002 Df Runner[29216:16985] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-14 08:30:05.008 Df Runner[29216:16985] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-14 08:30:05.009 Df Runner[29216:16985] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-14 08:30:05.009 Df Runner[29216:16985] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-14 08:30:05.028 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102d2c640] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-14 08:30:05.036 Df Runner[29216:16b9f] [com.apple.storekit:Default] No purchase intents
+2026-12-14 08:30:05.036 Df Runner[29216:16b9f] [com.apple.xpc:connection] [0x102f18a60] activating connection: mach=true listener=false peer=false name=com.apple.lsd.advertisingidentifiers
+2026-12-14 08:30:05.043 Df Runner[29216:16b9f] [com.apple.storekit:Default] Registering for 'receivedpurchaseintents' daemon notification
+2026-12-14 08:30:05.065 Df Runner[29216:16b5c] [com.apple.storekit:Default] [7d295098_SK1] Storefront updated to Optional(StoreKit.StorefrontInternal(id: "143441,29", countryCode: "USA", locale: en_US@currency=usd (fixed en_US@currency=usd)))
+2026-12-14 08:30:05.065 Df Runner[29216:16b5c] [com.apple.xpc:connection] [0x102d20930] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:05.065 Df Runner[29216:16ba0] [com.apple.storekit:Default] AAFService connection invalidated
+2026-12-14 08:30:05.074 Df Runner[29216:16985] [com.apple.BoardServices:XPCErrors] [C:3] Alloc com.apple.backboard.hid-services.xpc
+2026-12-14 08:30:05.074 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c0eab0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-14 08:30:05.077 Df Runner[29216:16b5c] [com.apple.BackBoard:EventDelivery] BKSHIDEventDeliveryManager - connection activation
+2026-12-14 08:30:05.079 Df Runner[29216:16985] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x102f20100> for initial
+2026-12-14 08:30:05.079 Df Runner[29216:16985] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x102f20100> for CADisplay KVO
+2026-12-14 08:30:05.085 E  Runner[29216:16b5c] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-14 08:30:05.086 Df Runner[29216:16b5c] [com.apple.carkit:DisplayScale] Physical size is zero, applying default size Result({0, 0}) = PointSize({0, 0})/CROptimalPointsPerMM(0.376647834274953)
+2026-12-14 08:30:05.089 Df Runner[29216:16b5c] [com.apple.carkit:General] connected session <CARSession: 0x600002121e00> configuration: [<CARSessionConfiguration: 0x102f22390> session: (null), name: (null), modelName: (null), manufacturer: (null), serialNumber: (null), transport: USB, ETC supported: NO, right hand drive: NO, limitableUserInterfaces: (), manufacturerIconLabel: OEM, manufacturerIconVisible: YES, night mode supported: NO, supports AC_BACK: YES, screens: (
+    "<CARScreenInfo: 0x600003703180>, identifier: PurpleTVOut, availableInteractionModels: Touch, Knob, primaryInteractionModel: Knob, isLimited: NO, isNightMode: NO, supportsHiFi: NO, maxFPS: 0, physicalSize: {w: 0.000000, h: 0.000000}, pixelSize: {w: 0.000000, h: 0.000000}, wantsCornerMasks: NO, initialFocusOwner: YES, viewAreas: (\134n    \134"<CARScreenViewArea: 0x6000033006e0> {visibleFrame: {x: 0.000000, y: 0.000000, w: 800.000000, h: 480.000000} safeFrame: {x: 0.000000, y: 0.000000, w: 800.000000, h: 480.000000} displaysTransitionControl: 0 statusBarEdge: 0 supportsFocusTransfer: no}\134"\134n), displayScaleInfo: DisplayInfo: phys
+2026-12-14 08:30:05.090 Df Runner[29216:16985] [com.apple.carkit:General] disconnected session <CARSession: 0x600002121e00>
+2026-12-14 08:30:05.090 E  Runner[29216:16985] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-14 08:30:05.090 Df Runner[29216:16985] [com.apple.carkit:DisplayScale] Physical size is zero, applying default size Result({0, 0}) = PointSize({0, 0})/CROptimalPointsPerMM(0.376647834274953)
+2026-12-14 08:30:05.090 Df Runner[29216:16985] [com.apple.carkit:General] connected session <CARSession: 0x600002124fa0> configuration: [<CARSessionConfiguration: 0x102f22ea0> session: (null), name: (null), modelName: (null), manufacturer: (null), serialNumber: (null), transport: USB, ETC supported: NO, right hand drive: NO, limitableUserInterfaces: (), manufacturerIconLabel: OEM, manufacturerIconVisible: YES, night mode supported: NO, supports AC_BACK: YES, screens: (
+    "<CARScreenInfo: 0x600003702dc0>, identifier: PurpleTVOut, availableInteractionModels: Touch, Knob, primaryInteractionModel: Knob, isLimited: NO, isNightMode: NO, supportsHiFi: NO, maxFPS: 0, physicalSize: {w: 0.000000, h: 0.000000}, pixelSize: {w: 0.000000, h: 0.000000}, wantsCornerMasks: NO, initialFocusOwner: YES, viewAreas: (\134n    \134"<CARScreenViewArea: 0x600003301900> {visibleFrame: {x: 0.000000, y: 0.000000, w: 800.000000, h: 480.000000} safeFrame: {x: 0.000000, y: 0.000000, w: 800.000000, h: 480.000000} displaysTransitionControl: 0 statusBarEdge: 0 supportsFocusTransfer: no}\134"\134n), displayScaleInfo: DisplayInfo: phys
+2026-12-14 08:30:05.102 Df Runner[29216:16985] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-14 08:30:05.102 Df Runner[29216:16985] [com.apple.carplayframework:General] Template scene content style updated to dark
+2026-12-14 08:30:05.102 Df Runner[29216:16985] [com.apple.carplayframework:General] Template app scene updated to unrestricted frame rate
+2026-12-14 08:30:05.104 Df Runner[29216:16985] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x600002918d20>; with scene: <CPTemplateApplicationScene: 0x102c1b330>
+2026-12-14 08:30:05.104 Df Runner[29216:16985] [com.apple.BacklightServices:scenes] 0x600000c42220 setDelegate:<0x600000c42d00 _UIBacklightEnvironment> hasDelegate:YES for environment:Car[2-3]:it.gdanav.gdanav
+2026-12-14 08:30:05.105 Df Runner[29216:16985] [com.apple.UIKit:EventDeferring] [0x600002918d90] Initialized with scene: <CPTemplateApplicationScene: 0x102c1b330>; behavior: <_UIEventDeferringBehavior_CarPlay: 0x600000283e80>; availableForProcess: 1, systemShellManagesKeyboardFocus: 0
+2026-12-14 08:30:05.107 Df Runner[29216:16985] [com.apple.carplayframework:General] Application declares maps entitlement.
+2026-12-14 08:30:05.133 Df Runner[29216:16985] [com.apple.carplayframework:General] Application declares maps entitlement.
+2026-12-14 08:30:05.133 Df Runner[29216:16985] [com.apple.carplayframework:General] Connecting to listener endpoint for scene identifier: Car[2-3]:it.gdanav.gdanav
+2026-12-14 08:30:05.135 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102f08400] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-14 08:30:05.136 Df Runner[29216:16985] [com.apple.carplayframework:General] Scene will connect observer fired
+2026-12-14 08:30:05.136 Df Runner[29216:16985] [com.apple.carplayframework:General] Attempting to deliver interface controller...
+2026-12-14 08:30:05.136 Df Runner[29216:16985] [com.apple.carplayframework:General] App ready to receive interface controller
+2026-12-14 08:30:05.136 Df Runner[29216:16985] [com.apple.carplayframework:General] App supports CPTemplateApplicationScene method with window
+2026-12-14 08:30:05.156 A  Runner[29216:16b5c] (RunningBoardServices) didChangeInheritances
+2026-12-14 08:30:05.173 Df Runner[29216:16985] [com.apple.FileURL:default] kExcludedFromBackupXattrName set on path: /Users/runner/Library/Developer/CoreSimulator/Devices/AD54B4A4-1DA5-4A6E-9046-C4506DFA7559/data/Containers/Data/Application/E3C70FD8-AB2D-4A9B-9015-805F71AC9CEB/Library/Application Support/it.gdanav.gdanav/.mapbox
+2026-12-14 08:30:05.188 Df Runner[29216:16985] [com.apple.network:path] nw_path_evaluator_start [E78594C0-4A61-43C1-981A-D57E67777F81 <NULL> generic, attribution: developer]
+	path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:05.192 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:05.193 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":initWithEffectiveBundleIdentifier:bundlePath:websiteIdentifier:delegate:silo:, "self":"0x600000020fc0", "identifier":(null), "bundlePath":(null)}
+2026-12-14 08:30:05.199 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"client allocated", "client":"0x102c2c2b0"}
+2026-12-14 08:30:05.199 A  Runner[29216:16985] (CoreLocation) CL: _CLClientCreateConnection
+2026-12-14 08:30:05.199 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"_CLClientCreateConnection", "event":activity, "client":"0x102c2c2b0"}
+2026-12-14 08:30:05.199 A  Runner[29216:16b5c] (LocationSupport) CL: Sending cached messages to daemon
+2026-12-14 08:30:05.199 Df Runner[29216:16b5c] [com.apple.LocationSupport:Connection] {"msg":"Sending cached messages to daemon", "event":activity}
+2026-12-14 08:30:05.199 Df Runner[29216:16b5c] [com.apple.xpc:connection] [0x102c29400] activating connection: mach=true listener=false peer=false name=com.apple.locationd.registration
+2026-12-14 08:30:05.200 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:05.200 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:05.201 A  Runner[29216:16b5c] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:05.201 A  Runner[29216:16b5c] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:05.201 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:05.201 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setDelegate:, "self":"0x600000020fc0", "delegate":"0x6000002946a0"}
+2026-12-14 08:30:05.202 Df Runner[29216:16985] (MapLibre) MLNMapView WARNING UIViewController.automaticallyAdjustsScrollViewInsets is deprecated use MLNMapView.automaticallyAdjustContentInset instead.
+2026-12-14 08:30:05.424 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:05.424 A  Runner[29216:16cfc] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-14 08:30:05.438 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Initializing NSHTTPCookieStorage singleton
+2026-12-14 08:30:05.438 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: Set automatically hides navigation bar: 0
+2026-12-14 08:30:05.438 Df Runner[29216:16985] [com.apple.carplayframework:General] Setting root template <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0> animated 0
+2026-12-14 08:30:05.438 Df Runner[29216:16985] [com.apple.carplayframework:General] Application declares maps entitlement.
+2026-12-14 08:30:05.438 Df Runner[29216:16985] [com.apple.carplayframework:General] Creating template: <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>; presentation style: 1; animated: NO
+2026-12-14 08:30:05.439 Df Runner[29216:16985] [com.apple.carplayframework:General] Template did push, stack count: 1
+2026-12-14 08:30:05.439 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Initializing CFHTTPCookieStorage singleton
+2026-12-14 08:30:05.439 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:05.440 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Creating default cookie storage with process/bundle identifier
+2026-12-14 08:30:05.440 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000211f480> {UUID: 3A6C5810-DFE1-4B23-9AAF-39D5B3A065C4, enabled: YES}"
+)
+2026-12-14 08:30:05.442 A  Runner[29216:16ba0] (libsystem_containermanager.dylib) container_system_group_path_for_identifier
+2026-12-14 08:30:05.442 Df Runner[29216:16ba0] [com.apple.containermanager:xpc] Requesting container lookup; class = 13, identifier = com.apple.nsurlsessiond, group_identifier = systemgroup.com.apple.nsurlstoragedresources, create = 1, temp = 0, euid = 501, uid = 501
+2026-12-14 08:30:05.442 A  Runner[29216:16ba0] (libsystem_containermanager.dylib) container_query_t
+2026-12-14 08:30:05.442 Df Runner[29216:16ba0] [com.apple.containermanager:xpc] Query; euid = 501, uid = 501, class = 13, identifier = [com.apple.nsurlsessiond](1), flags = 900000003
+2026-12-14 08:30:05.490 Df Runner[29216:16ba0] [com.apple.containermanager:unspecified] _container_query_get_result_at_index: success
+2026-12-14 08:30:05.490 A  Runner[29216:16ba0] (libsystem_containermanager.dylib) container_copy_object
+2026-12-14 08:30:05.490 Df Runner[29216:16ba0] [com.apple.containermanager:unspecified] container_system_group_path_for_identifier: success
+2026-12-14 08:30:05.493 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Initializing AlternativeServices Storage singleton
+2026-12-14 08:30:05.495 Df Runner[29216:16ba0] [com.apple.FileURL:default] kExcludedFromBackupXattrName set on path: /Users/runner/Library/Developer/CoreSimulator/Devices/AD54B4A4-1DA5-4A6E-9046-C4506DFA7559/data/Containers/Data/Application/E3C70FD8-AB2D-4A9B-9015-805F71AC9CEB/Library/HTTPStorages/it.gdanav.gdanav
+2026-12-14 08:30:05.502 A  Runner[29216:16b9f] (RunningBoardServices) didChangeInheritances
+2026-12-14 08:30:05.521 Df Runner[29216:16985] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-14 08:30:05.522 Df Runner[29216:16985] [com.apple.FrontBoard:SceneExtension] Ingesting properties from CPUITemplateApplicationSceneSettings...
+2026-12-14 08:30:05.524 Df Runner[29216:16985] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <CPUITemplateApplicationSceneSettings[derived]> on FBSSceneSettings
+2026-12-14 08:30:05.525 Df Runner[29216:16985] [com.apple.FrontBoard:SceneExtension] Ingesting properties from UIApplicationSceneSettings...
+2026-12-14 08:30:05.525 Df Runner[29216:16985] [com.apple.FrontBoard:SceneExtension] UIApplicationSceneSettings setting counterpart class: UIMutableApplicationSceneSettings
+2026-12-14 08:30:05.543 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Connection 0: creating secure tcp or quic connection
+2026-12-14 08:30:05.544 Df Runner[29216:16985] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIApplicationSceneSettings[derived]> on FBSSceneSettings
+2026-12-14 08:30:05.546 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:05.546 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":onClientEventRegistration:, "self":"0x600000020fc0", "clientKey":iit.gdanav.gdanav:}
+2026-12-14 08:30:05.546 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"#CLLocationManager invoking #delegate", "self":"0x600000020fc0", "delegate":"0x6000002946a0", "selector":locationManagerDidChangeAuthorization:, "authorizationStatus":4, "limitsPrecision":0, "isAuthorizedForWidgetUpdates":0}
+2026-12-14 08:30:05.546 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:05.546 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":stopUpdatingLocation, "self":"0x600000020fc0"}
+2026-12-14 08:30:05.547 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:05.547 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:05.547 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":stopUpdatingHeading, "self":"0x600000020fc0"}
+2026-12-14 08:30:05.547 A  Runner[29216:16b9f] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:05.547 Df Runner[29216:16985] [com.apple.locationd.Core:Client] Stop updating heading
+2026-12-14 08:30:05.550 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:05.550 A  Runner[29216:16b9f] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:05.603 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Garbage collection for alternative services
+2026-12-14 08:30:05.605 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Connection 1: enabling TLS
+2026-12-14 08:30:05.605 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Connection 1: starting, TC(0x0)
+2026-12-14 08:30:05.606 Df Runner[29216:16ba0] [com.apple.network:connection] [C1 9A9B2E1C-D2B1-40BF-99F4-A9C607BC88EC Hostname#562f61ab:443 quic-connection, url: https://demotiles.maplibre.org/style.json, definite, attribution: developer, context: com.apple.CFNetwork.NSURLSession.{E143B9EF-A929-48D7-BA63-24D4912C7C0C}{(null)}{Y}{2}{0x0} (private), proc: 50311671-E17D-3010-A0A6-57D6F2B06349, delegated upid: 0] start
+2026-12-14 08:30:05.606 Df Runner[29216:16ba0] [com.apple.network:connection] [C1 Hostname#562f61ab:443 initial parent-flow ((null))] event: path:start @0.000s
+2026-12-14 08:30:05.611 Df Runner[29216:16ba0] [com.apple.network:connection] [C1 Hostname#562f61ab:443 waiting parent-flow (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.005s, uuid: 3BD51E6F-7999-4522-8149-80E4D67CFC83
+2026-12-14 08:30:05.613 Df Runner[29216:16ba0] [com.apple.network:connection] [C1 Hostname#562f61ab:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.007s
+2026-12-14 08:30:05.614 Df Runner[29216:16ba0] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C1] reporting state preparing
+2026-12-14 08:30:05.623 Df Runner[29216:16ba0] [com.apple.network:connection] [C1 Hostname#562f61ab:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_child @0.017s
+2026-12-14 08:30:05.623 Df Runner[29216:16ba0] [com.apple.network:connection] [C1.1 Hostname#562f61ab:443 initial path ((null))] event: path:start @0.017s
+2026-12-14 08:30:05.624 Df Runner[29216:16ba0] [com.apple.network:connection] [C1.1 Hostname#562f61ab:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.017s, uuid: 3BD51E6F-7999-4522-8149-80E4D67CFC83
+2026-12-14 08:30:05.624 Df Runner[29216:16ba0] [com.apple.network:connection] [C1.1 Hostname#562f61ab:443 in_progress transform (satisfied (Path is satisfied), interface: en0)] event: transform:start @0.017s
+2026-12-14 08:30:05.627 Df Runner[29216:16ba0] [com.apple.network:connection] [C1.1.1 Hostname#562f61ab:443 initial path ((null))] event: path:start @0.020s
+2026-12-14 08:30:05.627 Df Runner[29216:16ba0] [com.apple.network:connection] [C1.1.1 Hostname#562f61ab:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.021s, uuid: 27E286C7-15EC-41A6-8664-683278842EF3
+2026-12-14 08:30:05.629 Df Runner[29216:16ba0] [com.apple.network:connection] [C1.1.1 Hostname#562f61ab:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] event: resolver:start_dns @0.023s
+2026-12-14 08:30:05.649 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> setting up Connection 1
+2026-12-14 08:30:05.670 Df Runner[29216:16ba1] [com.apple.network:connection] nw_endpoint_resolver_update [C1.1.1 Hostname#562f61ab:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#92eb3ed3:443
+2026-12-14 08:30:05.670 Df Runner[29216:16ba1] [com.apple.network:connection] nw_endpoint_resolver_update [C1.1.1 Hostname#562f61ab:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#d98dea82:443
+2026-12-14 08:30:05.670 Df Runner[29216:16ba1] [com.apple.network:connection] [C1.1.1 Hostname#562f61ab:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] event: resolver:receive_dns @0.063s
+2026-12-14 08:30:05.671 Df Runner[29216:16ba1] [com.apple.network:connection] [C1.1.1.1 IPv4#92eb3ed3:443 initial path ((null))] event: path:start @0.064s
+2026-12-14 08:30:05.671 Df Runner[29216:16ba1] [com.apple.network:connection] [C1.1.1.1 IPv4#92eb3ed3:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.064s, uuid: 4A151C40-6755-45BD-A218-70FBD9C0C3B6
+2026-12-14 08:30:05.673 Df Runner[29216:16ba1] [com.apple.network:connection] [C1.1.1.1 IPv4#92eb3ed3:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.067s
+2026-12-14 08:30:05.679 Df Runner[29216:16b5c] [com.apple.network:connection] nw_socket_handle_socket_event [C1.1.1.1:3] Socket received CONNECTED event
+2026-12-14 08:30:05.682 Df Runner[29216:16b5c] [com.apple.network:connection] nw_flow_connected [C1.1.1.1 IPv4#92eb3ed3:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Transport protocol connected (socket)
+2026-12-14 08:30:05.682 Df Runner[29216:16b5c] [com.apple.network:connection] [C1.1.1.1 IPv4#92eb3ed3:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_transport @0.076s
+2026-12-14 08:30:05.690 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_session_apply_protocol_options_for_transport_block_invoke_2(2323) [C1.1.1.1:2][0x102d44280] TLS configured [min_version(0x0303) max_version(0x0304) name(redacted) tickets(false) false_start(false) enforce_ev(false) enforce_ats(false) ats_non_pfs_ciphersuite_allowed(false) ech(false) pqtls(true), pake(false)]
+2026-12-14 08:30:05.691 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2390) [C1.1.1.1:2][0x102d44280] Client handshake started
+2026-12-14 08:30:05.694 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS client enter_early_data
+2026-12-14 08:30:05.694 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS client read_server_hello
+2026-12-14 08:30:05.716 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client read_hello_retry_request
+2026-12-14 08:30:05.716 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client read_server_hello
+2026-12-14 08:30:05.717 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client read_encrypted_extensions
+2026-12-14 08:30:05.717 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client read_certificate_request
+2026-12-14 08:30:05.717 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client read_server_certificate
+2026-12-14 08:30:05.717 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client read_server_certificate_verify
+2026-12-14 08:30:05.717 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async(1833) [C1.1.1.1:2][0x102d44280] Performing external trust evaluation
+2026-12-14 08:30:05.717 A  Runner[29216:16b5c] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:05.719 A  Runner[29216:16b5c] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:05.719 A  Runner[29216:16b5c] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:05.719 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external(1818) [C1.1.1.1:2][0x102d44280] Asyncing for external verify block
+2026-12-14 08:30:05.719 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Connection 1: asked to evaluate TLS Trust
+2026-12-14 08:30:05.734 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> auth completion disp=1 cred=0x0
+2026-12-14 08:30:05.735 Df Runner[29216:16b5c] [com.apple.securityd:trust] (Trust 0x600003503020) No pending evals, starting
+2026-12-14 08:30:05.735 A  Runner[29216:16b5c] (Security) SecTrustEvaluateIfNecessaryFastAsync
+2026-12-14 08:30:05.738 Df Runner[29216:16b5c] [com.apple.securityd:keychain] System Keychain Always Supported set via feature flag to disabled
+2026-12-14 08:30:05.739 Df Runner[29216:16b5c] [com.apple.xpc:connection] [0x102c2de70] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:05.750 Df Runner[29216:16b5c] [com.apple.xpc:connection] [0x102f3a750] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:05.760 Df Runner[29216:16b5c] [com.apple.securityd:trust] (Trust 0x600003503020) Completed async eval kickoff
+2026-12-14 08:30:05.820 Df Runner[29216:16985] [com.apple.Accessibility:AXCommon] Read Per-App on Init: Smart invert = (null)
+2026-12-14 08:30:05.820 Df Runner[29216:16985] [com.apple.carplayframework:General] Fetched interface controller image sizes.
+2026-12-14 08:30:05.833 Df Runner[29216:16985] [PrototypeTools:domain] Not observing PTDefaults on customer install.
+2026-12-14 08:30:05.846 Df Runner[29216:16985] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-14 08:30:05.847 Df Runner[29216:16985] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2048 -> 6144; animating application lifecycle event: 0
+2026-12-14 08:30:05.848 A  Runner[29216:16985] (StoreKit) StoreKit/QueueCheck
+2026-12-14 08:30:05.849 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:05.849 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":onWillEnterForeground:, "self":"0x600000020fc0", "notification":NSConcreteNotification 0x60000020be20 {name = UIApplicationWillEnterForegroundNotification; object = <UIApplication: 0x102d068c0>}}
+2026-12-14 08:30:05.849 Df Runner[29216:16985] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6144 -> 4096; animating application lifecycle event: 0
+2026-12-14 08:30:05.850 Df Runner[29216:16985] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4096 -> 0; animating application lifecycle event: 0
+2026-12-14 08:30:05.850 Df Runner[29216:16985] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-14 08:30:05.852 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:05.853 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":onDidBecomeActive:, "self":"0x600000020fc0", "notification":NSConcreteNotification 0x6000002b1be0 {name = UIApplicationDidBecomeActiveNotification; object = <UIApplication: 0x102d068c0>}}
+2026-12-14 08:30:05.861 Df Runner[29216:16985] [com.apple.coreanimation:WindowServer] CADisplayLink: new link for external display id 2
+2026-12-14 08:30:05.862 Df Runner[29216:16985] [com.apple.coreanimation:WindowServer] CADisplayLink: new link for external display id 2
+2026-12-14 08:30:05.863 Df Runner[29216:16985] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneIntelligenceSupportSettings> on FBSSceneSettings
+2026-12-14 08:30:05.870 Df Runner[29216:16b9f] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-14 08:30:05.871 Df Runner[29216:16b9f] [com.apple.xpc:session] [0x6000021303c0] Session created.
+2026-12-14 08:30:05.873 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c18730] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-14 08:30:05.874 Df Runner[29216:16b9f] [com.apple.xpc:session] [0x6000021303c0] Session created from connection [0x102d46060]
+2026-12-14 08:30:05.876 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:05.879 Df Runner[29216:16b5c] [com.apple.securityd:secitemratelimit] Not internal release, disabling SIRL
+2026-12-14 08:30:05.880 Df Runner[29216:16b9f] [com.apple.xpc:connection] [0x102d46060] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-14 08:30:05.887 Df Runner[29216:16b9f] [com.apple.xpc:session] [0x6000021303c0] Session activated
+2026-12-14 08:30:05.905 Df Runner[29216:16985] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-14 08:30:05.905 Df Runner[29216:16985] [com.apple.UIKit:UIScreen] CarPlay session settings updated for scene: 26238:FBWorkspace-com.apple.CarPlayTemplateUIHost/FBSceneManager:Car%5B2-3%5D%3Ait.gdanav.gdanav, availableInteractionModels: touch|knob, primaryInteractionModel: knob, touchLevel: lowFidelity
+2026-12-14 08:30:05.907 Df Runner[29216:16985] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:TVOut PurpleTVOut>
+2026-12-14 08:30:05.907 Df Runner[29216:16985] [com.apple.UIKit:UpdateScheduler] Selected display: name=TVOut (PurpleTVOut), id=2
+2026-12-14 08:30:05.912 Df Runner[29216:16985] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-14 08:30:05.914 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102d48790] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-14 08:30:05.936 Df Runner[29216:16985] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-14 08:30:05.949 Df Runner[29216:16985] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-14 08:30:05.949 Df Runner[29216:16b5c] [com.apple.securityd:thread-local-client-debug] SecSecurityClientGet new thread!
+2026-12-14 08:30:05.950 Df Runner[29216:16b9f] [com.apple.securityd:trust] (Trust 0x600003503020) trustd returned 4
+2026-12-14 08:30:05.950 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] System Trust Evaluation yielded status(0)
+2026-12-14 08:30:05.950 Df Runner[29216:16b9f] [com.apple.securityd:trust] (Trust 0x6000035030d0) No pending evals, starting
+2026-12-14 08:30:05.950 A  Runner[29216:16b9f] (Security) SecTrustEvaluateIfNecessaryFastAsync
+2026-12-14 08:30:05.954 Df Runner[29216:16b5c] [com.apple.xpc:connection] [0x102d4be50] activating connection: mach=true listener=false peer=false name=com.apple.securityd
+2026-12-14 08:30:05.957 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:05.959 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:05.959 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:05.959 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:05.959 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:05.974 Df Runner[29216:16b9f] [com.apple.xpc:connection] [0x102d49b90] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:05.974 Df Runner[29216:16b9f] [com.apple.securityd:trust] (Trust 0x6000035030d0) Completed async eval kickoff
+2026-12-14 08:30:05.974 Df Runner[29216:16b9f] [com.apple.xpc:connection] [0x102f3a750] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:06.023 Df Runner[29216:16ba1] [com.apple.securityd:trust] (Trust 0x6000035030d0) trustd returned 4
+2026-12-14 08:30:06.023 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Connection 1: TLS Trust result 0
+2026-12-14 08:30:06.023 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external_block_invoke_3(1773) [C1.1.1.1:2][0x102d44280] Returning from external verify block with result: true
+2026-12-14 08:30:06.023 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_certificate_verify_callback(2014) [C1.1.1.1:2][0x102d44280] Certificate verification result: OK
+2026-12-14 08:30:06.023 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client read_server_finished
+2026-12-14 08:30:06.023 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client send_end_of_early_data
+2026-12-14 08:30:06.023 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client send_client_encrypted_extensions
+2026-12-14 08:30:06.029 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client send_client_certificate
+2026-12-14 08:30:06.029 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client complete_second_flight
+2026-12-14 08:30:06.029 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS 1.3 client done
+2026-12-14 08:30:06.029 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS client finish_client_handshake
+2026-12-14 08:30:06.029 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C1.1.1.1:2][0x102d44280] Client handshake state: TLS client done
+2026-12-14 08:30:06.030 Df Runner[29216:16ba1] [com.apple.network:boringssl] boringssl_context_info_handler(2396) [C1.1.1.1:2][0x102d44280] Client handshake done
+2026-12-14 08:30:06.030 A  Runner[29216:16ba1] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:06.030 A  Runner[29216:16ba1] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:06.030 A  Runner[29216:16ba1] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:06.035 Df Runner[29216:16ba1] [com.apple.network:boringssl] nw_protocol_boringssl_signal_connected(895) [C1.1.1.1:2][0x102d44280] TLS connected [server(0) version(0x0304) ciphersuite(TLS_AES_256_GCM_SHA384) group(0x11ec) signature_alg(0x0403) alpn(h2) resumed(0) offered_ticket(0) in_early_data(0) early_data_accepted(0) false_started(0) ocsp_received(0) sct_received(0) connect_time(339ms) flight_time(23ms) rtt(22ms) write_stalls(0) read_stalls(2) pake(0x0000)]
+2026-12-14 08:30:06.035 Df Runner[29216:16ba1] [com.apple.network:connection] nw_flow_connected [C1.1.1.1 IPv4#92eb3ed3:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (CFNetworkConnection-2100917474)
+2026-12-14 08:30:06.056 Df Runner[29216:16ba1] [com.apple.network:connection] [C1.1.1.1 IPv4#92eb3ed3:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.450s
+2026-12-14 08:30:06.057 Df Runner[29216:16ba1] [com.apple.network:connection] [C1.1.1 Hostname#562f61ab:443 ready resolver (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.450s
+2026-12-14 08:30:06.057 Df Runner[29216:16ba1] [com.apple.network:connection] [C1.1 Hostname#562f61ab:443 ready transform (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.451s
+2026-12-14 08:30:06.057 Df Runner[29216:16ba1] [com.apple.network:connection] nw_flow_connected [C1 IPv4#92eb3ed3:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (endpoint_flow)
+2026-12-14 08:30:06.060 Df Runner[29216:16ba1] [com.apple.network:connection] [C1 IPv4#92eb3ed3:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_connect @0.453s
+2026-12-14 08:30:06.062 Df Runner[29216:16ba1] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C1] reporting state ready
+2026-12-14 08:30:06.063 A  Runner[29216:16ba1] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:06.063 A  Runner[29216:16ba1] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:06.063 A  Runner[29216:16ba1] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:06.065 A  Runner[29216:16ba1] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:06.066 A  Runner[29216:16ba1] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:06.066 A  Runner[29216:16ba1] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:06.093 Df Runner[29216:16ba1] [com.apple.xpc:connection] [0x102d49b90] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:06.093 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Connection 1: connected successfully
+2026-12-14 08:30:06.093 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Connection 1: TLS handshake complete
+2026-12-14 08:30:06.094 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Connection 1: ready C(N) E(N)
+2026-12-14 08:30:06.095 Df Runner[29216:16ba1] [com.apple.network:connection] [C1] event: client:connection_reused @0.488s
+2026-12-14 08:30:06.095 Df Runner[29216:16bf0] [com.apple.network:path] nw_path_libinfo_path_check [2C957ACF-B504-4756-8B94-D356BDB70CC5 Hostname#013c40b9:0 tcp, legacy-socket, attribution: developer]
+	libinfo check path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:06.097 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.097 Df Runner[29216:16b9f] [com.apple.securityd:thread-local-client-debug] SecSecurityClientGet new thread!
+2026-12-14 08:30:06.101 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.102 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.103 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.104 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.106 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.109 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.110 Df Runner[29216:16ba1] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-14 08:30:06.110 E  Runner[29216:16ba1] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:06.111 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> now using Connection 1
+2026-12-14 08:30:06.117 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> sent request, body N 0
+2026-12-14 08:30:06.126 Df Runner[29216:16d0f] [com.apple.network:path] nw_path_libinfo_path_check [595CF44E-30E4-4F7B-8FE9-531AC95C44D4 Hostname#013c40b9:0 tcp, legacy-socket, attribution: developer]
+	libinfo check path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:06.135 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> received response, status 200 content K
+2026-12-14 08:30:06.135 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> done using Connection 1
+2026-12-14 08:30:06.135 Df Runner[29216:16ba1] [com.apple.network:connection] [C1] event: client:connection_idle @0.529s
+2026-12-14 08:30:06.135 Df Runner[29216:16ba1] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-14 08:30:06.140 E  Runner[29216:16ba1] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:06.144 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> response ended
+2026-12-14 08:30:06.144 Df Runner[29216:16ba1] [com.apple.CFNetwork:Summary] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> summary for task success {transaction_duration_ms=707, response_status=200, connection=1, protocol="h2", domain_lookup_duration_ms=40, connect_duration_ms=386, secure_connection_duration_ms=339, private_relay=false, request_start_ms=674, request_duration_ms=5, response_start_ms=697, response_duration_ms=9, request_bytes=153, request_throughput_kbps=231, response_bytes=10855, response_throughput_kbps=8945, cache_hit=false}
+2026-12-14 08:30:06.150 Df Runner[29216:16ba1] [com.apple.CoreAnalytics:client] No XPC connection in Simulator
+2026-12-14 08:30:06.150 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <F1B96E15-9D46-4E87-9789-4A467C2A73B4>.<1> finished successfully
+2026-12-14 08:30:06.227 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <2FA6033E-BB5F-4CD0-B90C-C64B1991DBE4>.<2> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:06.235 Df Runner[29216:16b5c] [com.apple.network:connection] [C1] event: client:connection_reused @0.628s
+2026-12-14 08:30:06.258 Df Runner[29216:16b5c] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-14 08:30:06.258 E  Runner[29216:16b5c] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:06.258 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <2FA6033E-BB5F-4CD0-B90C-C64B1991DBE4>.<2> now using Connection 1
+2026-12-14 08:30:06.259 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <2FA6033E-BB5F-4CD0-B90C-C64B1991DBE4>.<2> sent request, body N 0
+2026-12-14 08:30:06.273 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <2FA6033E-BB5F-4CD0-B90C-C64B1991DBE4>.<2> received response, status 200 content K
+2026-12-14 08:30:06.274 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <2FA6033E-BB5F-4CD0-B90C-C64B1991DBE4>.<2> done using Connection 1
+2026-12-14 08:30:06.274 Df Runner[29216:16ba1] [com.apple.network:connection] [C1] event: client:connection_idle @0.667s
+2026-12-14 08:30:06.274 Df Runner[29216:16ba1] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-14 08:30:06.274 E  Runner[29216:16ba1] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:06.274 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <2FA6033E-BB5F-4CD0-B90C-C64B1991DBE4>.<2> response ended
+2026-12-14 08:30:06.275 Df Runner[29216:16ba1] [com.apple.CFNetwork:Summary] Task <2FA6033E-BB5F-4CD0-B90C-C64B1991DBE4>.<2> summary for task success {transaction_duration_ms=43, response_status=200, connection=1, reused=1, reused_after_ms=118, request_start_ms=26, request_duration_ms=0, response_start_ms=41, response_duration_ms=1, request_bytes=31, request_throughput_kbps=414, response_bytes=1127, response_throughput_kbps=5146, cache_hit=false}
+2026-12-14 08:30:06.275 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <2FA6033E-BB5F-4CD0-B90C-C64B1991DBE4>.<2> finished successfully
+2026-12-14 08:30:06.345 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.345 Df Runner[29216:16ba1] [com.apple.securityd:thread-local-client-debug] SecSecurityClientGet new thread!
+2026-12-14 08:30:06.348 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.350 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.355 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.356 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.357 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.396 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.398 Df Runner[29216:16d0f] [com.apple.network:path] nw_path_libinfo_path_check [88D2D5A0-D539-4F55-93F3-6F0D4024B386 Hostname#cedef0e6:0 tcp, legacy-socket, attribution: developer]
+	libinfo check path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:06.399 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.400 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.401 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <57D5ADCF-A067-4C11-B652-2233A5E8DCC6>.<3> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:06.402 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.407 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.408 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.409 A  Runner[29216:16d13] (Security) SecTrustEvaluateIfNecessary
+2026-12-14 08:30:06.409 Df Runner[29216:16d13] [com.apple.xpc:connection] [0x102c3e0f0] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:06.409 Df Runner[29216:16b9f] [com.apple.network:connection] [C1] event: client:connection_reused @0.803s
+2026-12-14 08:30:06.409 Df Runner[29216:16b9f] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-14 08:30:06.409 E  Runner[29216:16b9f] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:06.410 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <57D5ADCF-A067-4C11-B652-2233A5E8DCC6>.<3> now using Connection 1
+2026-12-14 08:30:06.410 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <57D5ADCF-A067-4C11-B652-2233A5E8DCC6>.<3> sent request, body N 0
+2026-12-14 08:30:06.417 Df Runner[29216:16d13] [com.apple.xpc:connection] [0x102c3e0f0] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:06.420 Df Runner[29216:16d0f] [com.apple.network:path] nw_path_libinfo_path_check [D69782B5-F3F3-433F-BA00-63FEEF53E872 Hostname#cedef0e6:0 tcp, legacy-socket, attribution: developer]
+	libinfo check path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:06.425 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <57D5ADCF-A067-4C11-B652-2233A5E8DCC6>.<3> received response, status 200 content K
+2026-12-14 08:30:06.432 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <57D5ADCF-A067-4C11-B652-2233A5E8DCC6>.<3> done using Connection 1
+2026-12-14 08:30:06.432 Df Runner[29216:16ba0] [com.apple.network:connection] [C1] event: client:connection_idle @0.825s
+2026-12-14 08:30:06.432 Df Runner[29216:16ba0] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-14 08:30:06.432 E  Runner[29216:16ba0] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:06.436 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <57D5ADCF-A067-4C11-B652-2233A5E8DCC6>.<3> response ended
+2026-12-14 08:30:06.437 Df Runner[29216:16ba0] [com.apple.CFNetwork:Summary] Task <57D5ADCF-A067-4C11-B652-2233A5E8DCC6>.<3> summary for task success {transaction_duration_ms=27, response_status=200, connection=1, reused=1, reused_after_ms=135, request_start_ms=0, request_duration_ms=0, response_start_ms=15, response_duration_ms=11, request_bytes=31, request_throughput_kbps=2663, response_bytes=58302, response_throughput_kbps=41152, cache_hit=false}
+2026-12-14 08:30:06.437 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <57D5ADCF-A067-4C11-B652-2233A5E8DCC6>.<3> finished successfully
+2026-12-14 08:30:06.455 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.455 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.455 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.455 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.456 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.456 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.507 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.508 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.509 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.509 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.509 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.509 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.511 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.512 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.512 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.513 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.513 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.515 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.517 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.518 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.519 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.519 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.520 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.521 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.545 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.546 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.547 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.547 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.548 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.550 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.553 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.554 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.555 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.557 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.558 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.558 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.564 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.564 Df Runner[29216:16ba0] [com.apple.securityd:thread-local-client-debug] SecSecurityClientGet new thread!
+2026-12-14 08:30:06.567 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.568 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.569 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.569 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.569 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.622 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.623 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.623 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.623 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.623 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.624 A  Runner[29216:16b5c] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:06.690 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c418e0] activating connection: mach=false listener=false peer=false name=com.apple.MTLCompilerService
+2026-12-14 08:30:07.167 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <021F645A-6037-4F70-9D5A-FC9A1698F936>.<4> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:07.195 Df Runner[29216:16b9f] [com.apple.network:connection] [C1] event: client:connection_reused @1.588s
+2026-12-14 08:30:07.199 Df Runner[29216:16b9f] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-14 08:30:07.199 E  Runner[29216:16b9f] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:07.199 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <021F645A-6037-4F70-9D5A-FC9A1698F936>.<4> now using Connection 1
+2026-12-14 08:30:07.199 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <021F645A-6037-4F70-9D5A-FC9A1698F936>.<4> sent request, body N 0
+2026-12-14 08:30:07.228 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <021F645A-6037-4F70-9D5A-FC9A1698F936>.<4> received response, status 304 content U
+2026-12-14 08:30:07.228 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <021F645A-6037-4F70-9D5A-FC9A1698F936>.<4> done using Connection 1
+2026-12-14 08:30:07.228 Df Runner[29216:16b9f] [com.apple.network:connection] [C1] event: client:connection_idle @1.622s
+2026-12-14 08:30:07.228 Df Runner[29216:16b9f] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-14 08:30:07.245 E  Runner[29216:16b9f] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:07.245 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <021F645A-6037-4F70-9D5A-FC9A1698F936>.<4> response ended
+2026-12-14 08:30:07.253 Df Runner[29216:16b9f] [com.apple.CFNetwork:Summary] Task <021F645A-6037-4F70-9D5A-FC9A1698F936>.<4> summary for task success {transaction_duration_ms=72, response_status=304, connection=1, reused=1, reused_after_ms=766, request_start_ms=19, request_duration_ms=0, response_start_ms=48, response_duration_ms=17, request_bytes=44, request_throughput_kbps=2000, response_bytes=140, response_throughput_kbps=63, cache_hit=false}
+2026-12-14 08:30:07.253 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <021F645A-6037-4F70-9D5A-FC9A1698F936>.<4> finished successfully
+2026-12-14 08:30:07.268 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c3e0f0] activating connection: mach=false listener=false peer=false name=com.apple.MTLCompilerService
+2026-12-14 08:30:07.269 A  Runner[29216:16ba1] (Metal) Metal Compiling Shader
+2026-12-14 08:30:07.281 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <82E023E9-EF00-40F9-B1C9-C792A5281005>.<5> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:07.283 Df Runner[29216:16ba0] [com.apple.network:connection] [C1] event: client:connection_reused @1.677s
+2026-12-14 08:30:07.283 Df Runner[29216:16ba0] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-14 08:30:07.283 E  Runner[29216:16ba0] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:07.283 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <82E023E9-EF00-40F9-B1C9-C792A5281005>.<5> now using Connection 1
+2026-12-14 08:30:07.284 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <82E023E9-EF00-40F9-B1C9-C792A5281005>.<5> sent request, body N 0
+2026-12-14 08:30:07.297 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <82E023E9-EF00-40F9-B1C9-C792A5281005>.<5> received response, status 304 content U
+2026-12-14 08:30:07.297 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <82E023E9-EF00-40F9-B1C9-C792A5281005>.<5> done using Connection 1
+2026-12-14 08:30:07.297 Df Runner[29216:16ba0] [com.apple.network:connection] [C1] event: client:connection_idle @1.691s
+2026-12-14 08:30:07.297 Df Runner[29216:16ba0] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-14 08:30:07.297 E  Runner[29216:16ba0] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:07.297 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <82E023E9-EF00-40F9-B1C9-C792A5281005>.<5> response ended
+2026-12-14 08:30:07.297 Df Runner[29216:16ba0] [com.apple.CFNetwork:Summary] Task <82E023E9-EF00-40F9-B1C9-C792A5281005>.<5> summary for task success {transaction_duration_ms=15, response_status=304, connection=1, reused=1, reused_after_ms=38, request_start_ms=1, request_duration_ms=0, response_start_ms=14, response_duration_ms=0, request_bytes=47, request_throughput_kbps=4273, response_bytes=119, response_throughput_kbps=1621, cache_hit=false}
+2026-12-14 08:30:07.297 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <82E023E9-EF00-40F9-B1C9-C792A5281005>.<5> finished successfully
+2026-12-14 08:30:08.431 A  Runner[29216:16ba1] (Metal) Metal Compiling Shader
+2026-12-14 08:30:08.485 A  Runner[29216:16ba1] (Metal) Metal Compiling Shader
+2026-12-14 08:30:08.672 A  Runner[29216:16ba1] (Metal) Metal Compiling Shader
+2026-12-14 08:30:08.708 A  Runner[29216:16ba1] (Metal) Metal Compiling Shader
+2026-12-14 08:30:08.740 A  Runner[29216:16ba0] (Metal) Metal Compiling Shader
+2026-12-14 08:30:08.743 A  Runner[29216:16ba0] (Metal) Metal Compiling Shader
+2026-12-14 08:30:08.752 A  Runner[29216:16ba0] (Metal) Metal Compiling Shader
+2026-12-14 08:30:08.763 A  Runner[29216:16ba0] (Metal) Metal Compiling Shader
+2026-12-14 08:30:08.824 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.824 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.825 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.826 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.827 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.827 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.840 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.841 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.842 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.842 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.843 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.843 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.846 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.847 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.848 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.849 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.849 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.850 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.859 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.860 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.861 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.862 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.862 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.863 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.866 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.867 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.867 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.867 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.868 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.868 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.871 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.872 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.873 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.874 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.874 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.875 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.876 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.877 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.877 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.877 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.877 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.878 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.880 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.881 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.881 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.881 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.881 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.882 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.883 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.883 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.884 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.884 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.885 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.885 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.890 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.891 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.891 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.892 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.892 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.892 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.895 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.896 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.897 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.898 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.899 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.900 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.912 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.914 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.914 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.915 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.915 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.916 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.922 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.922 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.923 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.924 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.924 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.924 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.926 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.927 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.927 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.928 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.928 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.928 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.930 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.931 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.931 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.932 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.932 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.933 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:08.944 A  Runner[29216:16985] (TCC) TCCAccessRequest() IPC
+2026-12-14 08:30:08.944 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c445f0] activating connection: mach=true listener=false peer=false name=com.apple.tccd
+2026-12-14 08:30:08.978 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c445f0] invalidated after the last release of the connection object
+2026-12-14 08:30:08.998 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:09.013 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002132e90> {UUID: 8171B5BC-A241-46E4-8B86-6F49B8A564B9, enabled: YES}"
+)
+2026-12-14 08:30:09.050 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.060 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.061 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.063 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.064 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.065 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.069 A  Runner[29216:16d13] (Security) SecTrustEvaluateIfNecessary
+2026-12-14 08:30:09.079 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.080 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.081 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.085 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.086 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.086 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.093 Df Runner[29216:16d13] [com.apple.xpc:connection] [0x102f5c0b0] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:09.142 Df Runner[29216:16d13] [com.apple.xpc:connection] [0x102f5c0b0] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:09.260 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <F19F15BA-8FA7-4A83-8AF4-5A9F5A27DC19>.<6> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:09.266 Df Runner[29216:16ba0] [com.apple.network:connection] [C1] event: client:connection_reused @3.660s
+2026-12-14 08:30:09.267 Df Runner[29216:16ba0] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-14 08:30:09.267 E  Runner[29216:16ba0] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:09.268 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <F19F15BA-8FA7-4A83-8AF4-5A9F5A27DC19>.<6> now using Connection 1
+2026-12-14 08:30:09.273 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <F19F15BA-8FA7-4A83-8AF4-5A9F5A27DC19>.<6> sent request, body N 0
+2026-12-14 08:30:09.283 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <F19F15BA-8FA7-4A83-8AF4-5A9F5A27DC19>.<6> received response, status 304 content U
+2026-12-14 08:30:09.283 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <F19F15BA-8FA7-4A83-8AF4-5A9F5A27DC19>.<6> done using Connection 1
+2026-12-14 08:30:09.283 Df Runner[29216:16ba1] [com.apple.network:connection] [C1] event: client:connection_idle @3.677s
+2026-12-14 08:30:09.284 Df Runner[29216:16ba1] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-14 08:30:09.284 E  Runner[29216:16ba1] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:09.284 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <F19F15BA-8FA7-4A83-8AF4-5A9F5A27DC19>.<6> response ended
+2026-12-14 08:30:09.287 Df Runner[29216:16ba1] [com.apple.CFNetwork:Summary] Task <F19F15BA-8FA7-4A83-8AF4-5A9F5A27DC19>.<6> summary for task success {transaction_duration_ms=21, response_status=304, connection=1, reused=1, reused_after_ms=1970, request_start_ms=2, request_duration_ms=5, response_start_ms=18, response_duration_ms=2, request_bytes=44, request_throughput_kbps=68, response_bytes=121, response_throughput_kbps=342, cache_hit=false}
+2026-12-14 08:30:09.292 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <F19F15BA-8FA7-4A83-8AF4-5A9F5A27DC19>.<6> finished successfully
+2026-12-14 08:30:09.303 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <AE0B8B99-BC7B-44AD-ADD4-ACCE09854849>.<7> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:09.316 Df Runner[29216:16ba1] [com.apple.network:connection] [C1] event: client:connection_reused @3.710s
+2026-12-14 08:30:09.316 Df Runner[29216:16ba1] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-14 08:30:09.316 E  Runner[29216:16ba1] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:09.316 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <AE0B8B99-BC7B-44AD-ADD4-ACCE09854849>.<7> now using Connection 1
+2026-12-14 08:30:09.316 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <AE0B8B99-BC7B-44AD-ADD4-ACCE09854849>.<7> sent request, body N 0
+2026-12-14 08:30:09.332 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <AE0B8B99-BC7B-44AD-ADD4-ACCE09854849>.<7> received response, status 304 content U
+2026-12-14 08:30:09.332 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <AE0B8B99-BC7B-44AD-ADD4-ACCE09854849>.<7> done using Connection 1
+2026-12-14 08:30:09.332 Df Runner[29216:16ba1] [com.apple.network:connection] [C1] event: client:connection_idle @3.726s
+2026-12-14 08:30:09.332 Df Runner[29216:16ba1] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-14 08:30:09.333 E  Runner[29216:16ba1] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-14 08:30:09.350 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <AE0B8B99-BC7B-44AD-ADD4-ACCE09854849>.<7> response ended
+2026-12-14 08:30:09.350 Df Runner[29216:16ba1] [com.apple.CFNetwork:Summary] Task <AE0B8B99-BC7B-44AD-ADD4-ACCE09854849>.<7> summary for task success {transaction_duration_ms=35, response_status=304, connection=1, reused=1, reused_after_ms=32, request_start_ms=2, request_duration_ms=0, response_start_ms=17, response_duration_ms=18, request_bytes=47, request_throughput_kbps=4423, response_bytes=118, response_throughput_kbps=51, cache_hit=false}
+2026-12-14 08:30:09.358 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <AE0B8B99-BC7B-44AD-ADD4-ACCE09854849>.<7> finished successfully
+2026-12-14 08:30:09.521 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.522 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:09.522 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021424e0> {UUID: 6467E572-CA2D-46F3-B7DF-959A37CA8B8E, enabled: YES}"
+)
+2026-12-14 08:30:09.524 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.525 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.525 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.526 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.527 A  Runner[29216:16b9f] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.547 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:09.548 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021423a0> {UUID: AA71C2B2-E5E0-4837-BA38-063583829BF5, enabled: YES}"
+)
+2026-12-14 08:30:09.550 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:09.550 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000214c780> {UUID: DFE5F44A-FCCE-4323-B731-DFCDC0B1B482, enabled: YES}"
+)
+2026-12-14 08:30:09.551 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:09.553 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021426c0> {UUID: 4C995239-A874-45BB-BC43-E873CA6D8774, enabled: YES}"
+)
+2026-12-14 08:30:09.555 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:09.556 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021424e0> {UUID: 363A9F53-BE2B-46E3-A40C-D65C88ED8BC3, enabled: YES}"
+)
+2026-12-14 08:30:09.557 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:09.557 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000214c870> {UUID: A3B0D209-C1ED-41F5-BEED-0D5A730BDC0A, enabled: YES}"
+)
+2026-12-14 08:30:09.558 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.587 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.591 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.600 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.602 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.603 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.604 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.606 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.608 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.609 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.612 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.614 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.618 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.620 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.623 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.626 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.627 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:09.627 A  Runner[29216:16ba0] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.648 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.648 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.648 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":initWithEffectiveBundleIdentifier:bundlePath:websiteIdentifier:delegate:silo:, "self":"0x600000025780", "identifier":(null), "bundlePath":(null)}
+2026-12-14 08:30:11.648 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"client allocated", "client":"0x102d6e860"}
+2026-12-14 08:30:11.648 A  Runner[29216:16985] (CoreLocation) CL: _CLClientCreateConnection
+2026-12-14 08:30:11.649 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"_CLClientCreateConnection", "event":activity, "client":"0x102d6e860"}
+2026-12-14 08:30:11.649 A  Runner[29216:16b9f] (LocationSupport) CL: Sending cached messages to daemon
+2026-12-14 08:30:11.649 Df Runner[29216:16b9f] [com.apple.LocationSupport:Connection] {"msg":"Sending cached messages to daemon", "event":activity}
+2026-12-14 08:30:11.649 Df Runner[29216:16b9f] [com.apple.xpc:connection] [0x102f574f0] activating connection: mach=true listener=false peer=false name=com.apple.locationd.registration
+2026-12-14 08:30:11.650 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.650 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.651 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.651 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.652 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.653 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.654 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.655 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.655 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.656 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.656 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.657 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.658 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.659 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.661 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.662 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.662 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.663 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:11.663 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.663 A  Runner[29216:16b9f] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:11.663 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.663 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:11.663 A  Runner[29216:16b9f] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:11.664 A  Runner[29216:16985] (CoreLocation) CL: CLInternalGetAuthorizationStatus
+2026-12-14 08:30:11.664 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLInternalGetAuthorizationStatus", "event":activity}
+2026-12-14 08:30:11.665 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.669 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.671 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102c4aa20] activating connection: mach=true listener=false peer=false name=com.apple.locationd.synchronous
+2026-12-14 08:30:11.672 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.673 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.712 Df Runner[29216:16985] [com.apple.network:path] nw_path_evaluator_start [7F3721AB-BC9D-4EE8-AE22-8E9A40ADF812 <NULL> generic, attribution: developer]
+	path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:11.712 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.712 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":initWithEffectiveBundleIdentifier:bundlePath:websiteIdentifier:delegate:silo:, "self":"0x600000023cf0", "identifier":(null), "bundlePath":(null)}
+2026-12-14 08:30:11.712 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"client allocated", "client":"0x102c70360"}
+2026-12-14 08:30:11.712 A  Runner[29216:16985] (CoreLocation) CL: _CLClientCreateConnection
+2026-12-14 08:30:11.712 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"_CLClientCreateConnection", "event":activity, "client":"0x102c70360"}
+2026-12-14 08:30:11.712 A  Runner[29216:16ba1] (LocationSupport) CL: Sending cached messages to daemon
+2026-12-14 08:30:11.713 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:11.713 Df Runner[29216:16ba1] [com.apple.LocationSupport:Connection] {"msg":"Sending cached messages to daemon", "event":activity}
+2026-12-14 08:30:11.713 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:11.713 Df Runner[29216:16ba1] [com.apple.xpc:connection] [0x102f58200] activating connection: mach=true listener=false peer=false name=com.apple.locationd.registration
+2026-12-14 08:30:11.713 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.713 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setDelegate:, "self":"0x600000023cf0", "delegate":"0x6000002c1da0"}
+2026-12-14 08:30:11.714 A  Runner[29216:16ba1] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:11.714 A  Runner[29216:16ba1] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:11.728 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:11.729 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002157e30> {UUID: 8D72868C-0821-4800-923B-17D12A65F6C0, enabled: YES}"
+)
+2026-12-14 08:30:11.730 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.730 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":onClientEventRegistration:, "self":"0x600000025780", "clientKey":iit.gdanav.gdanav:}
+2026-12-14 08:30:11.730 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.730 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":onClientEventRegistration:, "self":"0x600000023cf0", "clientKey":iit.gdanav.gdanav:}
+2026-12-14 08:30:11.730 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"#CLLocationManager invoking #delegate", "self":"0x600000023cf0", "delegate":"0x6000002c1da0", "selector":locationManagerDidChangeAuthorization:, "authorizationStatus":4, "limitsPrecision":0, "isAuthorizedForWidgetUpdates":0}
+2026-12-14 08:30:11.731 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.731 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":stopUpdatingLocation, "self":"0x600000023cf0"}
+2026-12-14 08:30:11.731 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:11.732 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.732 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":stopUpdatingHeading, "self":"0x600000023cf0"}
+2026-12-14 08:30:11.732 Df Runner[29216:16985] [com.apple.locationd.Core:Client] Stop updating heading
+2026-12-14 08:30:11.733 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:11.734 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.735 A  Runner[29216:16ba0] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:11.748 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.748 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":stopUpdatingLocation, "self":"0x600000023cf0"}
+2026-12-14 08:30:11.748 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:11.751 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.753 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":stopUpdatingHeading, "self":"0x600000023cf0"}
+2026-12-14 08:30:11.753 Df Runner[29216:16985] [com.apple.locationd.Core:Client] Stop updating heading
+2026-12-14 08:30:11.754 A  Runner[29216:16985] (LocationSupport) CL: CLConnectionClient::sendMessage(cache)
+2026-12-14 08:30:11.754 A  Runner[29216:16985] (CoreLocation) CL: CLLocationManager
+2026-12-14 08:30:11.754 Df Runner[29216:16985] [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setDesiredAccuracy:, "self":"0x600000023cf0", "accuracy":"100.000000"}
+2026-12-14 08:30:11.768 A  Runner[29216:16ba0] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:11.781 A  Runner[29216:16ba0] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:11.782 A  Runner[29216:16ba0] (LocationSupport) CL: CLConnection::sendMessage
+2026-12-14 08:30:11.794 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:11.794 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000213ae90> {UUID: 3B4F383B-A522-439D-AB9F-FCBD1551828C, enabled: YES}"
+)
+2026-12-14 08:30:11.796 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:11.796 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002151680> {UUID: B31B9CFC-9CBE-4B35-8745-FF98B324B53B, enabled: YES}"
+)
+2026-12-14 08:30:11.798 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:11.799 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002142940> {UUID: F2F4D7B9-D706-4F0A-813D-569234365E16, enabled: YES}"
+)
+2026-12-14 08:30:11.803 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:11.804 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002141b80> {UUID: FB8281D2-8AEE-4183-87A6-75BE12F0EFD4, enabled: YES}"
+)
+2026-12-14 08:30:11.814 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.828 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.858 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.860 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.865 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.866 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.867 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.867 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.869 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.870 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.870 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.871 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.872 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.873 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.874 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.875 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.876 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.876 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.878 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.879 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.880 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.881 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.885 A  Runner[29216:16ba1] (Security) SecItemCopyMatching_ios
+2026-12-14 08:30:11.886 A  Runner[29216:16ba1] (Security) SecItemDelete_ios
+2026-12-14 08:30:11.890 A  Runner[29216:16ba1] (Security) SecItemDelete_ios
+2026-12-14 08:30:11.924 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:11.925 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000213b3e0> {UUID: 0C1895EF-0C59-404A-8F99-BBC462384CDE, enabled: YES}"
+)
+2026-12-14 08:30:11.926 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:11.927 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000213b070> {UUID: FE407C85-DE0A-4487-9A87-65A8DCCE7007, enabled: YES}"
+)
+2026-12-14 08:30:11.929 Df Runner[29216:16985] (Foundation) gdanav carplay: inquadro le strade, 42 punti, posizione no, mappa 400x240
+2026-12-14 08:30:11.931 Df Runner[29216:16dc6] [com.apple.network:path] nw_path_libinfo_path_check [C02CD2DC-DA8C-4B5E-B980-53CBD558D6ED Hostname#e5d7e555:0 tcp, legacy-socket, attribution: developer]
+	libinfo check path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:11.932 Df Runner[29216:16d0f] [com.apple.network:path] nw_path_libinfo_path_check [1F7B88AF-F681-47EF-88C0-19EE285A920C Hostname#e5d7e555:0 tcp, legacy-socket, attribution: developer]
+	libinfo check path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:11.987 A  Runner[29216:16985] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-14 08:30:11.987 A  Runner[29216:16985] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-14 08:30:12.018 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102f775f0] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-14 08:30:12.022 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102d40390] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-14 08:30:12.052 Df Runner[29216:16985] [com.apple.xpc:connection] [0x102d21ae0] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-14 08:30:12.052 Df Runner[29216:16ba1] [com.apple.xpc:connection] [0x102f45410] activating connection: mach=true listener=false peer=false name=com.apple.geod
+2026-12-14 08:30:12.070 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:12.070 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000213af80> {UUID: 9FF694BC-21ED-4958-AE4A-3252CCD00778, enabled: YES}",
+    "<CPBarButton: 0x60000213ae40> {UUID: EF5495DE-0E04-40F0-BDC4-9ACF02C23FBB, enabled: YES}"
+)
+2026-12-14 08:30:12.072 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:12.073 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000213b430> {UUID: 90DF023F-73DD-409D-89C1-1188B4A1E495, enabled: YES}",
+    "<CPBarButton: 0x60000213b520> {UUID: F82D353E-D358-4A9C-84C6-ED71DC6F95B0, enabled: YES}"
+)
+2026-12-14 08:30:12.151 Df Runner[29216:16985] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: Car[2-3]:it.gdanav.gdanav  persistentID: Car[2-3]:it.gdanav.gdanav
+2026-12-14 08:30:12.152 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:12.152 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000213b1b0> {UUID: 715DC179-BC19-46C9-80EB-28B4BFFB0583, enabled: YES}",
+    "<CPBarButton: 0x60000213af80> {UUID: 7895040E-A95D-410E-A416-81DA6AD0C160, enabled: YES}"
+)
+2026-12-14 08:30:12.186 Df Runner[29216:16d0f] [com.apple.network:path] nw_path_libinfo_path_check [C1ED0102-3776-496E-AFCA-74F0FA26E7AE Hostname#e5d7e555:0 tcp, legacy-socket, attribution: developer]
+	libinfo check path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:12.187 Df Runner[29216:16dc6] [com.apple.network:path] nw_path_libinfo_path_check [312E72BE-1FC0-4548-B86D-3899458E4FF4 Hostname#e5d7e555:0 tcp, legacy-socket, attribution: developer]
+	libinfo check path: satisfied (Path is satisfied), interface: en0
+2026-12-14 08:30:12.406 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <3E573A86-931F-48F1-80F4-89DA795F5707>.<8> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:12.411 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <72917D04-F198-4672-B319-FDC66A62AFC5>.<9> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:12.423 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Connection 0: creating secure tcp or quic connection
+2026-12-14 08:30:12.427 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <72917D04-F198-4672-B319-FDC66A62AFC5>.<9> waiting for setup of Connection 2
+2026-12-14 08:30:12.427 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Connection 2: enabling TLS
+2026-12-14 08:30:12.427 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Connection 2: starting, TC(0x0)
+2026-12-14 08:30:12.444 Df Runner[29216:16b5c] [com.apple.network:connection] [C2 630B12F9-2FC2-42A6-8BFD-1098340F6A54 Hostname#cddde632:443 quic-connection, url: https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, definite, attribution: developer, context: com.apple.CFNetwork.NSURLSession.{E143B9EF-A929-48D7-BA63-24D4912C7C0C}{(null)}{Y}{2}{0x0} (private), proc: 50311671-E17D-3010-A0A6-57D6F2B06349, delegated upid: 0] start
+2026-12-14 08:30:12.485 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:12.495 Df Runner[29216:16b5c] [com.apple.network:connection] [C2 Hostname#cddde632:443 initial parent-flow ((null))] event: path:start @0.000s
+2026-12-14 08:30:12.514 Df Runner[29216:16b5c] [com.apple.network:connection] [C2 Hostname#cddde632:443 waiting parent-flow (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.016s, uuid: 7C0D470E-4010-41E5-AEE5-4BD453BE2397
+2026-12-14 08:30:12.514 Df Runner[29216:16b5c] [com.apple.network:connection] [C2 Hostname#cddde632:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.019s
+2026-12-14 08:30:12.514 Df Runner[29216:16b5c] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C2] reporting state preparing
+2026-12-14 08:30:12.516 Df Runner[29216:16b5c] [com.apple.network:connection] [C2 Hostname#cddde632:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_child @0.021s
+2026-12-14 08:30:12.524 Df Runner[29216:16ba1] [com.apple.CFNetwork:Summary] Task <3E573A86-931F-48F1-80F4-89DA795F5707>.<8> summary for task failure {transaction_duration_ms=110, response_status=-1, connection=0, reused=1, reused_after_ms=0, request_start_ms=0, request_duration_ms=0, response_start_ms=0, response_duration_ms=0, request_bytes=0, request_throughput_kbps=0, response_bytes=0, response_throughput_kbps=0, cache_hit=false}
+2026-12-14 08:30:12.531 Df Runner[29216:16b5c] [com.apple.network:connection] [C2.1 Hostname#cddde632:443 initial path ((null))] event: path:start @0.036s
+2026-12-14 08:30:12.531 Df Runner[29216:16ba1] [com.apple.CFNetwork:Summary] Task <72917D04-F198-4672-B319-FDC66A62AFC5>.<9> summary for task failure {transaction_duration_ms=116, response_status=-1, cache_hit=false}
+2026-12-14 08:30:12.532 Df Runner[29216:16b5c] [com.apple.network:connection] [C2.1 Hostname#cddde632:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.037s, uuid: 7C0D470E-4010-41E5-AEE5-4BD453BE2397
+2026-12-14 08:30:12.532 Df Runner[29216:16b5c] [com.apple.network:connection] [C2.1 Hostname#cddde632:443 in_progress transform (satisfied (Path is satisfied), interface: en0)] event: transform:start @0.037s
+2026-12-14 08:30:12.532 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <3E573A86-931F-48F1-80F4-89DA795F5707>.<8> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "annullato" UserInfo={NSErrorFailingURLStringKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, NSErrorFailingURLKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <3E573A86-931F-48F1-80F4-89DA795F5707>.<8>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3E573A86-931F-48F1-80F4-89DA795F5707>.<8>, NSLocalizedDescription=annullato}
+2026-12-14 08:30:12.533 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <72917D04-F198-4672-B319-FDC66A62AFC5>.<9> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "annullato" UserInfo={NSErrorFailingURLStringKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/2/1/1.pbf, NSErrorFailingURLKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/2/1/1.pbf, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <72917D04-F198-4672-B319-FDC66A62AFC5>.<9>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <72917D04-F198-4672-B319-FDC66A62AFC5>.<9>, NSLocalizedDescription=annullato}
+2026-12-14 08:30:12.533 Df Runner[29216:16b5c] [com.apple.network:connection] [C2.1.1 Hostname#cddde632:443 initial path ((null))] event: path:start @0.038s
+2026-12-14 08:30:12.535 Df Runner[29216:16b5c] [com.apple.network:connection] [C2.1.1 Hostname#cddde632:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.040s, uuid: 14799605-03B5-4A4C-B613-7794D6775371
+2026-12-14 08:30:12.539 Df Runner[29216:16b5c] [com.apple.network:connection] [C2.1.1 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] event: resolver:start_dns @0.044s
+2026-12-14 08:30:12.543 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <3E573A86-931F-48F1-80F4-89DA795F5707>.<8> setting up Connection 2
+2026-12-14 08:30:12.553 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Connection 2: cleaning up
+2026-12-14 08:30:12.553 Df Runner[29216:16b5c] [com.apple.CFNetwork:Summary] Connection 2: summary for unused connection {protocol="(null)", domain_lookup_duration_ms=0, connect_duration_ms=0, secure_connection_duration_ms=0, private_relay=false, idle_duration_ms=0}
+2026-12-14 08:30:12.554 Df Runner[29216:16b5c] [com.apple.network:connection] [C2 630B12F9-2FC2-42A6-8BFD-1098340F6A54 Hostname#cddde632:443 quic-connection, url: https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, definite, attribution: developer] cancel
+2026-12-14 08:30:12.554 Df Runner[29216:16b5c] [com.apple.network:connection] [C2 Hostname#cddde632:443 quic-connection, url: https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, definite, attribution: developer] cancelled
+2026-12-14 08:30:12.560 Df Runner[29216:16b5c] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C2] reporting state cancelled
+2026-12-14 08:30:12.565 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <3E573A86-931F-48F1-80F4-89DA795F5707>.<8> can retry(N) with reason(2) for error [1:89]
+2026-12-14 08:30:12.566 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <3E573A86-931F-48F1-80F4-89DA795F5707>.<8> HTTP load canceled, 0/0 bytes (error code: -999 [1:89])
+2026-12-14 08:30:12.567 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Connection 0: creating secure tcp or quic connection
+2026-12-14 08:30:12.568 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Connection 3: enabling TLS
+2026-12-14 08:30:12.568 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Connection 3: starting, TC(0x0)
+2026-12-14 08:30:12.568 Df Runner[29216:16b5c] [com.apple.network:connection] [C3 1DA25470-3703-4A02-8367-228332578C4B Hostname#cddde632:443 quic-connection, url: https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, definite, attribution: developer, context: com.apple.CFNetwork.NSURLSession.{E143B9EF-A929-48D7-BA63-24D4912C7C0C}{(null)}{Y}{2}{0x0} (private), proc: 50311671-E17D-3010-A0A6-57D6F2B06349, delegated upid: 0] start
+2026-12-14 08:30:12.569 Df Runner[29216:16b5c] [com.apple.network:connection] [C3 Hostname#cddde632:443 initial parent-flow ((null))] event: path:start @0.000s
+2026-12-14 08:30:12.569 Df Runner[29216:16b5c] [com.apple.network:connection] [C3 Hostname#cddde632:443 waiting parent-flow (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.000s, uuid: 7C0D470E-4010-41E5-AEE5-4BD453BE2397
+2026-12-14 08:30:12.569 Df Runner[29216:16b5c] [com.apple.network:connection] [C3 Hostname#cddde632:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.000s
+2026-12-14 08:30:12.569 Df Runner[29216:16b5c] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C3] reporting state preparing
+2026-12-14 08:30:12.570 Df Runner[29216:16b5c] [com.apple.network:connection] [C3 Hostname#cddde632:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_child @0.001s
+2026-12-14 08:30:12.571 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1 Hostname#cddde632:443 initial path ((null))] event: path:start @0.002s
+2026-12-14 08:30:12.571 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1 Hostname#cddde632:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.002s, uuid: 7C0D470E-4010-41E5-AEE5-4BD453BE2397
+2026-12-14 08:30:12.571 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1 Hostname#cddde632:443 in_progress transform (satisfied (Path is satisfied), interface: en0)] event: transform:start @0.003s
+2026-12-14 08:30:12.572 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1.1 Hostname#cddde632:443 initial path ((null))] event: path:start @0.003s
+2026-12-14 08:30:12.572 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1.1 Hostname#cddde632:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.003s, uuid: 14799605-03B5-4A4C-B613-7794D6775371
+2026-12-14 08:30:12.572 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1.1 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] event: resolver:start_dns @0.003s
+2026-12-14 08:30:12.572 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10> setting up Connection 3
+2026-12-14 08:30:12.573 Df Runner[29216:16b5c] [com.apple.network:connection] nw_endpoint_resolver_update [C3.1.1 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#b8730e65:443
+2026-12-14 08:30:12.573 Df Runner[29216:16b5c] [com.apple.network:connection] nw_endpoint_resolver_update [C3.1.1 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#c8b04461:443
+2026-12-14 08:30:12.573 Df Runner[29216:16b5c] [com.apple.network:connection] nw_endpoint_resolver_update [C3.1.1 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#788b7d20:443
+2026-12-14 08:30:12.574 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1.1 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] event: resolver:receive_dns @0.005s
+2026-12-14 08:30:12.574 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1.1.1 IPv4#b8730e65:443 initial path ((null))] event: path:start @0.005s
+2026-12-14 08:30:12.574 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1.1.1 IPv4#b8730e65:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.005s, uuid: 41E19305-2585-4FBE-BF20-CD8626F1FC82
+2026-12-14 08:30:12.614 Df Runner[29216:16b5c] [com.apple.network:quic] quic_conn_initialize_inner [C3.1.1.1:2] [-1015fe78a751c8db] created QUIC connection (spin bit enabled)
+2026-12-14 08:30:12.623 Df Runner[29216:16b5c] [com.apple.network:connection] [C3.1.1.1 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.054s
+2026-12-14 08:30:12.628 Df Runner[29216:16b5c] [com.apple.network:quic] quic_crypto_new_flow [C3.1.1.1:2] [-1015fe78a751c8db] TLS stream is: [C4]
+2026-12-14 08:30:12.628 Df Runner[29216:16b5c] [com.apple.network:connection] [C4 F6B2354F-451D-4F67-B1B4-614FD978C61D IPv4#b8730e65:443 quic-connection, url: https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, tls, definite, attribution: developer, context: com.apple.CFNetwork.NSURLSession.{E143B9EF-A929-48D7-BA63-24D4912C7C0C}{(null)}{Y}{2}{0x0} (private), proc: 50311671-E17D-3010-A0A6-57D6F2B06349, delegated upid: 0] start
+2026-12-14 08:30:12.628 Df Runner[29216:16b5c] [com.apple.network:connection] [C4 IPv4#b8730e65:443 initial socket-flow (satisfied (Path is satisfied), interface: en0)] event: path:start @0.000s
+2026-12-14 08:30:12.630 Df Runner[29216:16b5c] [com.apple.network:connection] [C4 IPv4#b8730e65:443 waiting socket-flow (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.001s, uuid: 41E19305-2585-4FBE-BF20-CD8626F1FC82
+2026-12-14 08:30:12.632 Df Runner[29216:16b5c] [com.apple.network:connection] [C4 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.003s
+2026-12-14 08:30:12.632 Df Runner[29216:16b5c] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C4] reporting state preparing
+2026-12-14 08:30:12.635 Df Runner[29216:16b5c] [com.apple.network:connection] nw_flow_connected [C4 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Transport protocol connected (quic-connection)
+2026-12-14 08:30:12.635 Df Runner[29216:16b5c] [com.apple.network:connection] [C4 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_transport @0.007s
+2026-12-14 08:30:12.636 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_session_apply_protocol_options_for_transport_block_invoke_2(2323) [C4:1][0x102d6ebf0] TLS configured [min_version(0x0304) max_version(0x0304) name(redacted) tickets(false) false_start(false) enforce_ev(false) enforce_ats(false) ats_non_pfs_ciphersuite_allowed(false) ech(false) pqtls(true), pake(false)]
+2026-12-14 08:30:12.636 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2390) [C4:1][0x102d6ebf0] Client handshake started
+2026-12-14 08:30:12.636 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS client enter_early_data
+2026-12-14 08:30:12.640 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS client read_server_hello
+2026-12-14 08:30:12.641 Df Runner[29216:16b5c] [com.apple.network:connection] nw_socket_handle_socket_event [C3.1.1.1:2] Socket received CONNECTED event
+2026-12-14 08:30:12.645 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client read_hello_retry_request
+2026-12-14 08:30:12.645 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client read_server_hello
+2026-12-14 08:30:12.645 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client read_encrypted_extensions
+2026-12-14 08:30:12.645 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client read_certificate_request
+2026-12-14 08:30:12.646 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client read_server_certificate
+2026-12-14 08:30:12.646 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client read_server_certificate_verify
+2026-12-14 08:30:12.646 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async(1833) [C4:1][0x102d6ebf0] Performing external trust evaluation
+2026-12-14 08:30:12.646 A  Runner[29216:16b5c] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.646 A  Runner[29216:16b5c] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:12.646 A  Runner[29216:16b5c] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.646 Df Runner[29216:16b5c] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external(1818) [C4:1][0x102d6ebf0] Asyncing for external verify block
+2026-12-14 08:30:12.647 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Connection 3: asked to evaluate TLS Trust
+2026-12-14 08:30:12.649 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10> auth completion disp=1 cred=0x0
+2026-12-14 08:30:12.649 Df Runner[29216:16b5c] [com.apple.securityd:trust] (Trust 0x600003506100) No pending evals, starting
+2026-12-14 08:30:12.650 A  Runner[29216:16b5c] (Security) SecTrustEvaluateIfNecessaryFastAsync
+2026-12-14 08:30:12.653 Df Runner[29216:16b5c] [com.apple.xpc:connection] [0x102cd8f90] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:12.654 Df Runner[29216:16b5c] [com.apple.securityd:trust] (Trust 0x600003506100) Completed async eval kickoff
+2026-12-14 08:30:12.712 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.2 Hostname#cddde632:443 initial path ((null))] event: path:start @0.143s
+2026-12-14 08:30:12.713 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.2 Hostname#cddde632:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.144s, uuid: A67D821B-757B-44C6-8FD4-7EEC73E910DE
+2026-12-14 08:30:12.714 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.2 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] event: resolver:start_dns @0.145s
+2026-12-14 08:30:12.719 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <85AEB230-FD05-4A7F-8BD9-8FF78599BBC7>.<11> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:12.722 Df Runner[29216:16b9f] [com.apple.network:connection] nw_endpoint_resolver_update [C3.1.2 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#b8730e65:443
+2026-12-14 08:30:12.723 Df Runner[29216:16b9f] [com.apple.network:connection] nw_endpoint_resolver_update [C3.1.2 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#c8b04461:443
+2026-12-14 08:30:12.725 Df Runner[29216:16b9f] [com.apple.network:connection] nw_endpoint_resolver_update [C3.1.2 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#788b7d20:443
+2026-12-14 08:30:12.726 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.2 Hostname#cddde632:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] event: resolver:receive_dns @0.157s
+2026-12-14 08:30:12.726 Df Runner[29216:16b9f] [com.apple.securityd:trust] (Trust 0x600003506100) trustd returned 4
+2026-12-14 08:30:12.726 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] System Trust Evaluation yielded status(0)
+2026-12-14 08:30:12.726 Df Runner[29216:16b9f] [com.apple.securityd:trust] (Trust 0x600003506050) No pending evals, starting
+2026-12-14 08:30:12.726 A  Runner[29216:16b9f] (Security) SecTrustEvaluateIfNecessaryFastAsync
+2026-12-14 08:30:12.727 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <FC80E31C-2507-474A-9C76-2F19D300491E>.<12> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:12.729 Df Runner[29216:16b9f] [com.apple.xpc:connection] [0x102de5480] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:12.730 Df Runner[29216:16b9f] [com.apple.securityd:trust] (Trust 0x600003506050) Completed async eval kickoff
+2026-12-14 08:30:12.730 Df Runner[29216:16b9f] [com.apple.xpc:connection] [0x102cd8f90] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:12.740 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <85AEB230-FD05-4A7F-8BD9-8FF78599BBC7>.<11> waiting for setup of Connection 3
+2026-12-14 08:30:12.740 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <FC80E31C-2507-474A-9C76-2F19D300491E>.<12> waiting for setup of Connection 3
+2026-12-14 08:30:12.741 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.2.1 IPv4#b8730e65:443 initial path ((null))] event: path:start @0.172s
+2026-12-14 08:30:12.741 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.2.1 IPv4#b8730e65:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.173s, uuid: CC6EE926-D72B-4D09-A611-4B3F79920832
+2026-12-14 08:30:12.750 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.2.1 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.182s
+2026-12-14 08:30:12.758 Df Runner[29216:16b9f] [com.apple.securityd:trust] (Trust 0x600003506050) trustd returned 4
+2026-12-14 08:30:12.758 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Connection 3: TLS Trust result 0
+2026-12-14 08:30:12.758 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external_block_invoke_3(1773) [C4:1][0x102d6ebf0] Returning from external verify block with result: true
+2026-12-14 08:30:12.758 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_certificate_verify_callback(2014) [C4:1][0x102d6ebf0] Certificate verification result: OK
+2026-12-14 08:30:12.760 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client read_server_finished
+2026-12-14 08:30:12.760 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client send_end_of_early_data
+2026-12-14 08:30:12.760 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client send_client_encrypted_extensions
+2026-12-14 08:30:12.760 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client send_client_certificate
+2026-12-14 08:30:12.760 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client complete_second_flight
+2026-12-14 08:30:12.760 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.761 A  Runner[29216:16b9f] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:12.761 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.761 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.761 A  Runner[29216:16b9f] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:12.761 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.761 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS 1.3 client done
+2026-12-14 08:30:12.761 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS client finish_client_handshake
+2026-12-14 08:30:12.761 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C4:1][0x102d6ebf0] Client handshake state: TLS client done
+2026-12-14 08:30:12.761 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2396) [C4:1][0x102d6ebf0] Client handshake done
+2026-12-14 08:30:12.762 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.762 A  Runner[29216:16b9f] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:12.762 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.762 Df Runner[29216:16b9f] [com.apple.network:boringssl] nw_protocol_boringssl_signal_connected(895) [C4:1][0x102d6ebf0] TLS connected [server(0) version(0x0304) ciphersuite(TLS_AES_256_GCM_SHA384) group(0x11ec) signature_alg(0x0403) alpn(h3) resumed(0) offered_ticket(0) in_early_data(0) early_data_accepted(0) false_started(0) ocsp_received(0) sct_received(0) connect_time(126ms) flight_time(9ms) rtt(9ms) write_stalls(0) read_stalls(5) pake(0x0000)]
+2026-12-14 08:30:12.762 Df Runner[29216:16b9f] [com.apple.network:connection] nw_flow_connected [C4 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (tls)
+2026-12-14 08:30:12.762 Df Runner[29216:16b9f] [com.apple.network:connection] [C4 IPv4#b8730e65:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_connect @0.134s
+2026-12-14 08:30:12.762 Df Runner[29216:16b9f] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C4] reporting state ready
+2026-12-14 08:30:12.762 Df Runner[29216:16b9f] [com.apple.xpc:connection] [0x102de5480] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:12.762 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.1.2 IPv4#c8b04461:443 initial path ((null))] event: path:start @0.194s
+2026-12-14 08:30:12.763 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.1.2 IPv4#c8b04461:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.194s, uuid: CF06E2EB-B87E-4524-95A6-205203DC2DA3
+2026-12-14 08:30:12.765 Df Runner[29216:16b9f] [com.apple.network:quic] quic_conn_initialize_inner [C3.1.1.2:2] [-106a06f258445f77] created QUIC connection (spin bit enabled)
+2026-12-14 08:30:12.766 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.1.2 IPv4#c8b04461:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.197s
+2026-12-14 08:30:12.767 Df Runner[29216:16b9f] [com.apple.network:quic] quic_crypto_new_flow [C3.1.1.2:2] [-106a06f258445f77] TLS stream is: [C5]
+2026-12-14 08:30:12.767 Df Runner[29216:16b9f] [com.apple.network:connection] [C5 3ADA095F-2F17-4EF7-B0CB-309917B837B3 IPv4#c8b04461:443 quic-connection, url: https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, tls, definite, attribution: developer, context: com.apple.CFNetwork.NSURLSession.{E143B9EF-A929-48D7-BA63-24D4912C7C0C}{(null)}{Y}{2}{0x0} (private), proc: 50311671-E17D-3010-A0A6-57D6F2B06349, delegated upid: 0] start
+2026-12-14 08:30:12.767 Df Runner[29216:16b9f] [com.apple.network:connection] [C5 IPv4#c8b04461:443 initial socket-flow (satisfied (Path is satisfied), interface: en0)] event: path:start @0.000s
+2026-12-14 08:30:12.767 Df Runner[29216:16b9f] [com.apple.network:connection] [C5 IPv4#c8b04461:443 waiting socket-flow (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.000s, uuid: CF06E2EB-B87E-4524-95A6-205203DC2DA3
+2026-12-14 08:30:12.769 Df Runner[29216:16b9f] [com.apple.network:connection] [C5 IPv4#c8b04461:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.001s
+2026-12-14 08:30:12.769 Df Runner[29216:16b9f] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C5] reporting state preparing
+2026-12-14 08:30:12.769 Df Runner[29216:16b9f] [com.apple.network:connection] nw_flow_connected [C5 IPv4#c8b04461:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Transport protocol connected (quic-connection)
+2026-12-14 08:30:12.769 Df Runner[29216:16b9f] [com.apple.network:connection] [C5 IPv4#c8b04461:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_transport @0.001s
+2026-12-14 08:30:12.770 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_session_apply_protocol_options_for_transport_block_invoke_2(2323) [C5:1][0x102cdc660] TLS configured [min_version(0x0304) max_version(0x0304) name(redacted) tickets(false) false_start(false) enforce_ev(false) enforce_ats(false) ats_non_pfs_ciphersuite_allowed(false) ech(false) pqtls(true), pake(false)]
+2026-12-14 08:30:12.771 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2390) [C5:1][0x102cdc660] Client handshake started
+2026-12-14 08:30:12.771 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C5:1][0x102cdc660] Client handshake state: TLS client enter_early_data
+2026-12-14 08:30:12.772 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C5:1][0x102cdc660] Client handshake state: TLS client read_server_hello
+2026-12-14 08:30:12.773 Df Runner[29216:16b9f] [com.apple.network:connection] nw_socket_handle_socket_event [C3.1.2.1:3] Socket received CONNECTED event
+2026-12-14 08:30:12.777 Df Runner[29216:16b9f] [com.apple.network:connection] nw_flow_connected [C3.1.2.1 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Transport protocol connected (socket)
+2026-12-14 08:30:12.777 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.2.1 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_transport @0.208s
+2026-12-14 08:30:12.779 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_session_apply_protocol_options_for_transport_block_invoke_2(2323) [C3.1.2.1:2][0x102cd7db0] TLS configured [min_version(0x0303) max_version(0x0304) name(redacted) tickets(false) false_start(false) enforce_ev(false) enforce_ats(false) ats_non_pfs_ciphersuite_allowed(false) ech(false) pqtls(true), pake(false)]
+2026-12-14 08:30:12.780 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2390) [C3.1.2.1:2][0x102cd7db0] Client handshake started
+2026-12-14 08:30:12.780 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C3.1.2.1:2][0x102cd7db0] Client handshake state: TLS client enter_early_data
+2026-12-14 08:30:12.780 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_info_handler(2407) [C3.1.2.1:2][0x102cd7db0] Client handshake state: TLS client read_server_hello
+2026-12-14 08:30:12.781 Df Runner[29216:16b9f] [com.apple.network:quic] quic_pmtud_restart [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] PMTUD enabled, max PMTU: 1378, header size: 28, current PMTU 1228
+2026-12-14 08:30:12.782 Df Runner[29216:16b9f] [com.apple.network:quic] quic_crypto_tls_ready_inner [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] QUIC connection established in 156.31 ms, RTT 7.552 ms
+2026-12-14 08:30:12.782 Df Runner[29216:16b9f] [com.apple.network:connection] nw_flow_connected [C3.1.1.1 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Transport protocol connected (quic-connection)
+2026-12-14 08:30:12.782 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.1.1 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_transport @0.213s
+2026-12-14 08:30:12.782 Df Runner[29216:16b9f] [com.apple.network:connection] nw_flow_connected [C3.1.1.1 IPv4#b8730e65:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (CFNetworkConnection-2100917474)
+2026-12-14 08:30:12.782 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.1.1 IPv4#b8730e65:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.213s
+2026-12-14 08:30:12.782 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.1 Hostname#cddde632:443 ready resolver (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.213s
+2026-12-14 08:30:12.782 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1 Hostname#cddde632:443 ready transform (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.213s
+2026-12-14 08:30:12.783 Df Runner[29216:16b9f] [com.apple.network:connection] [C5 3ADA095F-2F17-4EF7-B0CB-309917B837B3 IPv4#c8b04461:443 quic-connection, url: https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, tls, definite, attribution: developer] cancel
+2026-12-14 08:30:12.783 E  Runner[29216:16b9f] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C5] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-14 08:30:12.783 E  Runner[29216:16b9f] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C5] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-14 08:30:12.783 E  Runner[29216:16b9f] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C5] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-14 08:30:12.783 E  Runner[29216:16b9f] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C5] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-14 08:30:12.783 Df Runner[29216:16b9f] [com.apple.network:connection] [C5 3ADA095F-2F17-4EF7-B0CB-309917B837B3 IPv4#c8b04461:443 quic-connection, url: https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, tls, definite, attribution: developer] cancelled
+	[C5 CF06E2EB-B87E-4524-95A6-205203DC2DA3 <NULL><-><NULL>]
+	Connected Path: (null)
+	Duration: 0.015s, QUIC @0.001s took 0.000s,  took 4294967.295s
+2026-12-14 08:30:12.783 Df Runner[29216:16b9f] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C5] reporting state cancelled
+2026-12-14 08:30:12.783 Df Runner[29216:16b9f] [com.apple.network:quic] quic_conn_log_summary [C3.1.1.2:2] [-106a06f258445f77] 
+	Connection attempts: 1, RETRY received: no, PTOs: 0
+2026-12-14 08:30:12.783 Df Runner[29216:16b9f] [com.apple.network:connection] nw_flow_connected [C3 IPv4#b8730e65:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (endpoint_flow)
+2026-12-14 08:30:12.784 Df Runner[29216:16b9f] [com.apple.network:connection] [C3 IPv4#b8730e65:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_connect @0.215s
+2026-12-14 08:30:12.784 Df Runner[29216:16b9f] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C3] reporting state ready
+2026-12-14 08:30:12.789 A  Runner[29216:16d13] (Security) SecTrustEvaluateIfNecessary
+2026-12-14 08:30:12.789 A  Runner[29216:16ddc] (Security) SecTrustEvaluateIfNecessary
+2026-12-14 08:30:12.807 Df Runner[29216:16d13] [com.apple.xpc:connection] [0x102d7f1e0] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:12.807 Df Runner[29216:16ddc] [com.apple.xpc:connection] [0x102d9b6b0] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:12.808 Df Runner[29216:16b9f] [com.apple.network:quic] quic_migration_path_event_block_invoke [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] path d4e0b0c520b4566c over en0 received event established
+2026-12-14 08:30:12.810 Df Runner[29216:16b9f] [com.apple.network:quic] quic_migration_evaluate_primary [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] promoted path 0x102c57de0 over en0 to primary
+2026-12-14 08:30:12.812 Df Runner[29216:16b9f] [com.apple.network:] nw_protocol_instance_report_ready [C3.1.1.1:2] Calling notify with interface en0 for flow_registration 1FC62FFE-0AF8-4AC5-B112-CB5E40DAB4EA
+2026-12-14 08:30:12.812 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.1.1 IPv4#b8730e65:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] event: path:migrated @0.243s, uuid: 41E19305-2585-4FBE-BF20-CD8626F1FC82
+2026-12-14 08:30:12.812 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1.1 Hostname#cddde632:443 ready resolver (satisfied (Path is satisfied), interface: en0)] event: path:migrated @0.243s, uuid: 14799605-03B5-4A4C-B613-7794D6775371
+2026-12-14 08:30:12.812 Df Runner[29216:16b9f] [com.apple.network:connection] [C3.1 Hostname#cddde632:443 ready transform (satisfied (Path is satisfied), interface: en0)] event: path:migrated @0.244s, uuid: 7C0D470E-4010-41E5-AEE5-4BD453BE2397
+2026-12-14 08:30:12.812 Df Runner[29216:16b9f] [com.apple.network:connection] [C3 IPv4#b8730e65:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)] event: path:migrated @0.244s, uuid: 7C0D470E-4010-41E5-AEE5-4BD453BE2397
+2026-12-14 08:30:12.813 Df Runner[29216:16b9f] [com.apple.network:quic] quic_migration_evaluate [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] evaluating path migration
+2026-12-14 08:30:12.813 Df Runner[29216:16b9f] [com.apple.network:quic] quic_migration_evaluate_block_invoke [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] path d4e0b0c520b4566c state validated (0), ifname en0, primary? 1, initial? 1, fallback? 0, preferred? 0 lossy? 0
+2026-12-14 08:30:12.813 Df Runner[29216:16b9f] [com.apple.network:quic] quic_migration_evaluate [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] current path is usable, no strong fallback or we are probing
+2026-12-14 08:30:12.813 Df Runner[29216:16ba1] [com.apple.CFNetwork:Summary] Task <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10> summary for task failure {transaction_duration_ms=280, response_status=-1, connection=3, reused=1, reused_after_ms=0, request_start_ms=0, request_duration_ms=0, response_start_ms=0, response_duration_ms=0, request_bytes=0, request_throughput_kbps=0, response_bytes=0, response_throughput_kbps=0, cache_hit=false}
+2026-12-14 08:30:12.813 Df Runner[29216:16ba1] [com.apple.CFNetwork:Summary] Task <85AEB230-FD05-4A7F-8BD9-8FF78599BBC7>.<11> summary for task failure {transaction_duration_ms=87, response_status=-1, cache_hit=false}
+2026-12-14 08:30:12.813 Df Runner[29216:16ba1] [com.apple.CFNetwork:Summary] Task <FC80E31C-2507-474A-9C76-2F19D300491E>.<12> summary for task failure {transaction_duration_ms=84, response_status=-1, cache_hit=false}
+2026-12-14 08:30:12.846 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "annullato" UserInfo={NSErrorFailingURLStringKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, NSErrorFailingURLKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/2/2/1.pbf, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10>, NSLocalizedDescription=annullato}
+2026-12-14 08:30:12.853 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.858 A  Runner[29216:16b9f] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:12.858 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.858 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_new_session_handler(1533) [C4:1][0x102d6ebf0] Asyncing for session update block
+2026-12-14 08:30:12.858 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.858 A  Runner[29216:16b9f] (Security) SecKeyCopyAttributes
+2026-12-14 08:30:12.860 A  Runner[29216:16b9f] (Security) SecKeyCopyPublicBytes
+2026-12-14 08:30:12.860 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_new_session_handler(1533) [C4:1][0x102d6ebf0] Asyncing for session update block
+2026-12-14 08:30:12.860 Df Runner[29216:16b9f] [com.apple.network:boringssl] nw_protocol_boringssl_signal_connected(895) [C4:1][0x102d6ebf0] TLS connected [server(0) version(0x0304) ciphersuite(TLS_AES_256_GCM_SHA384) group(0x11ec) signature_alg(0x0403) alpn(h3) resumed(0) offered_ticket(0) in_early_data(0) early_data_accepted(0) false_started(0) ocsp_received(0) sct_received(0) connect_time(126ms) flight_time(9ms) rtt(9ms) write_stalls(0) read_stalls(5) pake(0x0000)]
+2026-12-14 08:30:12.860 Df Runner[29216:16b9f] [com.apple.network:connection] nw_flow_connected [C4 IPv4#b8730e65:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (tls)
+2026-12-14 08:30:12.860 Df Runner[29216:16b9f] [com.apple.network:quic] quic_stream_create_inbound [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] creating inbound stream 3
+2026-12-14 08:30:12.863 Df Runner[29216:16b9f] [com.apple.network:quic] quic_stream_create_inbound [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] creating inbound stream 7
+2026-12-14 08:30:12.864 Df Runner[29216:16b9f] [com.apple.network:quic] quic_stream_create_inbound [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] creating inbound stream 11
+2026-12-14 08:30:12.864 Df Runner[29216:16b9f] [com.apple.network:quic] quic_stream_create_inbound [C3.1.1.1:2] [-01909c0791627322a9944c071c647822a959da16] creating inbound stream 15
+2026-12-14 08:30:12.878 Df Runner[29216:16b9f] [com.apple.network:connection] nw_socket_handle_socket_event [C3.1.1.2:2] Socket received CONNECTED event
+2026-12-14 08:30:12.878 E  Runner[29216:16b9f] [com.apple.network:connection] nw_flow_connected [C5 IPv4#c8b04461:443 cancelled socket-flow ((null))] Flow was disconnected, skipping connected
+2026-12-14 08:30:12.878 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Connection 3: connected successfully
+2026-12-14 08:30:12.878 E  Runner[29216:16b9f] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C3] Connection has no local endpoint
+2026-12-14 08:30:12.878 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Connection 3: TLS handshake complete
+2026-12-14 08:30:12.879 E  Runner[29216:16b9f] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C3] Connection has no local endpoint
+2026-12-14 08:30:12.879 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Connection 3: ready C(N) E(N)
+2026-12-14 08:30:12.904 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <85AEB230-FD05-4A7F-8BD9-8FF78599BBC7>.<11> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "annullato" UserInfo={NSErrorFailingURLStringKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/6/34/23.pbf, NSErrorFailingURLKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/6/34/23.pbf, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <85AEB230-FD05-4A7F-8BD9-8FF78599BBC7>.<11>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <85AEB230-FD05-4A7F-8BD9-8FF78599BBC7>.<11>, NSLocalizedDescription=annullato}
+2026-12-14 08:30:12.906 Df Runner[29216:16b9f] [com.apple.network:connection] [C3] event: client:connection_reused @0.337s
+2026-12-14 08:30:12.907 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10> now using Connection 3
+2026-12-14 08:30:12.913 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <FC80E31C-2507-474A-9C76-2F19D300491E>.<12> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "annullato" UserInfo={NSErrorFailingURLStringKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/6/33/23.pbf, NSErrorFailingURLKey=https://tiles.openfreemap.org/planet/20261122_124456_pt/6/33/23.pbf, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <FC80E31C-2507-474A-9C76-2F19D300491E>.<12>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <FC80E31C-2507-474A-9C76-2F19D300491E>.<12>, NSLocalizedDescription=annullato}
+2026-12-14 08:30:12.913 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <85AEB230-FD05-4A7F-8BD9-8FF78599BBC7>.<11> now using Connection 3
+2026-12-14 08:30:12.913 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <FC80E31C-2507-474A-9C76-2F19D300491E>.<12> now using Connection 3
+2026-12-14 08:30:12.913 Df Runner[29216:16b9f] [com.apple.cfnetwork:h3stream] 0x102fa4568 ID=0 Task <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10> sent request, body N 0
+2026-12-14 08:30:12.913 Df Runner[29216:16b9f] [com.apple.cfnetwork:h3stream] 0x102d8dbc8 ID=4 Task <85AEB230-FD05-4A7F-8BD9-8FF78599BBC7>.<11> sent request, body N 0
+2026-12-14 08:30:12.913 Df Runner[29216:16b9f] [com.apple.cfnetwork:h3stream] 0x102d9bcd8 ID=8 Task <FC80E31C-2507-474A-9C76-2F19D300491E>.<12> sent request, body N 0
+2026-12-14 08:30:12.935 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <0EAD2502-D07D-479E-89B9-7600C8790C16>.<10> done using Connection 3
+2026-12-14 08:30:12.936 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <85AEB230-FD05-4A7F-8BD9-8FF78599BBC7>.<11> done using Connection 3
+2026-12-14 08:30:12.938 Df Runner[29216:16b9f] [com.apple.network:connection] [C3] event: client:connection_idle @0.369s
+2026-12-14 08:30:12.939 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <FC80E31C-2507-474A-9C76-2F19D300491E>.<12> done using Connection 3
+2026-12-14 08:30:12.940 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_new_session_handler_block_invoke(1536) [C4:1][0x102d6ebf0] Returning from session update block
+2026-12-14 08:30:12.940 Df Runner[29216:16b9f] [com.apple.network:boringssl] boringssl_context_new_session_handler_block_invoke(1536) [C4:1][0x102d6ebf0] Returning from session update block
+2026-12-14 08:30:12.959 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Connection 3: final read 1:89, complete[N], final[N]
+2026-12-14 08:30:12.959 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Connection 3: final read 1:89, complete[N], final[N]
+2026-12-14 08:30:12.960 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Connection 3: final read 1:89, complete[N], final[N]
+2026-12-14 08:30:12.997 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <65BEE275-C016-42FE-9D9C-AA70C10AD544>.<13> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:12.997 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <EA996AD4-1177-44A8-9348-219FEEC3B74D>.<14> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:13.022 Df Runner[29216:16ba0] [com.apple.network:connection] [C3] event: client:connection_reused @0.453s
+2026-12-14 08:30:13.022 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <65BEE275-C016-42FE-9D9C-AA70C10AD544>.<13> now using Connection 3
+2026-12-14 08:30:13.022 Df Runner[29216:16ba0] [com.apple.cfnetwork:h3stream] 0x102d96808 ID=12 Task <65BEE275-C016-42FE-9D9C-AA70C10AD544>.<13> sent request, body N 0
+2026-12-14 08:30:13.025 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <EA996AD4-1177-44A8-9348-219FEEC3B74D>.<14> now using Connection 3
+2026-12-14 08:30:13.025 Df Runner[29216:16ba0] [com.apple.cfnetwork:h3stream] 0x102d99078 ID=16 Task <EA996AD4-1177-44A8-9348-219FEEC3B74D>.<14> sent request, body N 0
+2026-12-14 08:30:13.047 Df Runner[29216:16ba0] [com.apple.cfnetwork:h3stream] 0x102d96808 ID=12 Task <65BEE275-C016-42FE-9D9C-AA70C10AD544>.<13> received response, status 200 content K
+2026-12-14 08:30:13.049 A  Runner[29216:16ba0] (Security) SecTrustEvaluateIfNecessary
+2026-12-14 08:30:13.050 Df Runner[29216:16ba0] [com.apple.xpc:connection] [0x102d99d20] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-14 08:30:13.057 Df Runner[29216:16d13] [com.apple.xpc:connection] [0x102d7f1e0] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:13.069 Df Runner[29216:16ddc] [com.apple.xpc:connection] [0x102d9b6b0] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:13.075 Df Runner[29216:16ba0] [com.apple.xpc:connection] [0x102d99d20] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-14 08:30:13.100 Df Runner[29216:16ba0] [com.apple.cfnetwork:h3stream] 0x102d99078 ID=16 Task <EA996AD4-1177-44A8-9348-219FEEC3B74D>.<14> received response, status 200 content K
+2026-12-14 08:30:13.101 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <65BEE275-C016-42FE-9D9C-AA70C10AD544>.<13> response ended
+2026-12-14 08:30:13.101 Df Runner[29216:16ba0] [com.apple.CFNetwork:Default] Task <65BEE275-C016-42FE-9D9C-AA70C10AD544>.<13> done using Connection 3
+2026-12-14 08:30:13.102 Df Runner[29216:16b5c] [com.apple.CFNetwork:Summary] Task <65BEE275-C016-42FE-9D9C-AA70C10AD544>.<13> summary for task success {transaction_duration_ms=90, response_status=200, connection=3, reused=1, reused_after_ms=83, request_start_ms=10, request_duration_ms=0, response_start_ms=24, response_duration_ms=65, request_bytes=149, request_throughput_kbps=2950, response_bytes=533917, response_throughput_kbps=65115, cache_hit=false}
+2026-12-14 08:30:13.102 Df Runner[29216:16b5c] [com.apple.CFNetwork:Default] Task <65BEE275-C016-42FE-9D9C-AA70C10AD544>.<13> finished successfully
+2026-12-14 08:30:13.109 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <EA996AD4-1177-44A8-9348-219FEEC3B74D>.<14> response ended
+2026-12-14 08:30:13.109 Df Runner[29216:16d0d] [com.apple.network:connection] [C3] event: client:connection_idle @0.540s
+2026-12-14 08:30:13.109 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <EA996AD4-1177-44A8-9348-219FEEC3B74D>.<14> done using Connection 3
+2026-12-14 08:30:13.110 Df Runner[29216:16d0d] [com.apple.CFNetwork:Summary] Task <EA996AD4-1177-44A8-9348-219FEEC3B74D>.<14> summary for task success {transaction_duration_ms=95, response_status=200, connection=3, reused=1, reused_after_ms=0, request_start_ms=11, request_duration_ms=0, response_start_ms=86, response_duration_ms=9, request_bytes=150, request_throughput_kbps=2962, response_bytes=174779, response_throughput_kbps=149494, cache_hit=false}
+2026-12-14 08:30:13.110 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <EA996AD4-1177-44A8-9348-219FEEC3B74D>.<14> finished successfully
+2026-12-14 08:30:13.588 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <9D959198-0AFD-46D4-8A62-0B10DBA8BEA5>.<15> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:13.589 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <7C596356-E99F-47E8-A1A1-23F08C28ABCB>.<16> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:13.609 Df Runner[29216:16cfc] [com.apple.CFNetwork:Default] Task <4A9E2FC2-5631-40D7-85FF-BF71045BD772>.<17> resuming, timeouts(60.0, 30.0) qos(0x15) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-14 08:30:13.610 Df Runner[29216:16d0d] [com.apple.network:connection] [C3] event: client:connection_reused @1.041s
+2026-12-14 08:30:13.611 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <9D959198-0AFD-46D4-8A62-0B10DBA8BEA5>.<15> now using Connection 3
+2026-12-14 08:30:13.611 Df Runner[29216:16d0d] [com.apple.cfnetwork:h3stream] 0x102d97348 ID=20 Task <9D959198-0AFD-46D4-8A62-0B10DBA8BEA5>.<15> sent request, body N 0
+2026-12-14 08:30:13.612 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <7C596356-E99F-47E8-A1A1-23F08C28ABCB>.<16> now using Connection 3
+2026-12-14 08:30:13.612 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <4A9E2FC2-5631-40D7-85FF-BF71045BD772>.<17> now using Connection 3
+2026-12-14 08:30:13.612 Df Runner[29216:16d0d] [com.apple.cfnetwork:h3stream] 0x102f94338 ID=24 Task <7C596356-E99F-47E8-A1A1-23F08C28ABCB>.<16> sent request, body N 0
+2026-12-14 08:30:13.612 Df Runner[29216:16d0d] [com.apple.cfnetwork:h3stream] 0x102ccd8e8 ID=28 Task <4A9E2FC2-5631-40D7-85FF-BF71045BD772>.<17> sent request, body N 0
+2026-12-14 08:30:13.624 Df Runner[29216:16d0d] [com.apple.cfnetwork:h3stream] 0x102f94338 ID=24 Task <7C596356-E99F-47E8-A1A1-23F08C28ABCB>.<16> received response, status 200 content U
+2026-12-14 08:30:13.624 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <7C596356-E99F-47E8-A1A1-23F08C28ABCB>.<16> response ended
+2026-12-14 08:30:13.625 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <7C596356-E99F-47E8-A1A1-23F08C28ABCB>.<16> done using Connection 3
+2026-12-14 08:30:13.625 Df Runner[29216:16b5c] [com.apple.CFNetwork:Summary] Task <7C596356-E99F-47E8-A1A1-23F08C28ABCB>.<16> summary for task success {transaction_duration_ms=19, response_status=200, connection=3, reused=1, reused_after_ms=0, request_start_ms=6, request_duration_ms=0, response_start_ms=18, response_duration_ms=0, request_bytes=151, request_throughput_kbps=2283, response_bytes=12548, response_throughput_kbps=112038, cache_hit=false}
+2026-12-14 08:30:13.625 Df Runner[29216:16b9f] [com.apple.CFNetwork:Default] Task <7C596356-E99F-47E8-A1A1-23F08C28ABCB>.<16> finished successfully
+2026-12-14 08:30:13.627 Df Runner[29216:16d0d] [com.apple.cfnetwork:h3stream] 0x102d97348 ID=20 Task <9D959198-0AFD-46D4-8A62-0B10DBA8BEA5>.<15> received response, status 200 content U
+2026-12-14 08:30:13.628 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <9D959198-0AFD-46D4-8A62-0B10DBA8BEA5>.<15> response ended
+2026-12-14 08:30:13.628 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <9D959198-0AFD-46D4-8A62-0B10DBA8BEA5>.<15> done using Connection 3
+2026-12-14 08:30:13.628 Df Runner[29216:16d0d] [com.apple.CFNetwork:Summary] Task <9D959198-0AFD-46D4-8A62-0B10DBA8BEA5>.<15> summary for task success {transaction_duration_ms=26, response_status=200, connection=3, reused=1, reused_after_ms=501, request_start_ms=9, request_duration_ms=0, response_start_ms=25, response_duration_ms=1, request_bytes=151, request_throughput_kbps=1377, response_bytes=61574, response_throughput_kbps=339007, cache_hit=false}
+2026-12-14 08:30:13.628 Df Runner[29216:16d0d] [com.apple.CFNetwork:Default] Task <9D959198-0AFD-46D4-8A62-0B10DBA8BEA5>.<15> finished successfully
+2026-12-14 08:30:13.636 Df Runner[29216:16ba1] [com.apple.cfnetwork:h3stream] 0x102ccd8e8 ID=28 Task <4A9E2FC2-5631-40D7-85FF-BF71045BD772>.<17> received response, status 200 content U
+2026-12-14 08:30:13.637 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <4A9E2FC2-5631-40D7-85FF-BF71045BD772>.<17> response ended
+2026-12-14 08:30:13.637 Df Runner[29216:16ba1] [com.apple.network:connection] [C3] event: client:connection_idle @1.068s
+2026-12-14 08:30:13.637 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <4A9E2FC2-5631-40D7-85FF-BF71045BD772>.<17> done using Connection 3
+2026-12-14 08:30:13.638 Df Runner[29216:16b5c] [com.apple.CFNetwork:Summary] Task <4A9E2FC2-5631-40D7-85FF-BF71045BD772>.<17> summary for task success {transaction_duration_ms=28, response_status=200, connection=3, reused=1, reused_after_ms=0, request_start_ms=2, request_duration_ms=0, response_start_ms=25, response_duration_ms=2, request_bytes=151, request_throughput_kbps=9080, response_bytes=76972, response_throughput_kbps=291836, cache_hit=false}
+2026-12-14 08:30:13.640 Df Runner[29216:16ba1] [com.apple.CFNetwork:Default] Task <4A9E2FC2-5631-40D7-85FF-BF71045BD772>.<17> finished successfully
+2026-12-14 08:30:13.839 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:13.840 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x600002174460> {UUID: 0C8B3320-5A77-43FB-B827-00E57B3BFAF6, enabled: YES}",
+    "<CPBarButton: 0x600002177c50> {UUID: 9C74B304-9852-480F-9F33-61D8A2762483, enabled: YES}"
+)
+2026-12-14 08:30:14.570 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:14.570 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021972a0> {UUID: BA20DAE1-31D4-4C08-AE07-AD169DDDD177, enabled: YES}",
+    "<CPBarButton: 0x600002195fe0> {UUID: 455F9FB9-1B15-47D3-97A5-E3224431BAAA, enabled: YES}"
+)
+2026-12-14 08:30:16.355 Df Runner[29216:16d0d] [com.apple.network:connection] [C3] event: client:data_stall @3.787s
+2026-12-14 08:30:18.834 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:18.834 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021acdc0> {UUID: 3C627982-502E-4D89-8DDD-4233C3475EB4, enabled: YES}",
+    "<CPBarButton: 0x6000021acaf0> {UUID: 8B9CD89A-49E8-4901-8C75-B80CF6DEA768, enabled: YES}"
+)
+2026-12-14 08:30:23.842 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:23.842 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021af020> {UUID: 20E7252C-6A08-4930-9158-91AF16178082, enabled: YES}",
+    "<CPBarButton: 0x6000021ade00> {UUID: EEDF408C-D07E-4FB6-BFB4-5B6C2EEC8823, enabled: YES}"
+)
+2026-12-14 08:30:28.839 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:28.839 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000219f430> {UUID: F735B5CE-63A2-4E64-A646-CC6626711D3D, enabled: YES}",
+    "<CPBarButton: 0x60000219e350> {UUID: 8BD12DDF-5E09-48B2-92D1-C69A1B2A2045, enabled: YES}"
+)
+2026-12-14 08:30:33.840 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:33.841 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021b0cd0> {UUID: ADF6FA1D-7525-47AA-BAE0-12F83FAB4B55, enabled: YES}",
+    "<CPBarButton: 0x6000021b1f40> {UUID: C28F2CF9-FE31-4968-8065-FA030B633D8E, enabled: YES}"
+)
+2026-12-14 08:30:38.837 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:38.837 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021acdc0> {UUID: 33CB8C6A-B0B4-45F5-9489-1F48BA4D4B67, enabled: YES}",
+    "<CPBarButton: 0x6000021ae300> {UUID: 24B4F063-BCBD-4E56-A6FE-EB1CADF340DC, enabled: YES}"
+)
+2026-12-14 08:30:43.853 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:43.855 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ae8a0> {UUID: DBABD3B0-111B-466F-870A-DD58FEFB4938, enabled: YES}",
+    "<CPBarButton: 0x6000021ade00> {UUID: 2A927ACE-A8AB-4031-805B-954A396D672A, enabled: YES}"
+)
+2026-12-14 08:30:48.835 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:48.836 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021af020> {UUID: 4EE21311-0C3E-48C5-B7A1-24DB718DE145, enabled: YES}",
+    "<CPBarButton: 0x6000021af520> {UUID: 33E1FFF2-E656-467A-96AA-68773E154F7C, enabled: YES}"
+)
+2026-12-14 08:30:53.855 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:53.855 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ad630> {UUID: F086FB80-45A8-4E31-ACB0-47CA2E2FB70A, enabled: YES}",
+    "<CPBarButton: 0x6000021acdc0> {UUID: 19E3C33F-6BE0-4A67-ADBA-7387710DCC01, enabled: YES}"
+)
+2026-12-14 08:30:58.833 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:30:58.833 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000219f570> {UUID: C10040E3-18F7-4824-9437-803BE4F76B41, enabled: YES}",
+    "<CPBarButton: 0x60000219e850> {UUID: 61453485-426D-41B0-BC0A-B2E1C74E6251, enabled: YES}"
+)
+2026-12-14 08:31:03.843 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:31:03.844 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ae940> {UUID: 048775DA-D42A-4DAE-9097-F22DC280FDFE, enabled: YES}",
+    "<CPBarButton: 0x6000021acdc0> {UUID: 2903C169-7240-43DD-80CE-30F0D488A2C3, enabled: YES}"
+)
+2026-12-14 08:31:08.834 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:31:08.834 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ad180> {UUID: 0ED76E70-3606-4E26-A811-84BFDC786CB7, enabled: YES}",
+    "<CPBarButton: 0x6000021afb10> {UUID: 57801A16-76DB-4399-B556-5836456DDD47, enabled: YES}"
+)
+2026-12-14 08:31:13.845 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:31:13.846 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021b1d60> {UUID: 9F5A8EC9-1744-4177-BCBE-E8BD4D78EF6B, enabled: YES}",
+    "<CPBarButton: 0x6000021b20d0> {UUID: EADB408A-93D6-4A84-AD55-2C597FA7FB8C, enabled: YES}"
+)
+2026-12-14 08:31:18.836 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:31:18.836 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021ae670> {UUID: 430B26E0-29CB-4875-9063-8F77D64BCE33, enabled: YES}",
+    "<CPBarButton: 0x6000021ae940> {UUID: BCB366EC-37DA-4F5C-9664-3CBA424745BA, enabled: YES}"
+)
+2026-12-14 08:31:23.851 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:31:23.851 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021afa20> {UUID: 24267ADF-C60A-4FFE-BDE6-36C517AD8A72, enabled: YES}",
+    "<CPBarButton: 0x6000021ae9e0> {UUID: 3B8C45A8-8986-45D8-9C11-F68E9F8F6CFA, enabled: YES}"
+)
+2026-12-14 08:31:28.833 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:31:28.833 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021acaf0> {UUID: F4E1AEE8-3233-413F-95A3-3F995008CD98, enabled: YES}",
+    "<CPBarButton: 0x6000021ad180> {UUID: 196CF93B-E4D3-463F-A120-E05A27B6FADF, enabled: YES}"
+)
+2026-12-14 08:31:33.835 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:31:33.835 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x6000021b0cd0> {UUID: EDD375A6-E297-409C-9798-452D6BBC4EE8, enabled: YES}",
+    "<CPBarButton: 0x6000021b1ea0> {UUID: D59AADA6-069E-4864-BE1C-3A95F51735DD, enabled: YES}"
+)
+2026-12-14 08:31:38.839 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New leading bar buttons: (
+)
+2026-12-14 08:31:38.840 Df Runner[29216:16985] [com.apple.carplayframework:General] <CPMapTemplate: 0x600003703cc0> <identifier: 5670C5BE-789A-4BFC-8AF1-4DE91ABE8736, userInfo: (null), tabTitle: (null), tabImage: (null), showsTabBadge: 0>: New trailing bar buttons: (
+    "<CPBarButton: 0x60000219f1b0> {UUID: CFB415D9-530E-419B-BC2A-88CFF523FBC6, enabled: YES}",
+    "<CPBarButton: 0x60000219f570> {UUID: 8F15A72C-9F74-4ED9-A8E0-303108DF84B6, enabled: YES}"
+)
