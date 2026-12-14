@@ -57,18 +57,19 @@ fun main() {
         uguale("guida: in alto", d.inAlto, listOf(SEGNALA, AUDIO, MENU, FINE))
         uguale("guida: «percorsi» accanto allo zoom", d.sullaMappa, listOf(SPOSTA, PIU, MENO, PERCORSI))
     }
-    // Con la casa di GdAHome in alto resta un posto: l'audio (nel Menu è in
-    // fondo a Impostazioni); Segnala resta nel Menu, dove ha la sua riga.
+    // Con la casa di GdAHome in alto resta un posto: Segnala («tieni Segnala,
+    // sposta l'audio nel Menu»); l'audio si cambia dal Menu.
     disponi(true, false, false, true, true, false).let { d ->
-        uguale("guida con la casa: in alto", d.inAlto, listOf(CASA, AUDIO, MENU, FINE))
+        uguale("guida con la casa: in alto", d.inAlto, listOf(CASA, SEGNALA, MENU, FINE))
+        vero("guida con la casa: l'audio nel Menu", AUDIO !in d.inAlto + d.sullaMappa)
         uguale("guida con la casa: «percorsi» accanto allo zoom", d.sullaMappa, listOf(SPOSTA, PIU, MENO, PERCORSI))
     }
     // La mappa spostata: «Centra» non si scalza mai, «percorsi» aspetta.
     uguale("guida con la casa, spostata: Centra", disponi(true, false, false, true, true, true).sullaMappa, listOf(SPOSTA, PIU, MENO, CENTRA))
     uguale("guida, spostata: Centra", disponi(true, false, false, false, true, true).sullaMappa, listOf(SPOSTA, PIU, MENO, CENTRA))
-    // ⏯ in alto (le auto senza tocchi): ⏭ e Segnala cedono il posto.
+    // ⏯ in alto (le auto senza tocchi): ⏭ e l'audio cedono il posto.
     disponi(true, true, true, false, true, false).let { d ->
-        uguale("guida con ⏯: in alto", d.inAlto, listOf(MUSICA, AUDIO, MENU, FINE))
+        uguale("guida con ⏯: in alto", d.inAlto, listOf(MUSICA, SEGNALA, MENU, FINE))
         uguale("guida con ⏯: «percorsi» a lato", d.sullaMappa, listOf(SPOSTA, PIU, MENO, PERCORSI))
     }
     // ⏯ e la casa: in alto non resta posto, e a lato ce n'è uno solo, di
@@ -80,8 +81,8 @@ fun main() {
     // Senza il modo «sposta» (API 1) a lato c'è un posto in più: ci torna
     // quello che in alto non entra, o la vista.
     uguale("guida, senza sposta: la vista resta", disponi(true, false, false, false, false, false).sullaMappa, listOf(PIU, MENO, PERCORSI, VISTA))
-    uguale("guida con la casa, senza sposta", disponi(true, false, false, true, false, false).sullaMappa, listOf(PIU, MENO, PERCORSI, SEGNALA))
-    uguale("guida con ⏯ e la casa, senza sposta", disponi(true, true, false, true, false, false).sullaMappa, listOf(PIU, MENO, PERCORSI, AUDIO))
+    uguale("guida con la casa, senza sposta", disponi(true, false, false, true, false, false).sullaMappa, listOf(PIU, MENO, PERCORSI, AUDIO))
+    uguale("guida con ⏯ e la casa, senza sposta", disponi(true, true, false, true, false, false).sullaMappa, listOf(PIU, MENO, PERCORSI, SEGNALA))
     uguale("guida senza sposta, spostata: «percorsi» e Centra", disponi(true, false, false, true, false, true).sullaMappa, listOf(PIU, MENO, PERCORSI, CENTRA))
     // In guida la lente sta nel Menu.
     for (musica in listOf(false, true)) for (casa in listOf(false, true)) for (libera in listOf(false, true)) {
@@ -95,8 +96,10 @@ fun main() {
         vero("$nome: + e − sempre", PIU in d.sullaMappa && MENO in d.sullaMappa)
         vero("$nome: niente lente", CERCA !in d.inAlto)
         vero("$nome: nessun tasto due volte", (d.inAlto + d.sullaMappa).toSet().size == (d.inAlto + d.sullaMappa).size)
-        // Solo con ⏯ e la casa insieme l'audio non ha posto: lì resta nel Menu.
-        vero("$nome: l'audio c'è, se non ci sono ⏯ e la casa insieme", (musica && casa) || AUDIO in d.inAlto + d.sullaMappa)
+        // Solo con ⏯ e la casa insieme Segnala non ha posto: lì resta nel Menu.
+        vero("$nome: Segnala c'è, se non ci sono ⏯ e la casa insieme", (musica && casa) || SEGNALA in d.inAlto)
+        // L'audio fra i tasti solo quando in alto ce ne stanno due: senza la casa e senza ⏯.
+        vero("$nome: l'audio fra i tasti solo senza la casa e senza ⏯", (AUDIO in d.inAlto + d.sullaMappa) == (!musica && !casa))
         vero("$nome: «percorsi» c'è, se la mappa non è spostata", libera || PERCORSI in d.sullaMappa)
         vero("$nome: «percorsi» mai in alto", PERCORSI !in d.inAlto)
         vero("$nome: «sposta» resta (senza, niente tocchi sulla mappa)", SPOSTA in d.sullaMappa)
