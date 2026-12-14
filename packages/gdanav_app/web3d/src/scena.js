@@ -10,6 +10,7 @@ import { Condivise } from './scorte.js';
 import { CORDOLO_M } from './segnaletica.js';
 import { CAMPATA, NASTRI, PERIODO_STRADA, PIANO, STILI_FACCIATA } from './tessera.js';
 import { GIORNO, SOLE, glslColoreCoda, tavolozza } from './tavolozza.js';
+import { CELLA_M, PASSO_M, celleVicine, copiaVicine, daRifare, perCelle, raggioVicino } from './vicino.js';
 
 
 /**
@@ -517,6 +518,22 @@ function geometria(d, notte) {
   g.setIndex(new THREE.BufferAttribute(d.indici, 1));
   g.computeBoundingSphere();
   return g;
+}
+
+/**
+ * Una geometria che si disegna solo vicino (righe e frecce delle corsie,
+ * vedi `vicino.js`): i triangoli ordinati per celle, e un indice che si
+ * riscrive con quelli delle celle vicine ([Scena.segnaleticaVicina]). Finché
+ * non si sa dov'è l'auto non disegna niente. [k]: i metri di un'unità della
+ * geometria (la scala della tessera).
+ */
+function soloVicino(g, k) {
+  const ordinata = perCelle(g.attributes.position.array, g.index.array, CELLA_M / k);
+  const indice = new THREE.BufferAttribute(new g.index.array.constructor(ordinata.indici.length), 1);
+  indice.setUsage(THREE.DynamicDrawUsage);
+  g.setIndex(indice);
+  g.setDrawRange(0, 0);
+  return { geometria: g, ordinata, firma: null };
 }
 
 /**
@@ -1418,7 +1435,7 @@ export class Scena {
     const gruppo = new THREE.Group();
     gruppo.position.set(x, y, 0);
     gruppo.scale.set(k, k, 1);
-    const voce = { chiave: t.chiave, gruppo, dati: t, mesh: [] };
+    const voce = { chiave: t.chiave, gruppo, dati: t, mesh: [], vicine: [] };
     const notte = this.notte;
     const aggiungi = (nome, oggetto, ordine = 0) => {
       oggetto.userData.nome = nome;
@@ -1452,8 +1469,14 @@ export class Scena {
     if (t.tetti) aggiungi('tetti', new THREE.Mesh(geometria(t.tetti, notte)), 3);
     // La vista «Corsie»: sopra l'asfalto la vernice, nello stesso giro delle strade.
     if (t.corsie?.asfalto) aggiungi('corsie-asfalto', new THREE.Mesh(geometria(t.corsie.asfalto, notte)), 1);
-    if (t.corsie?.vernice) aggiungi('corsie-vernice', new THREE.Mesh(geometria(t.corsie.vernice, notte)), 1);
-    if (t.corsie?.segnali) aggiungi('corsie-segnali', new THREE.Mesh(geometria(t.corsie.segnali, notte)), 3);
+    // Righe e frecce solo vicino all'auto: oltre sono più sottili di un pixel.
+    const vicina = (d) => {
+      const v = soloVicino(geometria(d, notte), k);
+      voce.vicine.push(v);
+      return v.geometria;
+    };
+    if (t.corsie?.vernice) aggiungi('corsie-vernice', new THREE.Mesh(vicina(t.corsie.vernice)), 1);
+    if (t.corsie?.segnali) aggiungi('corsie-segnali', new THREE.Mesh(vicina(t.corsie.segnali)), 3);
     if (t.corsie?.marciapiedi) aggiungi('corsie-marciapiedi', new THREE.Mesh(geometria(t.corsie.marciapiedi, notte)), 1);
     const g = this.geo;
     if (t.fusti.length) aggiungi('fusto', istanze(g.fusto, null, t.fusti), 3);
@@ -1476,7 +1499,49 @@ export class Scena {
     this.tessere.set(t.chiave, voce);
     this.vestiTessera(voce);
     this.mondo.add(gruppo);
+    if (voce.vicine.length) this.vicineDaRifare = true;
     return voce;
+  }
+
+  /**
+   * Righe e frecce delle corsie solo vicino ai [punti] (`[x, y]` nella
+   * scena: l'auto, e il punto che la mappa guarda): entro il raggio di
+   * questo [zoom] ([raggioVicino]) ci sono sempre. Da chiamare a ogni
+   * fotogramma: il conto si rifà solo quando un punto si è spostato di
+   * [PASSO_M], il raggio è cambiato di altrettanto o è arrivata una
+   * tessera, e l'indice si riscrive solo se le celle vicine sono cambiate.
+   */
+  segnaleticaVicina(punti, zoom) {
+    const raggio = raggioVicino(zoom);
+    if (!this.vicineDaRifare && Math.abs(raggio - this.vicineRaggio) < PASSO_M && !daRifare(this.vicinePunti, punti)) return;
+    this.vicineDaRifare = false;
+    this.vicineRaggio = raggio;
+    this.vicinePunti = punti.map((p) => [p[0], p[1]]);
+    let disegnati = 0;
+    for (const t of this.tessere.values()) {
+      if (!t.vicine.length) continue;
+      const k = t.gruppo.scale.x;
+      const locali = punti.map(([x, y]) => [(x - t.gruppo.position.x) / k, (y - t.gruppo.position.y) / k]);
+      for (const v of t.vicine) {
+        // Un passo di margine: fra un conto e l'altro niente manca entro il raggio.
+        const vicine = celleVicine(v.ordinata.celle, locali, (raggio + PASSO_M) / k);
+        const firma = vicine.join(',');
+        if (firma !== v.firma) {
+          v.firma = firma;
+          const indice = v.geometria.index;
+          const n = copiaVicine(v.ordinata, vicine, indice.array);
+          v.geometria.setDrawRange(0, n);
+          if (n > 0) {
+            indice.clearUpdateRanges();
+            indice.addUpdateRange(0, n);
+            indice.needsUpdate = true;
+          }
+        }
+        disegnati += v.geometria.drawRange.count / 3;
+      }
+    }
+    /** Quanti triangoli di righe e frecce si disegnano adesso (per le prove e la diagnosi). */
+    this.segnaleticaDisegnata = disegnati;
   }
 
   /** I materiali (e le luci della notte) di una tessera. */

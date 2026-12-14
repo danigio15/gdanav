@@ -8,8 +8,9 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import * as THREE from 'three';
 import codiceLavoratore from 'gdanav:lavoratore';
 import { BUDGET, daDisegnare, pianoTessere, tessereAvanti } from './budget.js';
-import { intervalloPerLaSonda, livelloDiCarico, rapportoPixel, Ritmo, valutaPrestazioni, valutaWebgl } from './capacita.js';
+import { intervalloPerLaSonda, livelloDiCarico, rapportoPixel, resocontoDelRitmo, RESOCONTO_MS, Ritmo, valutaPrestazioni, valutaWebgl } from './capacita.js';
 import { chiave as chiaveTessera, codaDi, daChiave, mercPerMetro, latDaMerc, lonDaMerc, marginiAiLati, semaforoDiUnAltroPiano, zoomPerLoSpazio } from './geo.js';
+import { senzaMaschereDeiNascosti } from './maschere.js';
 import { codeOrdinate, decodifica } from './messaggi.js';
 import { AggancioStrada, SOGLIA_M } from './aggancio.js';
 import { angoloVerso, Moto, Raccordo, smorza, svolteDi } from './moto.js';
@@ -699,6 +700,7 @@ function creaMappa(stile) {
   // da dentro.
   mappa.setVerticalFieldOfView(S.corsie ? OBIETTIVO_CORSIE_GRADI : OBIETTIVO_GRADI);
   S.mappa = mappa;
+  senzaMaschereDeiNascosti(mappa);
   alPassoDellaScena(mappa);
   window.__mappa = mappa;
   window.__scena = scena;
@@ -1070,6 +1072,9 @@ function strato3d() {
       // Le strade e i ponti sopra l'auto, fra lei e la telecamera: in trasparenza (vedi `tagliaSopra`).
       if (S.auto) scena.uniformiTaglio.uAutoTaglio.value.set(S.auto.x, S.auto.y, S.auto.z);
       else scena.uniformiTaglio.uAutoTaglio.value.set(0, 0, 1e9);
+      // Righe e frecce solo vicino all'auto e al punto che la mappa guarda (`vicino.js`).
+      const guardato = m.getCenter();
+      scena.segnaleticaVicina([...(S.auto ? [[S.auto.x, S.auto.y]] : []), o.daLonLat(guardato.lng, guardato.lat)], m.getZoom());
       scena.uniformiTaglio.uOcchioTaglio.value.setFromMatrixPosition(camera.matrixWorld);
       if (S.auto) {
         const va = new THREE.Vector3(S.auto.x, S.auto.y, S.auto.z + 1).project(camera);
@@ -1086,6 +1091,7 @@ function strato3d() {
       S.camera3d = camera;
       const ora = performance.now();
       S.msDisegno = smorza(S.msDisegno ?? ora - t0, ora - t0, 1, 10);
+      resoconto.disegnati++;
       // Trenta o sessanta: dall'intervallo vero fra questo fotogramma e il
       // precedente, mentre la guida muove la mappa e non appena arrivata una tessera.
       ritmo.disegnato(ora, intervalloDeiFotogrammi(), !!S.anima && ora - (S.ultimaTessera ?? 0) > 1500);
@@ -2985,5 +2991,36 @@ function diagnosi() {
     log: S.log.slice(-40),
   };
 }
+
+/**
+ * Sull'auto, ogni tanto: quanti fotogrammi ha disegnato davvero la scena,
+ * per la diagnosi del calore sul telefono ([resocontoDelRitmo]). Un
+ * messaggio ogni quindici secondi: non sveglia la scena e non disegna niente.
+ */
+const resoconto = { disegnati: 0, alle: performance.now(), s: null };
+setInterval(() => {
+  const ora = performance.now();
+  const dati = S.inAuto && S.mappa
+    ? resocontoDelRitmo({
+        disegnati: resoconto.disegnati,
+        ms: ora - resoconto.alle,
+        passo: intervalloDeiFotogrammi(),
+        da: resoconto.s,
+        a: moto.s,
+        velocita: moto.velocita,
+        livello: ritmo.livello,
+        telefono: S.carico?.telefono === true,
+        nascosta: S.nascosta || S.pausa || document.hidden,
+        msDisegno: S.msDisegno,
+        larghezza: S.mappa.getCanvas().width,
+        altezza: S.mappa.getCanvas().height,
+        triangoli: scena.triangoli,
+      })
+    : null;
+  resoconto.disegnati = 0;
+  resoconto.alle = ora;
+  resoconto.s = moto.s;
+  if (dati) manda('ritmo', dati);
+}, RESOCONTO_MS);
 
 manda('caricata', { versione: 1 });
