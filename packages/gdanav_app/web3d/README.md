@@ -105,6 +105,14 @@ la mappa scarica già (OpenFreeMap, schema OpenMapTiles).
   strati nascosti (da vicino, quelli della mappa di sempre). Per quelli
   non si fa: a schermo non cambia un pixel, e sono ottanta chiamate di
   disegno in meno a fotogramma.
+- **Righe e frecce solo vicino** (`src/vicino.js`): una tessera piena porta
+  la vernice e le frecce di tutte le sue strade, anche a un chilometro e
+  mezzo. Si disegnano solo entro seicento metri dall'auto e dal punto che la
+  mappa guarda (di più guardando da lontano, `raggioVicino`): i triangoli
+  sono ordinati per celle da cento metri, e ogni venticinque metri di strada
+  si riscrive l'indice con quelli delle celle vicine. L'asfalto e i
+  marciapiedi restano tutti. In città, 17 mila triangoli di vernice a
+  fotogramma invece di 114 mila.
 - **Sul telefono con la scena anche sull'auto** (messaggio `leggera`, da
   `Regia3d.sullAuto`): la scena del telefono segue le regole dell'auto, così
   le due scene non si contendono la scheda grafica a sessanta fotogrammi.

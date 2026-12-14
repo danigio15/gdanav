@@ -1072,6 +1072,9 @@ function strato3d() {
       // Le strade e i ponti sopra l'auto, fra lei e la telecamera: in trasparenza (vedi `tagliaSopra`).
       if (S.auto) scena.uniformiTaglio.uAutoTaglio.value.set(S.auto.x, S.auto.y, S.auto.z);
       else scena.uniformiTaglio.uAutoTaglio.value.set(0, 0, 1e9);
+      // Righe e frecce solo vicino all'auto e al punto che la mappa guarda (`vicino.js`).
+      const guardato = m.getCenter();
+      scena.segnaleticaVicina([...(S.auto ? [[S.auto.x, S.auto.y]] : []), o.daLonLat(guardato.lng, guardato.lat)], m.getZoom());
       scena.uniformiTaglio.uOcchioTaglio.value.setFromMatrixPosition(camera.matrixWorld);
       if (S.auto) {
         const va = new THREE.Vector3(S.auto.x, S.auto.y, S.auto.z + 1).project(camera);
