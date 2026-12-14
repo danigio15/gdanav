@@ -19,6 +19,7 @@ export 'src/geo/geo.dart';
 export 'src/guida/aggancio_strada.dart';
 export 'src/guida/energia_del_viaggio.dart';
 export 'src/guida/frasi_manovra.dart';
+export 'src/guida/gps_addormentato.dart';
 export 'src/guida/guida.dart';
 export 'src/guida/limite_della_strada.dart';
 export 'src/guida/moto_fluido.dart';

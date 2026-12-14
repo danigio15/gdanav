@@ -37,7 +37,7 @@ import { BIT_OMBRA, BIT_OMBRA_PONTE, Scena } from './scena.js';
 import { dallaScorta, nellaScorta } from './scorte.js';
 import { SORGENTE_OLTRE, STRATO_3D, ZOOM_3D, adattaStile, filtroNomi } from './stile3d.js';
 import { tavolozza } from './tavolozza.js';
-import { asfaltoDelleCorsie, corsiaDellAuto, corsieLungoIlPercorso, zoomCorsie, IndiceCorsie, preparaCorsie, riquadroCorsie, riquadroLonLat, tessereConCorsieVere } from './corsie.js';
+import { asfaltoDelleCorsie, corsiaDellAuto, corsieLungoIlPercorso, zoomCorsie, zoomCorsieInAuto, ZOOM_DI_PARTENZA_IN_AUTO, IndiceCorsie, preparaCorsie, riquadroCorsie, riquadroLonLat, tessereConCorsieVere } from './corsie.js';
 import { PASSO_TINTA_M, PASSO_TRAFFICO_M, codeLungoIlPercorso, trafficoSulleVie, trattiDelPercorso, uniscIlFlusso } from './traffico.js';
 import './gdanav3d.css';
 
@@ -452,13 +452,13 @@ const GESTORI = {
   /** La velocità dell'auto dal cruscotto (Android Auto, il dongle): più volte al secondo. */
   velocita(m) {
     moto.velocitaAuto(m.ms, m.alle, S.orologioProva ?? Date.now());
-    sveglia();
+    svegliaSeSiMuove();
   },
   /** L'accelerazione di marcia dall'accelerometro del telefono: le frenate
    * e le ripartenze quando succedono, non un secondo dopo col GPS. */
   accelerazione(m) {
     moto.accelerazione(m.a, m.alle, S.orologioProva ?? Date.now(), m.ritardo ?? null);
-    sveglia();
+    svegliaSeSiMuove();
   },
   /** Un dito sullo schermo dell'auto: la mappa si sposta e smette di seguire. */
   sposta(m) {
@@ -2684,6 +2684,19 @@ function sveglia() {
   richiesta = requestAnimationFrame(fotogramma);
 }
 
+/*
+ * «Il telefono si surriscalda.» Il cruscotto dice la velocità più volte al
+ * secondo e l'accelerometro una quindicina: ognuno riaccendeva i fotogrammi,
+ * anche con l'auto ferma e la telecamera assestata. Al semaforo e in coda la
+ * scena, immobile, si ridisegnava tutta quanto in marcia. Adesso un sensore
+ * la sveglia solo se dopo di lui l'auto non è più ferma: ferma, la scena
+ * dorme fino a che il cruscotto, l'accelerometro o il GPS dicono che si
+ * riparte.
+ */
+function svegliaSeSiMuove() {
+  if (!moto.fermo) sveglia();
+}
+
 function fotogramma(adesso) {
   richiesta = null;
   // Col tempo delle prove (i video) i fotogrammi li chiede il collaudo.
@@ -2836,7 +2849,14 @@ function muovi(adesso, dt) {
      * po' più dall'alto, che i palazzi accanto non chiudano la strada. */
     const [ls, ld] = marginiAiLati(S.camera.sinistra ?? 0, S.camera.destra ?? 0, W0);
     const lontano = zoomPerLoSpazio(W0 - ls - ld, H0 - Math.min(S.camera.sopra ?? 0, H0 * 0.5));
-    const zoomVoluto = (S.corsie ? zoomCorsie(S.zoomVoluto ?? 17.9, S.zoomScelto ?? 0) : (S.zoomVoluto ?? vista.zoom)) + lontano;
+    // Sull'auto, nella vista «Corsie», lo zoom parte dai metri che si devono
+    // vedere, non dai punti della pagina (`zoomCorsieInAuto`): lì lo spazio
+    // piccolo è già contato, e `lontano` muove solo l'inclinazione.
+    const zoomVoluto = S.corsie
+      ? S.inAuto
+        ? zoomCorsieInAuto(S.zoomVoluto ?? ZOOM_DI_PARTENZA_IN_AUTO, W0, lat)
+        : zoomCorsie(S.zoomVoluto ?? 17.9, S.zoomScelto ?? 0) + lontano
+      : (S.zoomVoluto ?? vista.zoom) + lontano;
     // L'inclinazione: quella della vista, o quella chiesta (sull'auto più
     // dall'alto: «voglio vederla un po' più dall'alto»).
     const pitchVoluto = S.corsie ? vista.pitch + PITCH_PER_LO_SPAZIO * lontano : (S.camera.pitch ?? vista.pitch);

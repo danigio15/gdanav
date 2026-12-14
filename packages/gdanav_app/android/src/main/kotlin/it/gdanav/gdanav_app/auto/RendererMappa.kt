@@ -111,11 +111,11 @@ class RendererMappa(
      * tasti + e − e le dita muovevano la mappa di sotto, che non si vede; lo
      * zoom della scena lo decide la regia sul telefono, e ora le arriva questo.
      */
-    private var scarto3d = preferenze.getFloat("auto_zoom_3d_scarto", 0f).toDouble()
+    private var scarto3d = preferenze.getFloat(CHIAVE_SCARTO_3D, 0f).toDouble()
 
     private fun cambiaScarto3d(passo: Double) {
         scarto3d = (scarto3d + passo).coerceIn(SCARTO_3D_MIN, SCARTO_3D_MAX)
-        preferenze.edit().putFloat("auto_zoom_3d_scarto", scarto3d.toFloat()).apply()
+        preferenze.edit().putFloat(CHIAVE_SCARTO_3D, scarto3d.toFloat()).apply()
         diciLoStato3d()
     }
 
@@ -1463,6 +1463,15 @@ class RendererMappa(
         private const val ZOOM_LONTANO_AL_PIU = 0.5
 
         /** Quanto i tasti e le dita spostano lo zoom della scena 3D. */
+        /*
+         * Lo scarto scelto coi tasti si ricorda sotto un nome nuovo: quello
+         * di prima (`auto_zoom_3d_scarto`) era contato sullo zoom di prima.
+         * Chi aveva allargato a mano la vista «Corsie», troppo vicina, fino a
+         * due livelli, con lo zoom nuovo (già largo) si sarebbe trovato
+         * lontanissimo; chi l'aveva avvicinata, di nuovo addosso alla
+         * freccia. Si riparte da zero.
+         */
+        private const val CHIAVE_SCARTO_3D = "auto_zoom_3d_scarto_2"
         private const val SCARTO_3D_MIN = -2.0
         private const val SCARTO_3D_MAX = 1.5
 

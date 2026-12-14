@@ -20,15 +20,14 @@ import it.gdanav.gdanav_app.R
  */
 class SchermoCerca(carContext: CarContext, private val imposta: String? = null) : Screen(carContext) {
     private val attesa = Handler(Looper.getMainLooper())
-    private var risultati: List<PonteAuto.Luogo> = emptyList()
-    private var cercando = false
-    private var ultima = 0
+
+    /** Cosa si è scritto, cosa c'è in pagina e quando ridisegnare: vedi [RicercaInAuto]. */
+    private val ricerca = RicercaInAuto<PonteAuto.Luogo>()
 
     private val richiamo = object : SearchTemplate.SearchCallback {
         override fun onSearchTextChanged(testo: String) {
-            // Il testo si ricorda subito: ogni schermata nuova lo rimette nel
-            // campo (vedi [onGetTemplate]).
-            scritto = testo
+            // Il testo si ricorda e basta: scrivendo non si ridisegna niente.
+            ricerca.scrive(testo)
             // Una richiesta quando si smette di scrivere, non una per lettera.
             attesa.removeCallbacksAndMessages(null)
             attesa.postDelayed({ cerca(testo) }, 700)
@@ -40,38 +39,25 @@ class SchermoCerca(carContext: CarContext, private val imposta: String? = null) 
         }
     }
 
-    /** Quello che si e' scritto: corto, si mostrano le ultime ricerche. */
-    private var scritto = ""
-
     private fun cerca(testo: String) {
-        scritto = testo
-        if (testo.trim().length < 3) {
-            risultati = emptyList()
-            invalidate()
-            return
-        }
-        val questa = ++ultima
-        cercando = true
-        // Coi risultati di prima sullo schermo non si ridisegna niente: si
-        // aspetta quelli nuovi.
-        if (risultati.isEmpty()) invalidate()
+        val passo = ricerca.parte(testo)
+        if (passo.ridisegna) invalidate()
+        val questa = passo.richiesta ?: return
         PonteAuto.cerca(testo) { trovati ->
-            if (questa != ultima) return@cerca
-            risultati = trovati
-            cercando = false
-            invalidate()
+            if (ricerca.arrivati(questa, trovati)) invalidate()
         }
     }
 
     override fun onGetTemplate(): Template {
-        /* «Dopo tre lettere va in ricerca e non si riesce più a scrivere»:
-         * alla terza lettera la ricerca ridisegnava la schermata, e la
-         * schermata nuova nasceva col campo vuoto — quello che si stava
-         * scrivendo spariva, e al suo posto girava la rotella. Adesso il
-         * campo riparte sempre da quello che si è scritto, e mentre si cerca
-         * restano i risultati di prima: la rotella solo la prima volta. */
+        /* «Non fa scrivere: parte la ricerca e toglie la scritta messa.» Il
+         * campo lo tiene Android Auto, e a ogni ridisegno lo rimette a posto
+         * a modo suo: quando al posto dell'elenco arrivava la rotella lo
+         * svuotava. Qui la schermata è sempre un elenco, mai la rotella, e si
+         * ridisegna solo quando arrivano i risultati di quello che c'è nel
+         * campo ([RicercaInAuto]); il campo riparte comunque da quello che si
+         * è scritto. */
         val modello = SearchTemplate.Builder(richiamo)
-            .setInitialSearchText(scritto)
+            .setInitialSearchText(ricerca.scritto)
             .setHeaderAction(Action.BACK)
             .setSearchHint(
                 when (imposta) {
@@ -81,14 +67,11 @@ class SchermoCerca(carContext: CarContext, private val imposta: String? = null) 
                 },
             )
             .setShowKeyboardByDefault(true)
-        if (cercando && risultati.isEmpty()) return modello.setLoading(true).build()
-        val elenco = ItemList.Builder().setNoItemsMessage(
-            if (scritto.trim().length >= 3 && !cercando) "Nessun posto trovato" else "Scrivi almeno tre lettere",
-        )
         /* Prima di scrivere: le ultime ricerche, come in Waze. «Su Android
          * Auto continuano a non uscire le ultime ricerche fatte»: l'elenco
          * restava vuoto fino alla terza lettera. */
-        if (scritto.trim().length < 3) {
+        if (ricerca.pagina == RicercaInAuto.Pagina.RECENTI) {
+            val elenco = ItemList.Builder().setNoItemsMessage("Scrivi almeno tre lettere")
             for (l in PonteAuto.luoghi.filter { it.tipo == "recente" }.take(6)) {
                 val riga = Row.Builder().setTitle(l.etichetta).setOnClickListener { scegli(l) }
                     .setImage(icona(R.drawable.icona_recenti), Row.IMAGE_TYPE_ICON)
@@ -97,7 +80,8 @@ class SchermoCerca(carContext: CarContext, private val imposta: String? = null) 
             }
             return modello.setItemList(elenco.build()).build()
         }
-        for (l in risultati.take(6)) {
+        val elenco = ItemList.Builder().setNoItemsMessage("Nessun posto trovato")
+        for (l in ricerca.risultati.take(6)) {
             val riga = Row.Builder().setTitle(l.nome).setOnClickListener { scegli(l) }
             if (l.descrizione.isNotEmpty()) riga.addText(l.descrizione)
             elenco.addItem(riga.build())

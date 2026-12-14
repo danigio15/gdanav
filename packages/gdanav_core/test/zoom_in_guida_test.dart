@@ -72,6 +72,36 @@ void main() {
       expect(zoomInGuida(velocitaStradaKmh: 30, allaProssimaM: 20, tipoProssima: sinistra), lessThanOrEqualTo(0.3));
     });
 
+    test('dal campo, vista «Corsie» in auto: «a mano a mano che si avvicina allo svincolo zoom in più»', () {
+      double z(double m, {int? tipo = destra, double kmh = 50}) => zoomInGuida(
+            velocitaStradaKmh: kmh,
+            allaProssimaM: m,
+            tipoProssima: tipo,
+            svoltaAlPiu: zoomInSvoltaCorsieInAuto,
+            svoltaDa: svoltaCorsieInAutoDaM,
+          );
+      // Lontano dalla svolta, come sempre: un poco più larga in marcia.
+      expect(z(2800), closeTo(-zoomInMarciaAlPiu, 1e-9));
+      // Allo svincolo del tutto vicina: più di un livello dalla strada dritta.
+      expect(z(130), closeTo(zoomInSvoltaCorsieInAuto, 1e-9));
+      expect(z(130) - z(2800), greaterThan(1.0));
+      // A mano a mano: comincia prima dei 450 m di sempre, e a metà strada è a metà.
+      expect(z(600), greaterThan(zoomInGuida(velocitaStradaKmh: 50, allaProssimaM: 600, tipoProssima: destra)));
+      expect(z(400), inInclusiveRange(0.25, 0.6));
+      double? prima;
+      for (var m = 3000.0; m >= 0; m -= 5) {
+        final ora = z(m);
+        if (prima != null) {
+          expect((ora - prima).abs(), lessThan(0.02), reason: 'a $m m');
+          expect(ora, greaterThanOrEqualTo(prima - 1e-12), reason: 'avvicinandosi non si riallontana, a $m m');
+        }
+        prima = ora;
+      }
+      // Un «prosegui» non avvicina nemmeno qui, e in autostrada l'uscita sì.
+      expect(z(100, tipo: prosegui), 0);
+      expect(z(130, tipo: 20, kmh: 130), closeTo(zoomInSvoltaCorsieInAuto, 1e-9));
+    });
+
     test('un «prosegui» non avvicina', () {
       expect(zoomInGuida(velocitaStradaKmh: 40, allaProssimaM: 100, tipoProssima: prosegui), 0);
       expect(zoomInGuida(velocitaStradaKmh: 40, allaProssimaM: 100), 0);

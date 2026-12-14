@@ -24,10 +24,26 @@ package it.gdanav.gdanav_app.auto
  *   solo se resta posto;
  * - quello che in alto non ci sta va a lato, al posto del tasto della vista
  *   (2D/3D), che resta nel Menu, in Impostazioni → Mappa. Prima l'audio:
- *   con la casa (o con ⏯) Segnala in alto e l'audio a lato; con la casa e ⏯
- *   insieme in alto non resta posto, e Segnala resta solo nel Menu. «Centra»,
- *   a mappa spostata, non lo scalza mai: per i venti secondi in cui c'è,
- *   l'audio aspetta (e torna da solo quando la mappa torna sull'auto).
+ *   con la casa e ⏯ insieme in alto non resta posto, e Segnala resta solo
+ *   nel Menu. «Centra», a mappa spostata, non lo scalza mai nessuno: per i
+ *   venti secondi in cui c'è, gli altri aspettano (e tornano da soli quando
+ *   la mappa torna sull'auto).
+ *
+ * Dal campo, con la foto dei tasti: «sul lato sinistro devi mettere il tasto
+ * con ricalcola percorso e mostrare i vari percorsi veloci breve energy
+ * saver». In guida allora c'è [Tasto.PERCORSI], a lato accanto allo zoom:
+ * apre le strade fra cui scegliere da dove si è (`SchermoPercorsiInGuida`).
+ * Ma le due strisce erano già piene (con la casa: casa, Segnala, Menu e
+ * «Fine» in alto; sposta, + e −, l'audio a lato), e «sposta» non si può
+ * togliere nemmeno dove non si vede: senza, Android Auto non manda più i
+ * tocchi sulla mappa. Così «percorsi» prende a lato il posto che era della
+ * vista o di quello che in alto non entrava, e in alto, quando c'è un posto
+ * solo, ci va l'audio (vedi [disponi]): Segnala allora resta nel Menu, dove
+ * ha la sua riga a due tocchi, mentre l'audio lì è in fondo a Impostazioni.
+ * È una scelta sola, l'ordine di `importanza` in [disponi]: per tenere
+ * Segnala e mandare l'audio nel Menu basta scambiarli. Con la casa e ⏯
+ * insieme (un'auto senza tocchi dentro GdAHome) in alto non resta posto e a
+ * lato ce n'è uno: è di «percorsi», e anche l'audio resta nel Menu.
  *
  * Senza guida tutto come prima: in alto ⏯ ⏭, «Cerca», la casa e «Menu»; a lato
  * sposta, + e −, la vista (o «Centra»).
@@ -39,7 +55,7 @@ package it.gdanav.gdanav_app.auto
  * tasto in alto, e un tasto a lato ([ridotta]).
  */
 object ComandiRapidiAuto {
-    enum class Tasto { MUSICA, AVANTI, CERCA, CASA, SEGNALA, AUDIO, MENU, FINE, SPOSTA, PIU, MENO, VISTA, CENTRA }
+    enum class Tasto { MUSICA, AVANTI, CERCA, CASA, SEGNALA, AUDIO, MENU, FINE, SPOSTA, PIU, MENO, VISTA, CENTRA, PERCORSI }
 
     data class Disposizione(val inAlto: List<Tasto>, val sullaMappa: List<Tasto>)
 
@@ -89,24 +105,33 @@ object ComandiRapidiAuto {
             return Disposizione(alto, mappa + ultimo)
         }
         // In guida, in ordine di importanza: chi non ha un altro posto prima.
+        // L'audio prima di Segnala: a lato adesso c'è «percorsi», e quando in
+        // alto resta un posto solo (con la casa, o con ⏯) ci va l'audio, che
+        // nel Menu sta in fondo a Impostazioni; Segnala nel Menu ha la sua
+        // riga. Per il contrario basta scambiarli qui.
         val importanza = listOfNotNull(
             Tasto.MENU,
             Tasto.FINE,
             Tasto.CASA.takeIf { casa },
             Tasto.MUSICA.takeIf { musica },
-            Tasto.SEGNALA,
             Tasto.AUDIO,
+            Tasto.SEGNALA,
             Tasto.AVANTI.takeIf { musica && avanti },
         )
         val alto = importanza.take(MASSIMO)
-        // A lato, quello che in alto non è entrato (non ⏭: è della musica,
-        // non della mappa), prima della vista; «Centra» prima di tutti.
-        // L'audio per primo: quando in alto non ci sta, sta sempre lì,
-        // accanto allo zoom (con la casa e ⏯ insieme Segnala resta nel Menu).
+        // A lato: «Centra» prima di tutti; poi «percorsi», che un altro posto
+        // non ce l'ha; poi quello che in alto non è entrato (non ⏭: è della
+        // musica, non della mappa), l'audio per primo; la vista per ultima.
+        // Sulle auto col modo «sposta» il posto è uno solo, ed è di «percorsi»
+        // (di «Centra» finché la mappa è spostata).
         val avanzati = listOf(Tasto.AUDIO, Tasto.SEGNALA).filter { it in importanza.drop(MASSIMO) }
         val posto = MASSIMO - mappa.size
-        val aLato = (listOfNotNull(Tasto.CENTRA.takeIf { libera }) + avanzati + listOfNotNull(Tasto.VISTA.takeIf { !libera }))
-            .take(posto)
+        val aLato = (
+            listOfNotNull(Tasto.CENTRA.takeIf { libera }) +
+                Tasto.PERCORSI +
+                avanzati +
+                listOfNotNull(Tasto.VISTA.takeIf { !libera })
+            ).take(posto)
         // Disposti: quelli nuovi accanto allo zoom, la vista (o «Centra») in fondo.
         val ordinati = aLato.filter { it != ultimo } + aLato.filter { it == ultimo }
         return Disposizione(ordineInAlto.filter { it in alto }, mappa + ordinati)

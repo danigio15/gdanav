@@ -257,3 +257,57 @@ test('da fermi il GPS che balla non fa partire la freccia', () => {
   }
   assert.ok(y < 4, `la freccia è andata a ${y.toFixed(1)} m`);
 });
+
+/** Ferma da qualche secondo a 200 m, col filtro: letture a 1 Hz, fotogrammi a 30. */
+function fermaColFiltro() {
+  const m = new Moto();
+  let t = 0;
+  for (let k = 0; k < 6; k++) {
+    m.posizione({ metri: 100 + 10 * k, v: 10, quando: t, lettura: { metri: 100 + 10 * k, alle: t - 50, v: 10 }, adesso: t });
+    for (let f = 0; f < 30; f++) m.passo((t += 1000 / 30));
+  }
+  for (let k = 0; k < 12; k++) {
+    m.posizione({ metri: 200, v: 0, quando: t, lettura: { metri: 200, alle: t - 50, v: 0 }, adesso: t });
+    m.velocitaAuto(0, t, t);
+    for (let f = 0; f < 30; f++) m.passo((t += 1000 / 30));
+  }
+  return { m, t };
+}
+
+test('ferma al semaforo, il cruscotto e l\'accelerometro non la svegliano: la scena non disegna', () => {
+  // «Il telefono si surriscalda»: ogni messaggio dei sensori riaccendeva i
+  // fotogrammi, e da ferma la scena si ridisegnava quanto in marcia. La
+  // pagina la sveglia solo se dopo il messaggio l'auto non è più ferma.
+  const { m, t: da } = fermaColFiltro();
+  let t = da;
+  assert.ok(m.fermo, 'ferma e arrivata');
+  // Venti secondi di semaforo: il cruscotto a zero cinque volte al secondo,
+  // l'accelerometro quindici, col suo rumore.
+  let sveglie = 0;
+  for (let i = 0; i < 300; i++) {
+    t += 66;
+    if (i % 3 === 0) {
+      m.velocitaAuto(0, t, t);
+      if (!m.fermo) sveglie++;
+    }
+    m.accelerazione(Math.sin(i * 1.7) * 0.08, t, t);
+    if (!m.fermo) sveglie++;
+  }
+  assert.equal(sveglie, 0, 'nessun fotogramma da ferma');
+  // Si riparte: il cruscotto lo dice, e la scena si sveglia subito.
+  m.velocitaAuto(2, t + 66, t + 66);
+  assert.ok(!m.fermo, 'ripartita col cruscotto');
+});
+
+test('ferma senza cruscotto: l\'accelerometro che spinge davvero la sveglia', () => {
+  const m = new Moto();
+  let t = 0;
+  for (let k = 0; k < 8; k++) {
+    m.posizione({ metri: 200, v: 0, quando: t, lettura: { metri: 200, alle: t - 50, v: 0 }, adesso: t });
+    for (let f = 0; f < 30; f++) m.passo((t += 1000 / 30));
+  }
+  assert.ok(m.fermo, 'ferma e arrivata');
+  // Una ripartenza vera: 1,5 m/s² per un secondo.
+  for (let i = 0; i < 15; i++) m.accelerazione(1.5, (t += 66), t);
+  assert.ok(!m.fermo, 'l\'accelerometro dice che si riparte');
+});

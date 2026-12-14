@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:gdanav_core/gdanav_core.dart';
@@ -333,6 +334,46 @@ void main() {
       expect(senza.first.connettori.map((p) => p.stato), everyElement(StatoPresa.sconosciuto));
     });
 
+    /* «È lentissimo nel calcolare il percorso la prima volta.» Lo stato di
+     * tutta Italia sono sette richieste in fila e quasi nove megabyte: il
+     * primo percorso li aspettava tutti. */
+    test('lo stato di tutta Italia si chiede subito e non si aspetta oltre il tempo dato', () async {
+      final ordine = <String>[];
+      final lenta = _FonteLenta([isola(2)], ordine);
+      final maiArrivato = Completer<Map<String, String>>();
+      final orologio = Stopwatch()..start();
+      final inArrivo = ColonnineConStato(
+        lenta,
+        stati: () {
+          ordine.add('stato');
+          return maiArrivato.future;
+        },
+        attesa: const Duration(milliseconds: 60),
+      ).lungo(const []);
+      await Future<void>.delayed(Duration.zero);
+      expect(ordine, ['stato', 'colonnine'], reason: 'insieme alle colonnine, non dopo che sono arrivate');
+      lenta.arrivate.complete();
+      final lungo = await inArrivo;
+      expect(orologio.elapsedMilliseconds, lessThan(3000));
+      expect(lungo.first.connettori.map((p) => p.stato), everyElement(StatoPresa.sconosciuto));
+
+      // Arrivato in tempo, si usa.
+      final stati = {'IT*BEC*EW001*0': 'AVAILABLE', 'IT*BEC*EW001*1': 'CHARGING'};
+      final svelto = await ColonnineConStato(
+        _FonteFissa([isola(2)]),
+        stati: () => Future.delayed(const Duration(milliseconds: 5), () => stati),
+        attesa: const Duration(seconds: 5),
+      ).lungo(const []);
+      expect(svelto.first.connettori.map((p) => p.stato), [StatoPresa.disponibile, StatoPresa.occupata]);
+
+      // Senza un tempo dato si aspetta finché arriva, come prima.
+      final tardi = await ColonnineConStato(
+        _FonteFissa([isola(2)]),
+        stati: () => Future.delayed(const Duration(milliseconds: 150), () => stati),
+      ).lungo(const []);
+      expect(tardi.first.connettori.first.stato, StatoPresa.disponibile);
+    });
+
     MockClient mappa(List<List<Map<String, Object?>>> pagine, List<int> chieste, {bool dichiaraUltima = true}) =>
         MockClient((r) async {
           if (r.url.host.startsWith('cognito-identity.')) return cognitoFinto(r);
@@ -447,4 +488,20 @@ class _FonteFissa implements FonteColonnine {
 
   @override
   Future<List<Colonnina>> lungo(List<Punto> percorso, {double distanzaKm = 3}) async => colonnine;
+}
+
+/// Le colonnine che arrivano quando lo dice la prova.
+class _FonteLenta implements FonteColonnine {
+  _FonteLenta(this.colonnine, this.ordine);
+
+  final List<Colonnina> colonnine;
+  final List<String> ordine;
+  final arrivate = Completer<void>();
+
+  @override
+  Future<List<Colonnina>> lungo(List<Punto> percorso, {double distanzaKm = 3}) async {
+    ordine.add('colonnine');
+    await arrivate.future;
+    return colonnine;
+  }
 }

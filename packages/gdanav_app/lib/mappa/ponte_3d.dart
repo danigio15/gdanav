@@ -261,15 +261,24 @@ String coloreAuto3d(Segnaposto s) => switch (s) {
 /// Lo zoom della mappa 3D in guida: vicino come il prototipo approvato, più
 /// lontano su una strada veloce con la prossima manovra lontana e, poco, in
 /// marcia in città; più vicino arrivando a una svolta di tipo
-/// [tipoProssima] ([zoomInGuida]).
+/// [tipoProssima] ([zoomInGuida]). Nella vista «Corsie» sull'auto
+/// ([corsieInAuto]) arrivando a una svolta ci si avvicina di più, e da più
+/// lontano ([zoomInSvoltaCorsieInAuto]).
 double zoom3d(
   VistaMappa vista, {
   required double velocitaStradaKmh,
   required double allaProssimaM,
   int? tipoProssima,
+  bool corsieInAuto = false,
 }) =>
     (vista == VistaMappa.immersiva ? 18.3 : 17.9) +
-    zoomInGuida(velocitaStradaKmh: velocitaStradaKmh, allaProssimaM: allaProssimaM, tipoProssima: tipoProssima);
+    zoomInGuida(
+      velocitaStradaKmh: velocitaStradaKmh,
+      allaProssimaM: allaProssimaM,
+      tipoProssima: tipoProssima,
+      svoltaAlPiu: corsieInAuto ? zoomInSvoltaCorsieInAuto : zoomInSvoltaAlPiu,
+      svoltaDa: corsieInAuto ? svoltaCorsieInAutoDaM : svoltaDaM,
+    );
 
 /// Un messaggio dalla pagina.
 sealed class MessaggioDalla3d {

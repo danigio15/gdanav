@@ -504,7 +504,7 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
 
     /**
      * In alto, al più quattro tasti: Cerca, la casa (dentro GdAHome) e Menu;
-     * in guida Segnala e l'audio, la casa, il menu e Fine. Appena passata una
+     * in guida l'audio e (se c'è posto) Segnala, la casa, il menu e Fine. Appena passata una
      * segnalazione, «C'è ancora?» Sì / No. Quali e dove lo decide
      * [ComandiRapidiAuto], coi conti provati a parte: qui se ne fanno i tasti.
      *
@@ -684,6 +684,11 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
                 )
                 Tasto.AUDIO -> striscia.addAction(tastoAudio())
                 Tasto.SEGNALA -> striscia.addAction(tastoSegnala())
+                // Le strade fra cui scegliere da dove si è: «ricalcola», e
+                // più rapida, più breve, risparmia energia.
+                Tasto.PERCORSI -> striscia.addAction(
+                    tasto(R.drawable.auto_percorsi) { screenManager.push(SchermoPercorsiInGuida(carContext)) },
+                )
                 else -> {}
             }
         }

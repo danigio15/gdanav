@@ -614,10 +614,29 @@ const svoltaVicinaM = 130.0;
 /// immissioni. Le stesse della mappa 2D dell'auto (`RendererMappa.kt`).
 bool eUnaSvolta(int tipo) => (tipo >= 9 && tipo <= 27) || tipo == 37 || tipo == 38;
 
+/// Nella vista «Corsie» sull'auto ci si avvicina di più, e da più lontano.
+///
+/// Dal campo, in auto, con la foto della distanza giusta sulla strada
+/// dritta: «così si deve vedere, poi a mano a mano che si avvicina allo
+/// svincolo zoom in più». Lì la vista di partenza è larga (centosessanta
+/// metri da un bordo all'altro, `zoomCorsieInAuto` nella pagina): i tre
+/// decimi di [zoomInSvoltaAlPiu] non si notavano. Con 0,85, e il quarto di
+/// livello della marcia che torna, dalla strada dritta allo svincolo la
+/// vista si stringe a meno della metà, piano, in settecento metri.
+const zoomInSvoltaCorsieInAuto = 0.85;
+const svoltaCorsieInAutoDaM = 700.0;
+
 /// Lo zoom da aggiungere in guida: si allontana su una strada veloce
 /// ([zoomLontanoInGuida]) o, poco, in marcia in città; si avvicina arrivando
-/// a una svolta di tipo [tipoProssima] fra [allaProssimaM] metri.
-double zoomInGuida({required double velocitaStradaKmh, required double allaProssimaM, int? tipoProssima}) {
+/// a una svolta di tipo [tipoProssima] fra [allaProssimaM] metri, al più di
+/// [svoltaAlPiu] livelli cominciando a [svoltaDa] metri.
+double zoomInGuida({
+  required double velocitaStradaKmh,
+  required double allaProssimaM,
+  int? tipoProssima,
+  double svoltaAlPiu = zoomInSvoltaAlPiu,
+  double svoltaDa = svoltaDaM,
+}) {
   double morbido(double t) {
     final x = t.clamp(0.0, 1.0);
     return x * x * (3 - 2 * x);
@@ -630,7 +649,7 @@ double zoomInGuida({required double velocitaStradaKmh, required double allaPross
       morbido((kmh - inMarciaDaKmh) / (inMarciaTuttoSopraKmh - inMarciaDaKmh)) *
       (m.isFinite ? morbido((m - inMarciaDaM) / (inMarciaTuttoOltreM - inMarciaDaM)) : 1.0);
   final svolta = tipoProssima != null && eUnaSvolta(tipoProssima) && m.isFinite
-      ? zoomInSvoltaAlPiu * morbido((svoltaDaM - m) / (svoltaDaM - svoltaVicinaM))
+      ? svoltaAlPiu * morbido((svoltaDa - m) / (svoltaDa - svoltaVicinaM))
       : 0.0;
   return math.min(veloce, marcia) + svolta;
 }

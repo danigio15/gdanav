@@ -9,6 +9,7 @@ import it.gdanav.gdanav_app.auto.ComandiRapidiAuto.Tasto.FINE
 import it.gdanav.gdanav_app.auto.ComandiRapidiAuto.Tasto.MENO
 import it.gdanav.gdanav_app.auto.ComandiRapidiAuto.Tasto.MENU
 import it.gdanav.gdanav_app.auto.ComandiRapidiAuto.Tasto.MUSICA
+import it.gdanav.gdanav_app.auto.ComandiRapidiAuto.Tasto.PERCORSI
 import it.gdanav.gdanav_app.auto.ComandiRapidiAuto.Tasto.PIU
 import it.gdanav.gdanav_app.auto.ComandiRapidiAuto.Tasto.SEGNALA
 import it.gdanav.gdanav_app.auto.ComandiRapidiAuto.Tasto.SPOSTA
@@ -47,32 +48,41 @@ fun main() {
     uguale("fermi, mappa spostata", disponi(false, false, false, false, true, true).sullaMappa, listOf(SPOSTA, PIU, MENO, CENTRA))
     vero("fermi: niente Segnala né audio", disponi(false, false, false, true, true, false).let { SEGNALA !in it.inAlto + it.sullaMappa && AUDIO !in it.inAlto + it.sullaMappa })
 
-    // --- in guida: Segnala e l'audio fra i comandi rapidi ---------------
+    vero("fermi: niente «percorsi»", listOf(false, true).all { casa -> disponi(false, false, false, casa, true, false).let { PERCORSI !in it.inAlto + it.sullaMappa } })
+
+    // --- in guida: Segnala, l'audio e «percorsi» fra i comandi rapidi ----
+    // «Sul lato sinistro devi mettere il tasto con ricalcola percorso»: a
+    // lato, accanto allo zoom, al posto della vista (che resta nel Menu).
     disponi(true, false, false, false, true, false).let { d ->
         uguale("guida: in alto", d.inAlto, listOf(SEGNALA, AUDIO, MENU, FINE))
-        uguale("guida: a lato come prima", d.sullaMappa, listOf(SPOSTA, PIU, MENO, VISTA))
+        uguale("guida: «percorsi» accanto allo zoom", d.sullaMappa, listOf(SPOSTA, PIU, MENO, PERCORSI))
     }
-    // Con la casa di GdAHome: Segnala in alto, l'audio a lato al posto della vista.
+    // Con la casa di GdAHome in alto resta un posto: l'audio (nel Menu è in
+    // fondo a Impostazioni); Segnala resta nel Menu, dove ha la sua riga.
     disponi(true, false, false, true, true, false).let { d ->
-        uguale("guida con la casa: in alto", d.inAlto, listOf(CASA, SEGNALA, MENU, FINE))
-        uguale("guida con la casa: l'audio accanto allo zoom", d.sullaMappa, listOf(SPOSTA, PIU, MENO, AUDIO))
+        uguale("guida con la casa: in alto", d.inAlto, listOf(CASA, AUDIO, MENU, FINE))
+        uguale("guida con la casa: «percorsi» accanto allo zoom", d.sullaMappa, listOf(SPOSTA, PIU, MENO, PERCORSI))
     }
-    // La mappa spostata: «Centra» non si scalza mai.
+    // La mappa spostata: «Centra» non si scalza mai, «percorsi» aspetta.
     uguale("guida con la casa, spostata: Centra", disponi(true, false, false, true, true, true).sullaMappa, listOf(SPOSTA, PIU, MENO, CENTRA))
     uguale("guida, spostata: Centra", disponi(true, false, false, false, true, true).sullaMappa, listOf(SPOSTA, PIU, MENO, CENTRA))
-    // ⏯ in alto (le auto senza tocchi): ⏭ cede il posto a Segnala.
+    // ⏯ in alto (le auto senza tocchi): ⏭ e Segnala cedono il posto.
     disponi(true, true, true, false, true, false).let { d ->
-        uguale("guida con ⏯: in alto", d.inAlto, listOf(MUSICA, SEGNALA, MENU, FINE))
-        uguale("guida con ⏯: l'audio a lato", d.sullaMappa, listOf(SPOSTA, PIU, MENO, AUDIO))
+        uguale("guida con ⏯: in alto", d.inAlto, listOf(MUSICA, AUDIO, MENU, FINE))
+        uguale("guida con ⏯: «percorsi» a lato", d.sullaMappa, listOf(SPOSTA, PIU, MENO, PERCORSI))
     }
-    // ⏯ e la casa: in alto non resta posto; l'audio a lato, Segnala nel Menu.
+    // ⏯ e la casa: in alto non resta posto, e a lato ce n'è uno solo, di
+    // «percorsi»: l'audio e Segnala restano nel Menu.
     disponi(true, true, true, true, true, false).let { d ->
         uguale("guida con ⏯ e la casa: in alto", d.inAlto, listOf(MUSICA, CASA, MENU, FINE))
-        uguale("guida con ⏯ e la casa: a lato", d.sullaMappa, listOf(SPOSTA, PIU, MENO, AUDIO))
+        uguale("guida con ⏯ e la casa: a lato", d.sullaMappa, listOf(SPOSTA, PIU, MENO, PERCORSI))
     }
-    // Senza il modo «sposta» (API 1) a lato c'è un posto in più: la vista resta.
-    uguale("guida con la casa, senza sposta", disponi(true, false, false, true, false, false).sullaMappa, listOf(PIU, MENO, AUDIO, VISTA))
-    uguale("guida con ⏯ e la casa, senza sposta", disponi(true, true, false, true, false, false).sullaMappa, listOf(PIU, MENO, AUDIO, SEGNALA))
+    // Senza il modo «sposta» (API 1) a lato c'è un posto in più: ci torna
+    // quello che in alto non entra, o la vista.
+    uguale("guida, senza sposta: la vista resta", disponi(true, false, false, false, false, false).sullaMappa, listOf(PIU, MENO, PERCORSI, VISTA))
+    uguale("guida con la casa, senza sposta", disponi(true, false, false, true, false, false).sullaMappa, listOf(PIU, MENO, PERCORSI, SEGNALA))
+    uguale("guida con ⏯ e la casa, senza sposta", disponi(true, true, false, true, false, false).sullaMappa, listOf(PIU, MENO, PERCORSI, AUDIO))
+    uguale("guida senza sposta, spostata: «percorsi» e Centra", disponi(true, false, false, true, false, true).sullaMappa, listOf(PIU, MENO, PERCORSI, CENTRA))
     // In guida la lente sta nel Menu.
     for (musica in listOf(false, true)) for (casa in listOf(false, true)) for (libera in listOf(false, true)) {
         val d = disponi(true, musica, true, casa, true, libera)
@@ -85,7 +95,11 @@ fun main() {
         vero("$nome: + e − sempre", PIU in d.sullaMappa && MENO in d.sullaMappa)
         vero("$nome: niente lente", CERCA !in d.inAlto)
         vero("$nome: nessun tasto due volte", (d.inAlto + d.sullaMappa).toSet().size == (d.inAlto + d.sullaMappa).size)
-        vero("$nome: l'audio c'è, se la mappa non è spostata", libera || AUDIO in d.inAlto + d.sullaMappa)
+        // Solo con ⏯ e la casa insieme l'audio non ha posto: lì resta nel Menu.
+        vero("$nome: l'audio c'è, se non ci sono ⏯ e la casa insieme", (musica && casa) || AUDIO in d.inAlto + d.sullaMappa)
+        vero("$nome: «percorsi» c'è, se la mappa non è spostata", libera || PERCORSI in d.sullaMappa)
+        vero("$nome: «percorsi» mai in alto", PERCORSI !in d.inAlto)
+        vero("$nome: «sposta» resta (senza, niente tocchi sulla mappa)", SPOSTA in d.sullaMappa)
         vero("$nome: Centra con la mappa spostata", !libera || CENTRA in d.sullaMappa)
     }
 
@@ -106,6 +120,7 @@ fun main() {
     // «sposta» sugli schermi a tocco non si vede: a lato resta sempre «+».
     uguale("nascosti: a lato «sposta» e «+»", ComandiRapidiAuto.ridotta(sposta = true).sullaMappa, listOf(SPOSTA, PIU))
     uguale("nascosti, senza «sposta»: a lato il solo «+»", ComandiRapidiAuto.ridotta(sposta = false).sullaMappa, listOf(PIU))
+    vero("nascosti: niente «percorsi» (torna con un tocco)", PERCORSI !in ComandiRapidiAuto.ridotta().sullaMappa)
 
     println("ComandiRapidiAuto: $prove conti, tutti giusti")
 }

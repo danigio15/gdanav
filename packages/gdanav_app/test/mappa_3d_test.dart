@@ -246,6 +246,28 @@ void main() {
       // «In navigazione su autostrada lo zoom è troppo lontano»: al più mezzo livello.
       expect(zoom3d(VistaMappa.inclinata, velocitaStradaKmh: 130, allaProssimaM: 20000), closeTo(citta - 0.5, 1e-9));
     });
+
+    test(
+      'lo zoom nella vista «Corsie» sull’auto: allo svincolo più vicino che altrove, lontano dalla svolta uguale',
+      () {
+        const destra = 10;
+        double z({required bool inAuto, required double m}) => zoom3d(
+          VistaMappa.corsie,
+          velocitaStradaKmh: 50,
+          allaProssimaM: m,
+          tipoProssima: destra,
+          corsieInAuto: inAuto,
+        );
+        expect(z(inAuto: true, m: 2800), z(inAuto: false, m: 2800));
+        expect(z(inAuto: true, m: 130), closeTo(17.9 + 0.85, 1e-9));
+        expect(z(inAuto: false, m: 130), closeTo(17.9 + 0.3, 1e-9));
+        // Di serie resta quello di sempre (il telefono, le altre viste).
+        expect(
+          zoom3d(VistaMappa.corsie, velocitaStradaKmh: 50, allaProssimaM: 130, tipoProssima: destra),
+          z(inAuto: false, m: 130),
+        );
+      },
+    );
   });
 
   group('i messaggi dalla mappa 3D', () {

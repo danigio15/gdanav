@@ -145,10 +145,14 @@ Future<GdanavApp> preparaGdanav({
   // Gli edifici veri della scena 3D, da Overture: il pacchetto della zona si
   // scarica quando serve, su una rete che non si paga a consumo.
   GestoreEdifici.attuale ??= GestoreEdifici();
+  // Il GPS già acceso per la mappa (creato più sotto): se ha appena parlato,
+  // il percorso parte da lì senza chiedere un'altra lettura.
+  GestorePosizione? gpsAcceso;
   final viaggio = GestoreViaggio(
     archivio: archivio,
     auto: auto,
-    posizione: dimostrazione?.posizione ?? posizioneAttuale,
+    posizione: dimostrazione?.posizione ?? () async => gpsAcceso?.quiSeFresca() ?? await posizioneAttuale(),
+    primaDelViaggio: dimostrazione == null ? scaldaLoStatoDelleColonnine : null,
     costruisci: dimostrazione?.pianificatore ?? pianificatoreVero,
     consumo: consumo,
     ztl: ztl,
@@ -206,7 +210,7 @@ Future<GdanavApp> preparaGdanav({
   );
   // La velocità dell'auto entra anche qui: serve a sapere se si è fermi, e da
   // fermi il segnaposto non deve girare dietro al ballonzolamento del GPS.
-  final posizione = GestorePosizione(
+  final posizione = gpsAcceso = GestorePosizione(
     archivio: archivio,
     letture: prova.letture(dimostrazione == null ? lettureGps : Stream<Lettura>.empty),
     velocitaDellAuto: auto.velocitaAuto,

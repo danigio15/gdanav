@@ -23,6 +23,11 @@ import {
   scostamentoPosa,
   sensoUnico,
   zoomCorsie,
+  zoomCorsieInAuto,
+  metriInLargo,
+  METRI_IN_LARGO_IN_AUTO,
+  ZOOM_DI_PARTENZA_IN_AUTO,
+  LARGO_MINIMO_IN_AUTO,
   PIU_VICINO_CORSIE,
   ZOOM_MASSIMO_CORSIE,
 } from '../src/corsie.js';
@@ -286,6 +291,47 @@ test('vista «Corsie», in auto: arrivando a una svolta lo zoom si avvicina, non
   assert.ok(inAutostrada < dritta);
   // Più lontana di prima (era sempre 20,6, il tetto).
   assert.ok(dritta <= 20.0, `dritta ${dritta}`);
+});
+
+test('vista «Corsie», in auto: si vedono gli stessi metri su qualunque pagina', () => {
+  // Dal campo, con le foto: «ancora zoom non sistemato». La pagina dell'auto
+  // è larga quanto capita (la densità è quella del telefono): lo zoom si
+  // conta dai metri da vedere, non dai punti.
+  const lat = 41;
+  for (const largo of [640, 731, 1280, 1920]) {
+    const z = zoomCorsieInAuto(ZOOM_DI_PARTENZA_IN_AUTO, largo, lat);
+    assert.ok(Math.abs(metriInLargo(z, largo, lat) - METRI_IN_LARGO_IN_AUTO) < 1e-6, `largo ${largo}: ${metriInLargo(z, largo, lat)} m`);
+  }
+  // In marcia in città, con la svolta lontana (−0,25): circa 190 m, la foto
+  // di «così si deve vedere». Prima, sulla pagina di 731 punti, erano 60.
+  const inMarcia = zoomCorsieInAuto(ZOOM_DI_PARTENZA_IN_AUTO - 0.25, 731, lat);
+  const metri = metriInLargo(inMarcia, 731, lat);
+  assert.ok(metri > 175 && metri < 205, `in marcia ${metri} m`);
+  const prima = zoomCorsie(ZOOM_DI_PARTENZA_IN_AUTO - 0.25) - 0.29;
+  assert.ok(inMarcia < prima - 1.4, `in marcia ${inMarcia}, prima ${prima}`);
+});
+
+test('vista «Corsie», in auto: quello che chiede l\'app resta sopra, livello per livello', () => {
+  const lat = 45;
+  const base = zoomCorsieInAuto(ZOOM_DI_PARTENZA_IN_AUTO, 900, lat);
+  // Arrivando a una svolta, in autostrada, coi tasti: tanto quanto chiesto.
+  for (const d of [0.85, 0.3, -0.5, 1.5, -2]) {
+    assert.ok(Math.abs(zoomCorsieInAuto(ZOOM_DI_PARTENZA_IN_AUTO + d, 900, lat) - base - d) < 1e-9, `scarto ${d}`);
+  }
+  // Niente tetto: alla svolta ci si avvicina davvero.
+  assert.ok(metriInLargo(zoomCorsieInAuto(ZOOM_DI_PARTENZA_IN_AUTO + 0.85, 900, lat), 900, lat) < 95);
+});
+
+test('vista «Corsie», in auto: il pannello strettissimo non fa delle corsie un filo, e senza misure resta la regola di sempre', () => {
+  const lat = 41;
+  const stretto = zoomCorsieInAuto(ZOOM_DI_PARTENZA_IN_AUTO, 250, lat);
+  assert.equal(stretto, zoomCorsieInAuto(ZOOM_DI_PARTENZA_IN_AUTO, LARGO_MINIMO_IN_AUTO, lat));
+  assert.ok(metriInLargo(stretto, 250, lat) < METRI_IN_LARGO_IN_AUTO);
+  for (const largo of [0, -5, NaN, undefined]) {
+    assert.equal(zoomCorsieInAuto(18.1, largo, lat), zoomCorsie(18.1));
+  }
+  // Una latitudine che non si sa non rompe niente.
+  assert.ok(Number.isFinite(zoomCorsieInAuto(18.1, 800, NaN)));
 });
 
 test('fra due rampe affiancate la fascia non salta dall\'una all\'altra', () => {

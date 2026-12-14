@@ -9,7 +9,7 @@ import 'package:geolocator/geolocator.dart' show Position;
 import '../componenti/icona_manovra.dart' show bandieraArrivoPng, puntaManovraPng;
 import '../componenti/icone_punti.dart';
 import '../componenti/icone_segnalazioni.dart';
-import '../componenti/itinerario.dart' show nomeStrada, numeroStrada, vociStrade;
+import '../componenti/itinerario.dart' show VoceStrada, nomeStrada, numeroStrada, vociStrade;
 import '../componenti/stato_colonnina.dart' show testoDisponibilita;
 import '../componenti/scena_svincolo.dart';
 import '../componenti/vista_svincolo.dart';
@@ -38,6 +38,7 @@ import '../stato/gestore_casa_in_guida.dart';
 import 'avvisi_di_casa_in_auto.dart';
 import '../stato/prova_di_guida.dart';
 import '../stato/scelte_avvisi.dart';
+import '../stato/strade_da_qui.dart';
 import '../stato/viaggi_pianificati.dart';
 import '../stato/voce.dart';
 import 'persone_in_auto.dart';
@@ -328,6 +329,12 @@ class PonteAuto {
         }
         guida.avvia();
         return guida.attiva;
+      // Il tasto «percorsi» in guida: le strade da dove si è, e poi quella
+      // toccata (vedi [percorsiInGuida]).
+      case 'percorsi_in_guida':
+        return percorsiInGuida();
+      case 'prendi_percorso':
+        return prendiPercorso(a['id'], (a['indice'] as num?)?.toInt() ?? -1);
       // «Imposta Casa» (o Lavoro) scelto dalla ricerca sull'auto.
       case 'imposta':
         final l = luogoDaJson(a['luogo']);
@@ -915,21 +922,144 @@ class PonteAuto {
       'scelta': p.scelte.length > 1 ? p.scelta : 0,
       'voci': [
         for (final x in voci)
-          {
-            'nome': sola ? 'Percorso' : nomeStrada(x.etichetta, unita),
-            'eco': x.etichetta == EtichettaStrada.risparmia && !sola,
-            'durata_s': x.strada.durata.inSeconds,
-            'metri': x.strada.lunghezzaM,
-            'via': x.via,
-            'km': '${(x.strada.lunghezzaM / 1000).round()} km',
-            if (x.arrivo case final a?) 'arrivo': a.round(),
-            if (x.consumo case final c?) 'consumo': '${numeroStrada(c)} $unita',
-            if (x.risparmio case final c?) 'risparmio': '−${numeroStrada(c)} $unita',
-            if (x.pedaggio case final c?) ...{'pedaggio': c.breve, 'paga': !c.senzaPedaggi},
-            'traffico': ?x.traffico,
-          },
+          _voceStrada(
+            x,
+            unita,
+            nome: sola ? 'Percorso' : nomeStrada(x.etichetta, unita),
+            eco: x.etichetta == EtichettaStrada.risparmia && !sola,
+          ),
       ],
     };
+  }
+
+  /// Una strada come la legge l'auto: la stessa riga prima di partire e in
+  /// guida.
+  static Map<String, Object?> _voceStrada(VoceStrada x, String unita, {required String nome, required bool eco}) => {
+    'nome': nome,
+    'eco': eco,
+    'durata_s': x.strada.durata.inSeconds,
+    'metri': x.strada.lunghezzaM,
+    'via': x.via,
+    'km': '${(x.strada.lunghezzaM / 1000).round()} km',
+    if (x.arrivo case final a?) 'arrivo': a.round(),
+    if (x.consumo case final c?) 'consumo': '${numeroStrada(c)} $unita',
+    if (x.risparmio case final c?) 'risparmio': '−${numeroStrada(c)} $unita',
+    if (x.pedaggio case final c?) ...{'pedaggio': c.breve, 'paga': !c.senzaPedaggi},
+    'traffico': ?x.traffico,
+  };
+
+  /* ─── Le strade in guida: il tasto «percorsi» ────────────────────────────
+   *
+   * Dal campo: «sul lato sinistro devi mettere il tasto con ricalcola
+   * percorso e mostrare i vari percorsi veloci breve energy saver». Il tasto
+   * dell'auto chiede le strade da dove si è ([percorsiInGuida]) e le elenca
+   * con le stesse righe di prima di partire; toccandone una la si prende
+   * ([prendiPercorso]) senza fermare la guida e senza togliere la linea,
+   * come «Prendila». Finché non se ne tocca una il viaggio è quello di
+   * prima; se non ce ne sono altre, quella di adesso si rifà da qui.
+   *
+   * L'elenco resta qui col suo numero, come le strade di prima di partire:
+   * un tocco vale solo per l'elenco che l'auto ha davanti, finché si è in
+   * guida verso la stessa meta e l'elenco è fresco ([_percorsiValgono]). */
+
+  String? _idPercorsi;
+  var _numeroPercorsi = 0;
+  List<PercorsoCalcolato> _percorsi = const [];
+  var _percorsoInUso = -1;
+  DateTime? _percorsiAlle;
+  Luogo? _percorsiPer;
+
+  /// Per quanto vale un elenco: le strade partono da dove si era quando si
+  /// sono chieste, e dopo qualche chilometro il loro primo bivio è passato.
+  static const _percorsiValgono = Duration(minutes: 3);
+
+  /// L'ora, per le prove.
+  DateTime Function() oraPercorsi = DateTime.now;
+
+  /// Le strade fra cui scegliere da dove si è, per l'auto: `voci` come in
+  /// [datiStrade], `in_uso` quella che si sta già facendo (-1: nessuna),
+  /// e `messaggio` quando non ce ne sono.
+  Future<Map<String, Object?>> percorsiInGuida() async {
+    _percorsi = const [];
+    _idPercorsi = null;
+    final t = await guida.cercaStradeDaQui();
+    final p = guida.pronto;
+    if (t.strade.isEmpty || p == null || !guida.attiva) {
+      return {'voci': const <Object?>[], 'in_uso': -1, 'messaggio': frasePercorsi(t.perche, t.ricalcolato)};
+    }
+    _percorsi = t.strade;
+    _percorsoInUso = t.inUso;
+    _percorsiAlle = oraPercorsi();
+    _percorsiPer = p.destinazione;
+    final id = _idPercorsi = 'percorsi-${++_numeroPercorsi}';
+    return datiPercorsiInGuida(t.strade, inUso: t.inUso, id: id);
+  }
+
+  /// Le righe delle [strade] chieste in guida. Come [datiStrade], con due
+  /// differenze: la batteria all'arrivo è quella della guida di adesso (e
+  /// c'è solo se una delle strade è quella che si sta facendo, senza soste
+  /// davanti), e la più corta si chiama «Più breve» ([stradaPiuBreve]).
+  Map<String, Object?> datiPercorsiInGuida(List<PercorsoCalcolato> strade, {required int inUso, required String id}) {
+    final r = guida.risparmio;
+    final unita = r?.unita ?? 'kWh';
+    final voci = vociStrade(
+      strade,
+      scelta: inUso < 0 ? 0 : inUso,
+      consumo: r == null ? null : (q) => consumoStrada(q, r.stima),
+      arrivo: inUso < 0 || guida.prossimaSosta != null ? null : guida.batteriaArrivo,
+      capacitaKwh: viaggio.auto.veicolo.capacitaUtileKwh,
+      minimoPercento: r?.soglie.minimoPercento ?? 5,
+      pedaggio: viaggio.opzioni.tariffaPedaggio.stima,
+    );
+    final breve = stradaPiuBreve(strade, [for (final x in voci) x.etichetta]);
+    return {
+      'id': id,
+      'in_uso': inUso,
+      'voci': [
+        for (final (i, x) in voci.indexed)
+          _voceStrada(
+            x,
+            unita,
+            nome: i == breve ? 'Più breve' : nomeStrada(x.etichetta, unita),
+            eco: x.etichetta == EtichettaStrada.risparmia,
+          ),
+      ],
+    };
+  }
+
+  /// Cosa dire sull'auto quando non ci sono strade fra cui scegliere.
+  static String frasePercorsi(SenzaStrade? perche, bool ricalcolato) {
+    final resta = ricalcolato ? 'Resti su quella di adesso, ricalcolata da qui.' : 'Resti su quella di adesso.';
+    return switch (perche) {
+      SenzaStrade.tappe => 'Con le tappe in mezzo non ci sono altre strade fra cui scegliere. $resta',
+      SenzaStrade.errore => 'Non riesco a chiedere le altre strade in questo momento. $resta',
+      SenzaStrade.niente => 'La guida non è attiva.',
+      SenzaStrade.una || null => 'Per questo viaggio non ci sono altre strade. $resta',
+    };
+  }
+
+  /// La strada [indice] dell'elenco [id], toccata sull'auto. `presa`: il
+  /// viaggio è su quella. `scaduta`: l'elenco non vale più (un altro
+  /// elenco, un'altra meta, troppo tempo), e l'auto lo richiede. `no`: non
+  /// si è potuta calcolare, e resta la strada di prima.
+  Future<String> prendiPercorso(Object? id, int indice) async {
+    final alle = _percorsiAlle;
+    if (!guida.attiva) return 'no';
+    if (id == null ||
+        id != _idPercorsi ||
+        indice < 0 ||
+        indice >= _percorsi.length ||
+        alle == null ||
+        oraPercorsi().difference(alle) > _percorsiValgono ||
+        guida.pronto?.destinazione != _percorsiPer) {
+      return 'scaduta';
+    }
+    final presa = await guida.prendiStradaDaQui(_percorsi[indice], altra: indice != _percorsoInUso);
+    if (!presa) return 'no';
+    // Il viaggio è un altro: quell'elenco è finito.
+    _percorsi = const [];
+    _idPercorsi = null;
+    return 'presa';
   }
 
   /// L'ultimo «manca la batteria» mandato all'auto, e il suo numero: la

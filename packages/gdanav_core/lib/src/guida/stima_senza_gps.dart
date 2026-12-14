@@ -25,6 +25,7 @@ class StimaSenzaGps {
     this.alPiu = const Duration(minutes: 3),
     this.precisioneCattivaM = 50,
     this.daMs = 1.5,
+    this.daMsColTachimetro = 0.3,
   });
 
   /// Senza letture buone da così, si stima.
@@ -41,6 +42,17 @@ class StimaSenzaGps {
   /// si resta dove si è.
   final double daMs;
 
+  /// Col tachimetro dell'auto che parla adesso, sotto questa: lui da fermo
+  /// dice zero, e a passo d'uomo dice il passo d'uomo. In coda si va avanti
+  /// di quanto va avanti l'auto («segna che sto ancora alla rotonda ma sono
+  /// nella strada dopo, nel traffico»).
+  final double daMsColTachimetro;
+
+  /// Se la velocità [_v] è del tachimetro dell'auto, e lui parla ancora.
+  var _colTachimetro = false;
+
+  double get _da => _colTachimetro ? daMsColTachimetro : daMs;
+
   double? _metri;
   DateTime? _alle;
   double _v = 0;
@@ -52,7 +64,10 @@ class StimaSenzaGps {
 
   /// Una lettura buona sulla strada: a [metri] lungo il percorso, [alle],
   /// andando a [velocitaMs].
-  void lettura({required double metri, required DateTime alle, double? velocitaMs}) {
+  ///
+  /// [dalTachimetro]: la velocità è quella del cruscotto dell'auto.
+  void lettura({required double metri, required DateTime alle, double? velocitaMs, bool dalTachimetro = false}) {
+    _colTachimetro = dalTachimetro;
     _metri = metri;
     _alle = alle;
     _metriV = metri;
@@ -70,6 +85,23 @@ class StimaSenzaGps {
       _alleV = alle;
     }
     _v = ms > 0 ? ms : 0;
+    _colTachimetro = true;
+  }
+
+  /// Il tachimetro tace: la velocità che resta è vecchia, e a passo d'uomo
+  /// non ci si fida più ([daMs]).
+  void tachimetroTace() => _colTachimetro = false;
+
+  /// Il GPS dorme ([GpsAddormentato]): la stima riparte da [metri], [alle],
+  /// alla velocità [velocitaMs] del tachimetro, e comincia subito, senza
+  /// aspettare [dopo]. L'ultima lettura buona resta quella di [dopo] fa.
+  void riparti({required double metri, required DateTime alle, required double velocitaMs}) {
+    _metri = metri;
+    _alle = alle.subtract(dopo);
+    _metriV = metri;
+    _alleV = alle;
+    _v = velocitaMs.isFinite && velocitaMs > 0 ? velocitaMs : 0;
+    _colTachimetro = true;
   }
 
   /// Se [precisioneM] dice una lettura buona.
@@ -81,7 +113,7 @@ class StimaSenzaGps {
     final a = _alle;
     if (a == null || _metri == null) return false;
     final d = ora.difference(a);
-    return d >= dopo && d <= alPiu && _v >= daMs;
+    return d >= dopo && d <= alPiu && _v >= _da;
   }
 
   /// Se la stima è finita: niente letture buone da più di [alPiu].
@@ -96,7 +128,7 @@ class StimaSenzaGps {
     final da = _alleV, m0 = _metri;
     if (da == null || m0 == null) return null;
     var m = _metriV;
-    if (ora.isAfter(da) && _v >= daMs) m += _v * _secondi(ora.difference(da), alPiu - _dal(da));
+    if (ora.isAfter(da) && _v >= _da) m += _v * _secondi(ora.difference(da), alPiu - _dal(da));
     if (lunghezzaM != null && m > lunghezzaM) m = lunghezzaM;
     return m;
   }
@@ -107,6 +139,7 @@ class StimaSenzaGps {
     _alle = null;
     _alleV = null;
     _v = 0;
+    _colTachimetro = false;
   }
 
   /// Da [da] a quanto dopo l'ultima lettura buona.

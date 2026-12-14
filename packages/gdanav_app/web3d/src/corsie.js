@@ -1990,6 +1990,55 @@ export function zoomCorsie(voluto, scelto = 0) {
 }
 
 /**
+ * Sull'auto la vista «Corsie» mostra sempre lo stesso pezzo di mondo, quanto
+ * è larga la pagina in punti non conta.
+ *
+ * Dal campo, in auto, per la terza volta: «ancora zoom non sistemato», con le
+ * foto: una corsia larga un decimo dello schermo, la freccia enorme; e la
+ * foto di come deve essere, presa allargando a mano coi tasti («così si deve
+ * vedere, poi a mano a mano che si avvicina allo svincolo zoom in più»).
+ * Lo zoom è in punti della pagina, e la pagina dell'auto non è quella delle
+ * prove: disegnata con la densità del telefono su uno schermo grande è larga
+ * sei, settecento punti, e allo stesso zoom ci sta la metà della strada.
+ * Togliere qualche decimo di livello ([PIU_VICINO_CORSIE]) non poteva
+ * bastare, e su un'altra auto, con un'altra pagina, sarebbe stato diverso.
+ *
+ * Qui si parte dai metri: da un bordo all'altro della pagina, all'altezza
+ * dell'auto, [METRI_IN_LARGO_IN_AUTO] quando l'app chiede lo zoom di partenza
+ * dell'auto ([ZOOM_DI_PARTENZA_IN_AUTO]: 17,9 di `zoom3d` più 0,2 di
+ * `piuVicina3dInAuto`). Quello che l'app aggiunge o toglie resta sopra: in
+ * marcia in città con la svolta lontana un quarto di livello più larghi
+ * (circa 190 m, la foto), in autostrada di più, arrivando a una svolta più
+ * vicini (`zoomInGuida`), e i tasti «+» e «−» sopra tutto. In un pannello
+ * strettissimo si conta come fosse largo [LARGO_MINIMO_IN_AUTO] punti: le
+ * corsie non devono diventare un filo.
+ *
+ * [voluto] è lo zoom dell'app (coi tasti dentro), [largo] la pagina in
+ * punti, [lat] la latitudine in gradi (un punto di Mercatore vale meno
+ * metri salendo a nord).
+ */
+export const METRI_IN_LARGO_IN_AUTO = 160;
+export const ZOOM_DI_PARTENZA_IN_AUTO = 18.1;
+export const LARGO_MINIMO_IN_AUTO = 500;
+
+/** I metri di un punto della pagina a zoom zero, all'equatore (tessere da 512). */
+const METRI_PER_PUNTO_A_ZERO = 40075016.686 / 512;
+
+export function zoomCorsieInAuto(voluto, largo, lat = 42) {
+  // Senza le misure della pagina resta la regola di sempre.
+  if (!Number.isFinite(largo) || largo <= 0) return zoomCorsie(voluto);
+  const l = Math.max(LARGO_MINIMO_IN_AUTO, largo);
+  const coseno = Math.cos(((Number.isFinite(lat) ? lat : 42) * Math.PI) / 180);
+  const diPartenza = Math.log2((METRI_PER_PUNTO_A_ZERO * coseno * l) / METRI_IN_LARGO_IN_AUTO);
+  return diPartenza + (voluto - ZOOM_DI_PARTENZA_IN_AUTO);
+}
+
+/** Quanti metri si vedono da un bordo all'altro di una pagina larga [largo] punti, a [zoom] e [lat]. */
+export function metriInLargo(zoom, largo, lat) {
+  return (METRI_PER_PUNTO_A_ZERO * Math.cos((lat * Math.PI) / 180) * largo) / 2 ** zoom;
+}
+
+/**
  * L'asfalto delle vie con le corsie vicino a [x, y]: per ognuna il punto del
  * suo asse e quanto e' larga da li' (le corsie, lo scostamento e la banchina
  * piu' larga). Per tenere la fascia dentro l'asfalto (`dentroLAsfalto`).

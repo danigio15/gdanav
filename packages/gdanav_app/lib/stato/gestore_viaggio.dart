@@ -256,8 +256,21 @@ FonteColonnine _conLoStato(FonteColonnine fonte) => GestorePremium.attivo.value
         fonte,
         stati: statiDiTuttaItalia,
         inOrdine: () async => (await archivioColonnine()).evseInOrdine,
+        attesa: attesaDelloStato,
       )
     : fonte;
+
+/// Quanto il calcolo del viaggio aspetta lo stato di tutta Italia, trovate le
+/// colonnine lungo la strada: poi va avanti senza (`ColonnineConStato`).
+const attesaDelloStato = Duration(seconds: 3);
+
+/// Fa partire la lettura dello stato di tutta Italia senza aspettarla: chi
+/// calcola un viaggio la chiede appena si sa che servirà, e intanto cerca la
+/// strada. Senza Premium non fa niente.
+void scaldaLoStatoDelleColonnine() {
+  if (!GestorePremium.attivo.value) return;
+  unawaited(statiDiTuttaItalia().then<void>((_) {}, onError: (Object _) {}));
+}
 
 /// La PUN, una per tutta l'app: le credenziali ospite, lo stato di tutta
 /// Italia letto e quello di ogni colonnina toccata. Lo stato di tutta Italia
@@ -305,6 +318,7 @@ class GestoreViaggio extends ChangeNotifier {
     this.costruisci = pianificatoreVero,
     this.consumo,
     this.ztl,
+    this.primaDelViaggio,
     FonteLuoghi? luoghi,
     DateTime Function()? orologio,
   }) : luoghi = luoghi ?? luoghiPredefiniti(),
@@ -316,6 +330,11 @@ class GestoreViaggio extends ChangeNotifier {
 
   final Archivio archivio;
   final GestoreAuto auto;
+
+  /// Chiamata appena si sa che si calcolerà un viaggio con le soste, prima
+  /// di cercare la posizione e la strada: l'app ci fa partire le letture
+  /// lunghe ([scaldaLoStatoDelleColonnine]). `null` nelle prove.
+  final void Function()? primaDelViaggio;
 
   /// Dove si è adesso. `null` se il telefono non lo sa o non lo vuole dire.
   final Future<Punto?> Function() posizione;
@@ -711,6 +730,38 @@ class GestoreViaggio extends ChangeNotifier {
     await pianifica(d, strada: strada, partenza: partenza, inGuida: inGuida);
   }
 
+  /// Le strade fra cui scegliere da [partenza] alla meta di adesso, chieste
+  /// in guida (il tasto «percorsi» dell'auto): le stesse di prima di partire
+  /// — la più rapida, quella a risparmio, le altre — ma da dove si è. Il
+  /// viaggio resta com'è: non si tocca lo stato, né le strade proposte alla
+  /// partenza.
+  ///
+  /// Vuota se non ce ne sono almeno due, o con le tappe in mezzo (le strade
+  /// proposte vanno da qui alla meta, e le tappe le salterebbero). `null` se
+  /// non si sono potute chiedere: il server non risponde, mancano le
+  /// impostazioni.
+  Future<List<PercorsoCalcolato>?> stradeDaQui(Punto partenza) async {
+    final d = destinazione;
+    if (d == null || stato is! ViaggioPronto) return null;
+    if (_daPassare.isNotEmpty) return const [];
+    try {
+      final impostazioni = await archivio.impostazioni();
+      if (impostazioni.mancante != null) return null;
+      final preferenze = _preferenze ??= await archivio.preferenze();
+      final pianificatore = costruisci(impostazioni, auto.veicolo, preferenze, opzioni);
+      if (pianificatore.alternative == null) return const [];
+      final strade = await pianificatore.scelte(partenza: partenza, arrivo: d.posizione).timeout(tempoStradeDaQui);
+      return strade.length < 2 ? const [] : strade;
+    } catch (e) {
+      debugPrint('strade da qui: $e');
+      return null;
+    }
+  }
+
+  /// Quanto si aspettano le strade chieste in guida: sull'auto intanto c'è
+  /// «carico», e oltre questo si dice che non sono arrivate.
+  static const tempoStradeDaQui = Duration(seconds: 30);
+
   /// [conScelte]: si cercano anche le strade alternative (una meta nuova,
   /// opzioni cambiate); in guida no, si ricalcola e basta. [strada]: il
   /// percorso c'è già (una strada a risparmio presa in guida). [partenza]:
@@ -773,6 +824,7 @@ class GestoreViaggio extends ChangeNotifier {
       final perche = auto.elettricaConfigurata ? SenzaBatteria.batteriaIgnota : SenzaBatteria.nessunaElettrica;
       return _imposta(ErroreViaggio(perche.messaggio, destinazione: destinazione, senzaBatteria: perche));
     }
+    primaDelViaggio?.call();
     final da = partenza ?? await posizione();
     if (da == null) {
       if (tieni) return;
