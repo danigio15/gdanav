@@ -277,13 +277,21 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
      * Arrivati: sopra la mappa la schermata del riepilogo, con i costi e
      * «Fine». Una volta per arrivo: se il riepilogo cambia (si dice quanto si
      * è pagato una ricarica) la schermata si rifà da sé.
+     *
+     * «Non si toglie l'arrivo e se metto altro indirizzo non ricalcola più»:
+     * il telefono manda il riepilogo un attimo prima di dire che la guida è
+     * finita. Il riepilogo si segnava come aperto anche quando, con la guida
+     * ancora lì, non si apriva: al giro dopo, a guida finita, sembrava già
+     * aperto, e la schermata con «Fine» non usciva mai. Restava «Sei arrivato»
+     * sulla mappa, e il viaggio di prima non si chiudeva. Adesso si segna
+     * solo quando si apre davvero ([ArrivoInAuto.daAprire]).
      */
     private fun mostraArrivo() {
         val a = PonteAuto.arrivo
-        val giaAperto = arrivoMostrato != null
-        arrivoMostrato = a
-        if (a == null || giaAperto || PonteAuto.guida != null) return
-        screenManager.push(SchermoRiepilogoArrivo(carContext))
+        val inGuida = PonteAuto.guida != null
+        val apri = ArrivoInAuto.daAprire(a, arrivoMostrato, inGuida)
+        arrivoMostrato = ArrivoInAuto.mostrato(a, arrivoMostrato, inGuida)
+        if (apri) screenManager.push(SchermoRiepilogoArrivo(carContext))
     }
 
     /** Le strade già aperte ([SchermoStrade]): una volta per viaggio calcolato. */

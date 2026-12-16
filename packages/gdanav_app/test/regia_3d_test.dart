@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gdanav_app/mappa/controllo_mappa.dart';
 import 'package:gdanav_app/mappa/regia_3d.dart';
 import 'package:gdanav_app/stato/gestore_posizione.dart';
+import 'package:gdanav_app/stato/gestore_viaggio.dart';
 import 'package:gdanav_core/gdanav_core.dart';
 
 import 'aiuti.dart';
@@ -129,5 +130,47 @@ void main() {
     final andando = mandati.lastWhere((m) => m['tipo'] == 'posizione');
     expect(andando.containsKey('rottaIncerta'), isFalse);
     r.ferma();
+  });
+
+  testWidgets('sull’auto, arrivati, il percorso va via dalla scena; sul telefono resta fino a «Fine»', (tester) async {
+    // «Guarda la linea verde dove sta: non è dove è l'auto ma nel nulla.»
+    // Fermata la guida il viaggio resta pronto fino a «Fine», e la scena
+    // dell'auto continuava a disegnarlo (la fascia verde della vista Corsie).
+    preparaPiattaforma(portachiavi: impostazioniComplete);
+    final a = await ambiente(tester, km: 20);
+    a.auto.manuale.imposta(90);
+    final (auto, mandatiAuto) = await regia(tester, inAuto: true, amb: a);
+    final (telefono, mandatiTelefono) = await regia(tester, amb: a);
+    auto.dallaMappa('{"tipo":"caricata"}');
+    telefono.dallaMappa('{"tipo":"caricata"}');
+    Object? ultimoPercorso(List<Map<String, Object?>> m) => m.lastWhere((x) => x['tipo'] == 'percorso')['punti'];
+
+    await tester.runAsync(() => a.viaggio.vaiA(const Luogo(nome: 'Nord', posizione: Punto(42.18, 12))));
+    await tester.pump();
+    a.guida.avvia();
+    final punti = (a.viaggio.stato as ViaggioPronto).viaggio.percorso.punti;
+    a.posizioni.add(punti[3]);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pump();
+    expect(ultimoPercorso(mandatiAuto), isNotNull, reason: 'in guida il percorso c’è');
+
+    a.posizioni.add(punti.last);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    expect(a.guida.attiva, isFalse);
+    expect(a.guida.riepilogo, isNotNull);
+    expect(ultimoPercorso(mandatiAuto), isNull, reason: 'arrivati, sull’auto la linea va via');
+    expect(ultimoPercorso(mandatiTelefono), isNotNull, reason: 'sul telefono com’era');
+
+    // «Fine»: via anche dal telefono; un viaggio nuovo torna sull'auto.
+    a.guida.chiudiRiepilogo();
+    a.viaggio.annulla();
+    await tester.pump();
+    expect(ultimoPercorso(mandatiTelefono), isNull);
+    await tester.runAsync(() => a.viaggio.vaiA(const Luogo(nome: 'Sud', posizione: Punto(42.0, 12.05))));
+    await tester.pump();
+    expect(ultimoPercorso(mandatiAuto), isNotNull, reason: 'il viaggio nuovo ha la sua linea');
+    auto.ferma();
+    telefono.ferma();
   });
 }
