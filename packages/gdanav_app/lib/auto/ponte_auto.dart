@@ -1247,6 +1247,11 @@ class PonteAuto {
   /// distributore). Torna `true` se il viaggio è pronto (e, con [subito], se
   /// la guida è partita).
   Future<bool> vaiDallAuto(Luogo meta, {bool ricorda = true, bool subito = false}) async {
+    /* «Non si toglie l'arrivo e se metto altro indirizzo non ricalcola più»:
+     * col riepilogo dell'arrivo ancora aperto (senza «Fine») le strade del
+     * viaggio nuovo non andavano all'auto ([_strade]), né la sua linea
+     * ([_viaggio]). Una meta nuova chiude l'arrivo di prima. */
+    guida.chiudiRiepilogo();
     try {
       if (guida.attiva) await guida.ferma();
       if (ricorda) {
@@ -1275,6 +1280,8 @@ class PonteAuto {
   Future<bool> vaiPianificato(ViaggioPianificato v) async {
     final tappe = [for (final t in v.tappe) t.luogo];
     if (tappe.isEmpty) return false;
+    // Come una meta sola: l'arrivo di prima si chiude (vedi [vaiDallAuto]).
+    guida.chiudiRiepilogo();
     try {
       if (guida.attiva) await guida.ferma();
       await viaggio.vaiPerTappe(tappe);

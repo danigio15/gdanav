@@ -162,6 +162,7 @@ class Regia3d {
   /// Quello che la pagina ha già: non si rimanda uguale.
   bool? _notte;
   Object? _viaggioMandato;
+  bool? _arrivatiMandato;
   (int, int)? _frecciaMandata = (-1, -1);
   Object? _propostaMandata = 0;
   int? _letturaMandata;
@@ -301,6 +302,7 @@ class Regia3d {
     _corsieMandate.clear();
     _corsieGuardateAlle = null;
     _viaggioMandato = null;
+    _arrivatiMandato = null;
     _frecciaMandata = (-1, -1);
     _tracciaMandata = -1;
     _propostaMandata = 0;
@@ -371,13 +373,23 @@ class Regia3d {
     }
   }
 
+  /* Sull'auto, arrivati, il percorso va via dalla scena come dalla mappa di
+   * sempre (`PonteAuto._viaggio`): «guarda la linea verde dove sta, non è
+   * dove è l'auto ma nel nulla». Fermata la guida il viaggio resta pronto
+   * fino a «Fine», e la scena 3D continuava a disegnarlo: la fascia verde
+   * della vista Corsie restava lì, fino alla meta, anche con l'auto altrove.
+   * Sul telefono il riepilogo copre la mappa e «Fine» è lì: resta com'era. */
+  bool get _arrivati => inAuto && !guida.attiva && guida.riepilogo != null;
+
   /// Il viaggio: il percorso (con le code) per il 3D, e le sorgenti di sempre
   /// (colonnine, meta, tappe; e il percorso per la vista da lontano).
   void _viaggio() {
     final stato = gestore.stato;
-    if (identical(stato, _viaggioMandato) || !_caricata) return;
+    final arrivati = _arrivati;
+    if ((identical(stato, _viaggioMandato) && arrivati == _arrivatiMandato) || !_caricata) return;
     _viaggioMandato = stato;
-    final v = stato is ViaggioPronto ? stato.viaggio : null;
+    _arrivatiMandato = arrivati;
+    final v = stato is ViaggioPronto && !arrivati ? stato.viaggio : null;
     _manda(msgPercorso(v));
     for (final MapEntry(key: id, value: dati) in datiViaggio(
       v,
@@ -398,6 +410,8 @@ class Regia3d {
 
   void dallaGuida() {
     if (!_caricata || _finita) return;
+    // Arrivati (o ripartiti): il percorso via dalla scena, o di nuovo dentro.
+    if (_arrivati != _arrivatiMandato) return _viaggio();
     final g = guida;
     _corsie();
     // La strada già fatta, piatta a terra sotto il percorso: al più ogni tre secondi.
@@ -490,7 +504,7 @@ class Regia3d {
     // non ancora partito, dall'inizio.
     final stato = gestore.stato;
     final inGuida = guida.pronto?.viaggio;
-    final percorso = inGuida ?? (stato is ViaggioPronto ? stato.viaggio : null);
+    final percorso = _arrivati ? null : inGuida ?? (stato is ViaggioPronto ? stato.viaggio : null);
     final tessere = CorsieRelay.tessereDavanti(
       percorso: percorso?.percorso.punti ?? const [],
       daM: guida.metriStimati() ?? guida.avanzamento?.percorsiM ?? (percorso != null ? 0 : null),
