@@ -24,7 +24,7 @@ from .const import CONF_CHIAVE
 DA_NASCONDERE = {CONF_CHIAVE}
 # Dove sta l'auto e dove va: in `stato_auto` e in `viaggio`. Anche `extra`,
 # quello che l'app manda in più e che qui non si conosce.
-DOVE = {"latitudine", "longitudine", "destinazione", "prossima_sosta", "extra"}
+DOVE = {"latitudine", "longitudine", "destinazione", "prossima_sosta", "soc_necessario_per", "extra"}
 
 
 def _piano(valore: Any) -> Any:

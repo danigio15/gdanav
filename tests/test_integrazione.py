@@ -872,17 +872,20 @@ async def test_diagnostica(hass: HomeAssistant, senza_relay: None, hass_client) 
     voce, hub = await _installa(hass)
     hub._ws = FintoWs()
     await hub.async_ricevi(_dall_app(p.VIAGGIO, {"in_viaggio": True, "destinazione": {"nome": "Roma"}}))
+    await hub.async_ricevi(_dall_app(p.SOC_NECESSARIO, {"batteria": 65, "destinazione": "Roma"}))
     await hub.async_ricevi("spazzatura")
     await hub.async_ricevi('{"v":1,"n":"AAAAAAAAAAAAAAAA","c":"AAAA"}')
     diagnostica = await get_diagnostics_for_config_entry(hass, hass_client, voce)
     assert diagnostica["voce"]["dati"][CONF_CHIAVE] == "**REDACTED**"
     assert diagnostica["voce"]["dati"][CONF_BATTERIA] == "sensor.auto_batteria"
     assert diagnostica["relay"]["app_collegata"] is True
-    assert diagnostica["relay"]["ricevuti"] == 1
+    assert diagnostica["relay"]["ricevuti"] == 2
     assert diagnostica["relay"]["scartati"] == 1
     assert diagnostica["stato_auto"]["batteria"] == 72
     assert diagnostica["viaggio"]["destinazione"] == "**REDACTED**"
     assert diagnostica["viaggio"]["in_viaggio"] is True
+    assert diagnostica["viaggio"]["soc_necessario_per"] == "**REDACTED**"
+    assert diagnostica["viaggio"]["soc_necessario"] == 65
     # Dove sta l'auto non esce: la diagnostica si allega alle segnalazioni.
     assert diagnostica["stato_auto"]["latitudine"] == "**REDACTED**"
     assert diagnostica["stato_auto"]["longitudine"] == "**REDACTED**"
