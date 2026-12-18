@@ -801,9 +801,10 @@ class FintaSessioneRelay:
 @pytest.mark.parametrize(
     ("codice", "attese"),
     [
-        # Il relay chiude un filo appena aperto: si riprova subito. Le attese
-        # crescenti (fino a un minuto) sono per quando non si riesce ad aprirlo.
-        (1006, [1, 1]),
+        # Il relay chiude un filo appena aperto: si riprova subito, poi le
+        # attese crescono come quando non si riesce ad aprirlo (fino a un
+        # minuto): un filo che non resta su non conta come riuscito.
+        (1006, [1, 2]),
         # Scalzati da un'altra Home Assistant: si aspetta un bel po'.
         (4000, [120, 120]),
     ],
@@ -838,21 +839,57 @@ async def test_quanto_si_aspetta_prima_di_ricollegarsi(
     assert (hub.ultimo_errore or "").startswith("sostituita") == (codice == 4000)
 
 
+async def test_un_filo_rimasto_su_riparte_dalla_prima_attesa(hass: HomeAssistant) -> None:
+    from itertools import count
+    from unittest.mock import patch
+
+    from custom_components.gdanav.hub import FILO_BUONO, Hub
+
+    sessione = FintaSessioneRelay(FintoWsDelRelay(1006))
+    aspettato: list[float] = []
+    # Ogni filo resta su piu' di FILO_BUONO secondi prima di cadere.
+    orologio = (n * (FILO_BUONO + 1) for n in count())
+
+    async def aspetta(self: Hub, secondi: float) -> None:
+        aspettato.append(secondi)
+        if len(aspettato) >= 3:
+            self._attivo = False
+
+    with (
+        patch("custom_components.gdanav.hub.async_get_clientsession", return_value=sessione),
+        patch("custom_components.gdanav.hub._adesso", lambda: next(orologio)),
+        patch.object(Hub, "_aspetta", aspetta),
+    ):
+        _, hub = await _installa(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert aspettato == [1, 1, 1]
+    assert hub.tentativi == 1
+
+
 async def test_diagnostica(hass: HomeAssistant, senza_relay: None, hass_client) -> None:
     from pytest_homeassistant_custom_component.components.diagnostics import get_diagnostics_for_config_entry
 
     voce, hub = await _installa(hass)
     hub._ws = FintoWs()
     await hub.async_ricevi(_dall_app(p.VIAGGIO, {"in_viaggio": True, "destinazione": {"nome": "Roma"}}))
+    await hub.async_ricevi(_dall_app(p.SOC_NECESSARIO, {"batteria": 65, "destinazione": "Roma"}))
     await hub.async_ricevi("spazzatura")
     await hub.async_ricevi('{"v":1,"n":"AAAAAAAAAAAAAAAA","c":"AAAA"}')
     diagnostica = await get_diagnostics_for_config_entry(hass, hass_client, voce)
     assert diagnostica["voce"]["dati"][CONF_CHIAVE] == "**REDACTED**"
     assert diagnostica["voce"]["dati"][CONF_BATTERIA] == "sensor.auto_batteria"
     assert diagnostica["relay"]["app_collegata"] is True
-    assert diagnostica["relay"]["ricevuti"] == 1
+    assert diagnostica["relay"]["ricevuti"] == 2
     assert diagnostica["relay"]["scartati"] == 1
     assert diagnostica["stato_auto"]["batteria"] == 72
-    assert diagnostica["viaggio"]["destinazione"] == "Roma"
+    assert diagnostica["viaggio"]["destinazione"] == "**REDACTED**"
+    assert diagnostica["viaggio"]["in_viaggio"] is True
+    assert diagnostica["viaggio"]["soc_necessario_per"] == "**REDACTED**"
+    assert diagnostica["viaggio"]["soc_necessario"] == 65
+    # Dove sta l'auto non esce: la diagnostica si allega alle segnalazioni.
+    assert diagnostica["stato_auto"]["latitudine"] == "**REDACTED**"
+    assert diagnostica["stato_auto"]["longitudine"] == "**REDACTED**"
+    assert "Roma" not in str(diagnostica)
+    assert "45.46" not in str(diagnostica)
     assert CHIAVE.hex() not in str(diagnostica)
     assert p.b64(CHIAVE) not in str(diagnostica)

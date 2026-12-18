@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import json
 import logging
+import time
 from typing import Any
 
 import aiohttp
@@ -58,6 +59,17 @@ from .riconosci import CONSUMI
 _LOGGER = logging.getLogger(__name__)
 
 ATTESE = (1, 2, 5, 10, 30, 60)
+# Un filo che il relay chiude prima di questi secondi non conta come
+# riuscito: le attese continuano a crescere, invece di ripartire da un
+# secondo a ogni filo aperto e subito chiuso.
+FILO_BUONO = 30
+
+
+def _adesso() -> float:
+    """L'orologio dei fili, a parte: le prove lo spostano senza toccare asyncio."""
+    return time.monotonic()
+
+
 RITARDO_INVIO = 2.0
 AGGIORNA_OGNI = timedelta(seconds=30)
 # Il relay chiude così la casa di prima quando ne arriva un'altra con lo
@@ -219,7 +231,7 @@ class Hub:
             try:
                 async with sessione.ws_connect(self.abbinamento.indirizzo_relay("casa"), heartbeat=30) as ws:
                     self._ws = ws
-                    tentativi = 0
+                    aperto = _adesso()
                     self.collegato = True
                     self.collegato_da = dt_util.utcnow()
                     self.ultimo_errore = None
@@ -231,6 +243,8 @@ class Hub:
                         elif msg.type in (aiohttp.WSMsgType.ERROR, aiohttp.WSMsgType.CLOSE):
                             break
                     sostituita = ws.close_code == CHIUSURA_SOSTITUITA
+                    if _adesso() - aperto >= FILO_BUONO:
+                        tentativi = 0
             except (aiohttp.ClientError, TimeoutError) as err:
                 self.ultimo_errore = str(err)
                 _LOGGER.debug("Relay non raggiungibile: %s", err)

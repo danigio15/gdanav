@@ -4,7 +4,9 @@ Impostazioni → Dispositivi e servizi → GdANav → ⋮ → Scarica diagnostic
 quello che si allega a una segnalazione: dice se la casa è collegata al
 relay, se l'app c'è, quante buste sono passate e quante buttate, e cosa
 l'app riceve dell'auto. La chiave dell'abbinamento non c'è: chi ce l'ha
-legge l'auto.
+legge l'auto. Non ci sono nemmeno dove sta l'auto e dove va (posizione, meta,
+prossima sosta): una diagnostica si allega e gira, e direbbe le abitudini di
+chi guida.
 """
 
 from __future__ import annotations
@@ -20,6 +22,9 @@ from . import GdanavConfigEntry
 from .const import CONF_CHIAVE
 
 DA_NASCONDERE = {CONF_CHIAVE}
+# Dove sta l'auto e dove va: in `stato_auto` e in `viaggio`. Anche `extra`,
+# quello che l'app manda in più e che qui non si conosce.
+DOVE = {"latitudine", "longitudine", "destinazione", "prossima_sosta", "soc_necessario_per", "extra"}
 
 
 def _piano(valore: Any) -> Any:
@@ -45,6 +50,6 @@ async def async_get_config_entry_diagnostics(_hass: HomeAssistant, entry: Gdanav
             "scartati": hub.scartati,
             "codice_in_corso": hub.codice is not None,
         },
-        "stato_auto": hub.stato_auto(),
-        "viaggio": {k: _piano(v) for k, v in asdict(hub.viaggio).items()},
+        "stato_auto": async_redact_data(hub.stato_auto(), DOVE),
+        "viaggio": async_redact_data({k: _piano(v) for k, v in asdict(hub.viaggio).items()}, DOVE),
     }
