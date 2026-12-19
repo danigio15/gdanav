@@ -21,7 +21,7 @@ schede dei negozi. Questa pagina dice cosa, dove, e in che ordine.
 | Le grafiche | `docs/logo/play_icona_512.png`, `docs/logo/play_evidenza_1024x500.png`, `docs/logo/logo_1024.png` (App Store) |
 | Il numero di build | `tools/numero-di-build.sh`: i minuti dal 1970, uguale per tutti i workflow, cresce sempre |
 | La versione | L'etichetta: `v1.0.0` → `1.0.0` nei negozi. A mano, quella di `app/pubspec.yaml` |
-| Premium | Si vende solo con la variabile `GDANAV_PAGAMENTI = si`; senza, ogni pacchetto esce con Premium per tutti e «production» si ferma |
+| Premium | Nei pacchetti per i negozi si vende sempre, bloccato finché non si compra. Solo la variabile `GDANAV_PAGAMENTI = no` lo fa uscire sbloccato per tutti, e allora «production» si ferma |
 | Le versioni vecchie | `VERSIONE_MINIMA_APP` in `relay/wrangler.toml`: le build sotto quel numero chiedono di aggiornarsi |
 
 Due chiavi per Android, e la differenza conta. Quella **d'anteprima**
@@ -158,11 +158,13 @@ ciascuno, un'offerta di prova (`packages/gdanav_app/lib/stato/gestore_premium.da
 
 Monetizza → Prodotti → Abbonamenti. I prezzi negli altri paesi li converte
 Google. Serve un **profilo pagamenti** del venditore (CRV Immobiliare
-S.r.l.) e, per l'Italia, la partita IVA. Finché `GDANAV_PAGAMENTI` non è
-«si», l'app non apre il negozio e Premium è di tutti: il giorno che si
-accende, in `relay/wrangler.toml` si mette in `VERSIONE_MINIMA_APP` il numero
-della prima build a pagamento, così le build di prova con Premium per tutti
-chiedono di aggiornarsi.
+S.r.l.) e, per l'Italia, la partita IVA. I pacchetti dei negozi escono con
+Premium bloccato: senza l'abbonamento qui sopra l'app non ha niente da
+vendere, e Premium resta chiuso per tutti. Solo con la variabile
+`GDANAV_PAGAMENTI = no` escono con Premium per tutti (i test interni). Se
+in giro ci sono build con Premium per tutti, in `relay/wrangler.toml` si
+mette in `VERSIONE_MINIMA_APP` il numero della prima build a pagamento,
+così quelle chiedono di aggiornarsi.
 
 Per provare gli acquisti senza pagare: Play Console → Impostazioni →
 **Test delle licenze**, le poste dei collaudatori.
