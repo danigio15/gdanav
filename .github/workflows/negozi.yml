@@ -225,23 +225,24 @@ jobs:
             echo "Questo pacchetto si puo' pubblicare: versione **$VERSIONE** ($NUMERO)."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Premium: si compra solo quando la variabile GDANAV_PAGAMENTI e' «si».
-      # Senza, ogni pacchetto esce con Premium sbloccato per tutti — va bene
-      # per il test interno, non per «production»: quella si ferma.
+      # Premium: nei negozi si compra, sempre. L'unico modo di farlo uscire
+      # sbloccato per tutti e' scrivere apposta la variabile
+      # GDANAV_PAGAMENTI = no — va bene per un test interno, non per
+      # «production»: quella si ferma.
       - name: Premium
         env:
           PAGAMENTI: ${{ vars.GDANAV_PAGAMENTI }}
           PISTA: ${{ inputs.negozio || vars.PISTA_DEL_NEGOZIO }}
         run: |
-          if [ "$PAGAMENTI" = "si" ]; then
-            echo "### Premium in vendita" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$PAGAMENTI" != "no" ]; then
+            echo "### Premium in vendita (bloccato finche' non si compra)" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          echo "::warning::GDANAV_PAGAMENTI non e' «si»: questo pacchetto ha Premium sbloccato per tutti."
-          echo "### ⚠️ Premium sbloccato per tutti (GDANAV_PAGAMENTI non e' «si»)" >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::GDANAV_PAGAMENTI e' «no»: questo pacchetto ha Premium sbloccato per tutti."
+          echo "### ⚠️ Premium sbloccato per tutti (GDANAV_PAGAMENTI = no)" >> "$GITHUB_STEP_SUMMARY"
           case ",$PISTA," in
             *,production,*)
-              echo "::error::Su «production» non si va con Premium sbloccato per tutti: metti la variabile GDANAV_PAGAMENTI = si (Settings → Variables), oppure togli production."
+              echo "::error::Su «production» non si va con Premium sbloccato per tutti: togli la variabile GDANAV_PAGAMENTI = no (Settings → Variables), oppure togli production."
               exit 1 ;;
           esac
 
@@ -254,7 +255,7 @@ jobs:
           OCM: ${{ secrets.GDANAV_OCM_CHIAVE }}
           HERE: ${{ secrets.GDANAV_HERE_CHIAVE }}
           GDANAV_ANTEPRIME: ${{ github.workspace }}
-          SBLOCCATO: ${{ vars.GDANAV_PAGAMENTI != 'si' }}
+          SBLOCCATO: ${{ vars.GDANAV_PAGAMENTI == 'no' }}
         run: |
           [ -n "$TOMTOM" ] || echo "::warning::Manca il segreto GDANAV_TOMTOM_CHIAVE: il navigatore esce senza traffico e senza colonnine libere/occupate."
           [ -n "$HERE" ] || echo "::warning::Manca il segreto GDANAV_HERE_CHIAVE: senza aziende nella ricerca e pedaggi veri."
@@ -385,9 +386,9 @@ jobs:
         env:
           PAGAMENTI: ${{ vars.GDANAV_PAGAMENTI }}
         run: |
-          if [ "$PAGAMENTI" = "si" ]; then echo "### Premium in vendita" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          echo "::warning::GDANAV_PAGAMENTI non e' «si»: questo pacchetto ha Premium sbloccato per tutti."
-          echo "### ⚠️ Premium sbloccato per tutti (GDANAV_PAGAMENTI non e' «si»)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$PAGAMENTI" != "no" ]; then echo "### Premium in vendita (bloccato finche' non si compra)" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          echo "::warning::GDANAV_PAGAMENTI e' «no»: questo pacchetto ha Premium sbloccato per tutti."
+          echo "### ⚠️ Premium sbloccato per tutti (GDANAV_PAGAMENTI = no)" >> "$GITHUB_STEP_SUMMARY"
 
       # Le chiavi dei servizi si passano qui: l'archivio firmato rifa' la parte
       # Dart con le definizioni che questo passo scrive in Generated.xcconfig.
@@ -397,7 +398,7 @@ jobs:
           OCM: ${{ secrets.GDANAV_OCM_CHIAVE }}
           HERE: ${{ secrets.GDANAV_HERE_CHIAVE }}
           GDANAV_ANTEPRIME: ${{ github.workspace }}
-          SBLOCCATO: ${{ vars.GDANAV_PAGAMENTI != 'si' }}
+          SBLOCCATO: ${{ vars.GDANAV_PAGAMENTI == 'no' }}
         run: |
           [ -n "$TOMTOM" ] || echo "::warning::Manca il segreto GDANAV_TOMTOM_CHIAVE: il navigatore esce senza traffico, in CarPlay e sul telefono."
           flutter build ios --release --no-codesign \
