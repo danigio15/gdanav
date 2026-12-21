@@ -28,6 +28,7 @@
  *     node tools/porta-nel-negozio.mjs app-release.aab --pista=internal
  *     node tools/porta-nel-negozio.mjs app-release.aab --pista=internal,alpha,beta
  *     node tools/porta-nel-negozio.mjs app-release.aab --pista=internal --prova
+ *     node tools/porta-nel-negozio.mjs app-release.aab --pista=raccolta
  *     node tools/porta-nel-negozio.mjs --piste
  *
  * Le piste separate da una virgola vanno tutte, e il pacchetto si carica una
@@ -40,6 +41,11 @@
  * a Google se va bene, e poi **butta la modifica** invece di pubblicarla.
  * Serve la prima volta, per vedere che il credenziale funzioni senza che
  * nessuno si ritrovi una versione nuova.
+ *
+ * `--pista=raccolta` carica e consegna il pacchetto senza metterlo su nessuna
+ * pista: resta nella raccolta degli app bundle, e serve solo a far vedere al
+ * negozio un pacchetto per le dichiarazioni che nascono da li' (vedi
+ * `SOLO_RACCOLTA`).
  *
  * `--piste` dice come si chiamano davvero le piste di questa app: una prova
  * chiusa fatta a mano nel Play Console non si chiama «prova chiusa», si
@@ -77,6 +83,18 @@ export const QUANTO_SI_PUO_SCRIVERE = 500;
 /* Le piste di serie del negozio. Le prove chiuse fatte a mano hanno un nome
  * loro, e per quelle c'e' `--piste`. */
 export const PISTE_DI_SERIE = ["internal", "alpha", "beta", "production"];
+
+/* «Raccolta» non e' una pista: il pacchetto si carica e si consegna nella
+ * raccolta degli app bundle, e nessuno lo riceve.
+ *
+ * Serve quando il Play Console vuole una dichiarazione che compare solo dopo
+ * aver visto un pacchetto. La 1.0.0 di GdANav si e' fermata cosi': «You must
+ * let us know whether your app uses any Foreground Service permissions», e la
+ * voce «Autorizzazioni per i servizi in primo piano» nei Contenuti dell'app
+ * non c'era — il negozio la fa nascere dal pacchetto, e il pacchetto, con la
+ * modifica buttata per quel rifiuto, non l'aveva mai tenuto. Caricato da solo,
+ * senza pista, il negozio lo vede, e la dichiarazione si puo' compilare. */
+export const SOLO_RACCOLTA = "raccolta";
 
 const NEGOZIO = "https://androidpublisher.googleapis.com";
 const CAMPO = "https://www.googleapis.com/auth/androidpublisher";
@@ -219,6 +237,11 @@ export function lePisteDette(nome, { davvero = false } = {}) {
   }
   const viste = [];
   for (const quale of dette) if (!viste.includes(quale)) viste.push(quale);
+  if (viste.includes(SOLO_RACCOLTA) && viste.length > 1) {
+    throw new Error(
+      `«${SOLO_RACCOLTA}» carica il pacchetto senza metterlo su nessuna pista: va detta da sola`,
+    );
+  }
   if (viste.includes("production") && !davvero) {
     throw new Error(
       "«production» pubblica a tutti e non si torna indietro premendo un tasto: " +
@@ -489,10 +512,11 @@ export async function porta({
 }) {
   const dove = (Array.isArray(piste) ? piste : [piste]).filter(Boolean);
   if (!dove.length) throw new Error("su quale pista? Non ne e' stata detta nessuna");
+  const soloRaccolta = dove.length === 1 && dove[0] === SOLO_RACCOLTA;
   /* In prova tutte insieme, che la modifica viene buttata comunque; sul serio
-   * la prima col caricamento, e le altre una per una. */
-  const subito = prova ? dove : dove.slice(0, 1);
-  const dopo = prova ? [] : dove.slice(1);
+   * la prima col caricamento, e le altre una per una. Nella raccolta nessuna. */
+  const subito = soloRaccolta ? [] : prova ? dove : dove.slice(0, 1);
+  const dopo = soloRaccolta || prova ? [] : dove.slice(1);
 
   const credenziale = ilCredenziale(segreto);
   const byte = readFileSync(pacco);
@@ -519,6 +543,7 @@ export async function porta({
       await sullaPista({ quale, pista, numero: quanto, novita, gettone, prendi });
       dillo(`messo sulla pista «${pista}», con le novita' in ${novita.length} lingue`);
     }
+    if (soloRaccolta) dillo("nessuna pista: il pacchetto resta nella raccolta, e nessuno lo riceve");
 
     /* Prima di consegnare si chiede a lui se va bene: e' l'unico modo di
      * scoprire un guaio **senza** averlo pubblicato. */
@@ -533,11 +558,20 @@ export async function porta({
     }
 
     await consegna(prendi, quale, gettone, dillo, come);
-    dillo(`pubblicato: la ${quanto} e' sulle piste ${subito.map((una) => `«${una}»`).join(", ")}`);
+    if (soloRaccolta)
+      dillo(
+        `consegnata: la ${quanto} e' nella raccolta degli app bundle, su nessuna pista. ` +
+          "Nei Contenuti dell'app adesso si possono compilare le dichiarazioni che chiede",
+      );
+    else
+      dillo(
+        `pubblicato: la ${quanto} e' sulle piste ${subito.map((una) => `«${una}»`).join(", ")}`,
+      );
     return quanto;
   });
 
   if (prova) return { versione: numero, piste: dove, pubblicato: false, esiti: [] };
+  if (soloRaccolta) return { versione: numero, piste: [], pubblicato: false, esiti: [] };
 
   const esiti = [];
   for (const pista of subito)

@@ -33,6 +33,7 @@ import {
   ilCredenziale,
   lePiste,
   lePisteDette,
+  SOLO_RACCOLTA,
   leNovita,
   porta,
   quantoPesa,
@@ -180,6 +181,14 @@ test("piu' piste in una volta: si scrivono con la virgola, e production va in fo
   ]);
 });
 
+test("«raccolta» va detta da sola", () => {
+  assert.equal(SOLO_RACCOLTA, "raccolta");
+  assert.deepEqual(lePisteDette("raccolta"), ["raccolta"]);
+  assert.deepEqual(lePisteDette(" raccolta , raccolta "), ["raccolta"]);
+  assert.throws(() => lePisteDette("raccolta,internal"), /va detta da sola/);
+  assert.throws(() => lePisteDette("internal,raccolta"), /va detta da sola/);
+});
+
 test("il peso si dice come lo direbbe uno", () => {
   assert.equal(quantoPesa(68_075_192), "65 MB");
   assert.equal(quantoPesa(1_500_000), "1.4 MB");
@@ -307,6 +316,36 @@ test("il giro intero: apre, carica, mette sulla pista, chiede, consegna", async 
     `GET ${app}/edits/modifica-1/tracks/internal`,
     `DELETE ${app}/edits/modifica-1`,
   ]);
+});
+
+test("«raccolta»: carica e consegna, senza toccare nessuna pista", async (t) => {
+  const negozio = negozioFinto();
+  const detto = [];
+  const esito = await porta({
+    pacco: unPacco(t),
+    piste: ["raccolta"],
+    novita: NOVITA,
+    segreto: JSON.stringify(credenzialeFinto()),
+    prendi: negozio.prendi,
+    dillo: (cosa) => detto.push(cosa),
+    aspetta: async () => {},
+  });
+
+  /* «You must let us know whether your app uses any Foreground Service
+   * permissions»: la dichiarazione nasce dal pacchetto, e il pacchetto deve
+   * restare nel negozio senza arrivare a nessuno. Niente PATCH di piste,
+   * niente riguardata: c'e' solo il caricamento consegnato. */
+  assert.deepEqual(esito, { versione: 104322, piste: [], pubblicato: false, esiti: [] });
+  const app = `/androidpublisher/v3/applications/${COME_SI_CHIAMA}`;
+  assert.deepEqual(negozio.fatte, [
+    "POST https://oauth2.googleapis.com/token",
+    `POST ${app}/edits`,
+    `POST /upload/androidpublisher/v3/applications/${COME_SI_CHIAMA}/edits/modifica-1/bundles?uploadType=media`,
+    `POST ${app}/edits/modifica-1:validate`,
+    `POST ${app}/edits/modifica-1:commit`,
+  ]);
+  assert.ok(detto.some((riga) => /nella raccolta degli app bundle, su nessuna pista/.test(riga)));
+  assert.ok(!detto.some((riga) => /pubblicato/.test(riga)));
 });
 
 test("una pista che il negozio non prende non si porta via le altre", async (t) => {
