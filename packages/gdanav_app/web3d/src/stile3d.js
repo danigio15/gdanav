@@ -57,6 +57,14 @@ export const STRATI_SOSTITUITI = [
  * quel pezzo (la scrive `principale.js`).
  */
 export const SORGENTE_OLTRE = 'gdanav-3d-oltre';
+/**
+ * La strada di ripiego: una striscia d'asfalto piatta sotto il percorso, dove
+ * la scena 3D non c'è (la scrive `scriviRipiego` in `principale.js`).
+ */
+export const SORGENTE_RIPIEGO = 'gdanav-3d-ripiego';
+/** Larga come una carreggiata: undici metri, in pixel allo zoom 14 e al 22 (alle nostre latitudini). */
+const LARGO_RIPIEGO = ['interpolate', ['exponential', 2], ['zoom'], 14, 3.2, 22, 818];
+
 const STRATI_OLTRE = ['percorso-alone', 'percorso-bordo', 'percorso', 'code', 'percorso-frecce'];
 const LARGO_OLTRE = 0.32;
 
@@ -70,6 +78,18 @@ export function adattaStile(stile, { notte = false, corsie = false } = {}) {
   const t = tavolozza(notte, corsie);
   const s = JSON.parse(JSON.stringify(stile));
   const layers = [];
+  // La strada di ripiego, una volta sola (vedi [SORGENTE_RIPIEGO]).
+  const ripiego = () => {
+    if (!s.sources?.['gdanav-percorso'] || layers.some((x) => x.id === 'strada-ripiego')) return;
+    layers.push({
+      id: 'strada-ripiego',
+      type: 'line',
+      source: SORGENTE_RIPIEGO,
+      minzoom: ZOOM_3D,
+      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-color': t.asfaltoGrande, 'line-width': LARGO_RIPIEGO },
+    });
+  };
   for (const l of s.layers) {
     // In 3D niente nomi di negozi, bar e uffici: guidando sono rumore. Restano
     // i nomi delle strade, e i punti di GdANav (colonnine, distributori,
@@ -93,6 +113,9 @@ export function adattaStile(stile, { notte = false, corsie = false } = {}) {
       l.paint['text-halo-color'] = notte ? t.sfondo : '#FFFFFF';
     }
     if (l.id === 'nomi-strade') {
+      // Lo strato 3D si infila qui, prima dei nomi: la striscia gli sta
+      // subito sotto, che il nastro del percorso (che è del 3D) le passi sopra.
+      ripiego();
       // Né i ponti (i loro nomi li scrive il 3D sull'impalcato) né le
       // gallerie (il nome finirebbe sopra quello che le copre).
       l.filter = filtroNomi([], corsie);
@@ -116,6 +139,9 @@ export function adattaStile(stile, { notte = false, corsie = false } = {}) {
     }
     if (l.id === 'luoghi' && l.layout) l.layout['text-pitch-alignment'] = 'viewport';
     layers.push(l);
+    // Senza i nomi delle strade lo strato 3D sta in cima: basta che la
+    // striscia venga prima del percorso.
+    if (STRATI_OLTRE.includes(l.id) && l.source === 'gdanav-percorso') ripiego();
     if (STRATI_OLTRE.includes(l.id) && (l.source === 'gdanav-percorso' || l.source === 'gdanav-code')) {
       const oltre = JSON.parse(JSON.stringify(l));
       oltre.id = `${l.id}-oltre`;
@@ -134,6 +160,7 @@ export function adattaStile(stile, { notte = false, corsie = false } = {}) {
   }
   if (s.sources?.['gdanav-percorso']) {
     s.sources[SORGENTE_OLTRE] = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
+    s.sources[SORGENTE_RIPIEGO] = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
   }
   // Nella vista «Corsie» la telecamera è bassa e vicina (zoom fino a 20,6,
   // inclinata): MapLibre chiedeva a TomTom le tessere del traffico fino allo

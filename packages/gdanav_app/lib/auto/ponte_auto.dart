@@ -10,7 +10,7 @@ import '../componenti/icona_manovra.dart' show bandieraArrivoPng, puntaManovraPn
 import '../componenti/icone_punti.dart';
 import '../componenti/icone_segnalazioni.dart';
 import '../componenti/itinerario.dart' show VoceStrada, nomeStrada, numeroStrada, vociStrade;
-import '../componenti/stato_colonnina.dart' show testoDisponibilita;
+import '../componenti/stato_colonnina.dart' show rigaAlternativa, testoDisponibilita;
 import '../componenti/scena_svincolo.dart';
 import '../componenti/vista_svincolo.dart';
 import '../componenti/ztl.dart';
@@ -190,6 +190,12 @@ class PonteAuto {
   /// Lo schermo dell'auto si è acceso o spento (`in_auto`, o la risposta a
   /// [_chiediInAuto]).
   void _inAuto(bool acceso) {
+    // Lo schermo dell'auto è tornato: il viaggio in sosta riparte; e se
+    // intanto Android ha chiuso l'app, si riprende quello salvato.
+    if (acceso) {
+      guida.riprendi();
+      unawaited(guida.riprendiIlViaggioSalvato());
+    }
     auto?.schermoDellAuto(acceso);
     // E gli avvisi di casa passano anche a mappa libera, senza percorso.
     casaInGuida?.schermoDellAuto(acceso);
@@ -292,6 +298,21 @@ class PonteAuto {
       // `conferma` se era la domanda «Sì / No»).
       case 'avviso_casa_tasto':
         _casa?.tasto(a['id'] as String?, a['tasto'] as String?, conferma: a['conferma'] as bool?);
+      // La sessione dell'auto è finita (auto spenta, cavo staccato): il
+      // viaggio resta, in sosta. «Se mi fermo all'autogrill scompare il
+      // percorso alla ripartenza»: prima arrivava «ferma», e si annullava.
+      case 'sessione_finita':
+        guida.sospendi();
+      // «Quanto hai speso?», scritto sull'auto dopo una ricarica in viaggio.
+      case 'paga_ricarica':
+        final i = a['i'], euro = a['euro'];
+        if (i is! int || euro is! num || !euro.isFinite || euro < 0) return false;
+        if (i >= guida.ricaricheInViaggio.length) return false;
+        guida.pagaRicarica(i, euro.toDouble());
+        return true;
+      // «Dopo»: la domanda si chiude, la stima resta.
+      case 'ricarica_dopo':
+        guida.nonOra();
       // «Fine» premuto sullo schermo dell'auto.
       case 'ferma':
         // Anche dal riepilogo dell'arrivo: si chiude, come «Fine» sul telefono.
@@ -329,6 +350,19 @@ class PonteAuto {
         }
         guida.avvia();
         return guida.attiva;
+      // «Cambia sosta» sulle strade dell'auto: ci si ferma alla colonnina
+      // scelta e non più a quella del piano, e il viaggio si ricalcola (le
+      // strade tornano col piano nuovo). La risposta dice solo se si è
+      // cominciato: il ricalcolo dura secondi.
+      case 'cambia_sosta':
+        final pronto = viaggio.stato;
+        final da = a['da'], verso = a['a'];
+        if (a['id'] != _idStrade || pronto is! ViaggioPronto || guida.attiva) return false;
+        if (da is! String || verso is! String || da == verso) return false;
+        final sosta = pronto.viaggio.piano?.soste.where((s) => s.colonnina.id == da).firstOrNull;
+        if (sosta == null || !viaggio.alternative(sosta).any((x) => x.colonnina.id == verso)) return false;
+        unawaited(viaggio.cambiaSosta(da, verso));
+        return true;
       // Il tasto «percorsi» in guida: le strade da dove si è, e poi quella
       // toccata (vedi [percorsiInGuida]).
       case 'percorsi_in_guida':
@@ -920,6 +954,7 @@ class PonteAuto {
       'lat': p.destinazione.posizione.lat,
       'lon': p.destinazione.posizione.lon,
       'scelta': p.scelte.length > 1 ? p.scelta : 0,
+      'soste': sosteDaScegliere(p),
       'voci': [
         for (final x in voci)
           _voceStrada(
@@ -930,6 +965,33 @@ class PonteAuto {
           ),
       ],
     };
+  }
+
+  /// «Nel calcolo percorso mi deve far scegliere a me l'autogrill per la
+  /// sosta»: per ogni sosta del piano, le colonnine lì attorno a cui si
+  /// arriva, con la batteria all'arrivo. L'auto le elenca dal tasto «Cambia
+  /// sosta» delle strade. Solo le soste che hanno un'alternativa.
+  List<Map<String, Object?>> sosteDaScegliere(ViaggioPronto p) {
+    final soste = p.soloPercorso ? const <Sosta>[] : p.viaggio.piano?.soste ?? const <Sosta>[];
+    return [
+      for (final (i, s) in soste.indexed)
+        if (viaggio.alternative(s, di: p) case final scelte when scelte.length > 1)
+          {
+            'id': s.colonnina.id,
+            'numero': i + 1,
+            'nome': s.colonnina.nome,
+            'scelte': [
+              for (final x in scelte)
+                {
+                  'id': x.colonnina.id,
+                  'nome': x.colonnina.nome,
+                  'riga': rigaAlternativa(x),
+                  'arrivo': x.batteriaArrivo.round(),
+                  'programmata': x.programmata,
+                },
+            ],
+          },
+    ];
   }
 
   /// Una strada come la legge l'auto: la stessa riga prima di partire e in
@@ -1376,7 +1438,25 @@ class PonteAuto {
     });
   }
 
+  /// La domanda mandata all'auto l'ultima volta, per non ripeterla.
+  String? _ricaricaDetta;
+
+  /// «Quanto hai speso?» anche sull'auto: la ricarica fatta in viaggio di cui
+  /// la guida chiede la spesa ([GestoreGuida.daChiedere]), o niente.
+  void _ricarica() {
+    final i = guida.daChiedere;
+    final r = i != null && i < guida.ricaricheInViaggio.length ? guida.ricaricheInViaggio[i] : null;
+    final dati = r == null || !(guida.attiva || guida.riepilogo != null)
+        ? const <String, Object?>{}
+        : domandaSpesa(i!, r);
+    final detta = jsonEncode(dati);
+    if (detta == _ricaricaDetta) return;
+    _ricaricaDetta = detta;
+    _manda('ricarica', dati);
+  }
+
   void _guida() {
+    _ricarica();
     _seguiProva();
     _traccia();
     // Partita la guida (o arrivati), le strade se ne vanno dall'auto.
@@ -1677,6 +1757,15 @@ class PonteAuto {
     });
   }
 }
+
+/// «Quanto hai speso?» per l'auto: quale ricarica ([i], fra quelle del
+/// viaggio), dove, quanti kWh e la stima dalla tariffa, se c'è.
+Map<String, Object?> domandaSpesa(int i, RicaricaInViaggio r) => {
+  'i': i,
+  'dove': r.dove,
+  'kwh': r.kwh,
+  'stima': ?r.euroStimati,
+};
 
 /// La posizione che manda il lato Kotlin dal GPS dell'auto
 /// (`PonteAuto.posizioneDallAuto`): `lat` e `lon`, e `rotta` in gradi,

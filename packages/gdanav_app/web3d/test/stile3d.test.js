@@ -82,3 +82,39 @@ test('nella vista «Corsie» il traffico di TomTom non oltre lo zoom 18; nel 3D 
   assert.equal(aumentato.sources.eventi.maxzoom, 22);
   assert.equal(base.sources.traffico.maxzoom, 22, 'lo stile dell’app resta com’è');
 });
+
+test('la strada di ripiego: una striscia d’asfalto sotto il percorso, solo da vicino', async () => {
+  const { SORGENTE_RIPIEGO, SORGENTE_OLTRE: OLTRE, ZOOM_3D: ZOOM, adattaStile: adatta } = await import('../src/stile3d.js');
+  const stile = {
+    sources: { 'gdanav-percorso': { type: 'geojson', data: null } },
+    layers: [
+      { id: 'sfondo', type: 'background', paint: {} },
+      { id: 'percorso-bordo', type: 'line', source: 'gdanav-percorso', paint: { 'line-width': 9 } },
+      { id: 'percorso', type: 'line', source: 'gdanav-percorso', paint: { 'line-width': 6 } },
+    ],
+  };
+  for (const notte of [false, true]) {
+    const s = adatta(stile, { notte });
+    assert.ok(s.sources[SORGENTE_RIPIEGO], 'la sorgente c’è');
+    const strati = s.layers.filter((l) => l.source === SORGENTE_RIPIEGO);
+    assert.equal(strati.length, 1, 'uno strato solo, anche con più strati del percorso');
+    assert.equal(strati[0].minzoom, ZOOM, 'da lontano le strade le disegna la mappa');
+    assert.match(strati[0].paint['line-color'], /^#[0-9a-f]{6}$/i);
+    const i = s.layers.indexOf(strati[0]);
+    const primoOltre = s.layers.findIndex((l) => l.source === OLTRE);
+    assert.ok(i < primoOltre, 'sotto il percorso, non sopra');
+  }
+  // Coi nomi delle strade nello stile, la striscia sta subito prima: lo
+  // strato 3D si infila lì, e il nastro del percorso (che è suo) le passa
+  // sopra. Messa fra gli strati del percorso lo copriva: una strada grigia
+  // senza la linea da seguire.
+  const coiNomi = adatta({
+    ...stile,
+    layers: [stile.layers[0], { id: 'nomi-strade', type: 'symbol', source: 'gdanav-percorso', layout: {}, paint: {} }, ...stile.layers.slice(1)],
+  });
+  const ordine = coiNomi.layers.map((l) => l.id);
+  assert.equal(ordine.indexOf('strada-ripiego') + 1, ordine.indexOf('nomi-strade'), 'subito sotto i nomi, dove entra il 3D');
+  assert.equal(ordine.filter((id) => id === 'strada-ripiego').length, 1);
+  // Senza il percorso nello stile, niente striscia.
+  assert.equal(adatta({ sources: {}, layers: [] }).sources[SORGENTE_RIPIEGO], undefined);
+});

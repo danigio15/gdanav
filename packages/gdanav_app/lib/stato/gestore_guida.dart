@@ -13,6 +13,7 @@ import 'scelte_avvisi.dart';
 import 'sensori_di_marcia.dart';
 import 'strade_da_qui.dart';
 import 'strade_osm.dart';
+import 'viaggio_in_corso.dart';
 import 'voce.dart';
 
 /// La guida passo-passo: segue la posizione, dice le manovre, ricalcola se
@@ -154,8 +155,9 @@ class GestoreGuida extends ChangeNotifier {
   /// Cosa si sente: vedi [ModoAudio].
   var audio = ModoAudio.tutto;
 
-  /// La voce di guida (manovre, messaggi del viaggio) è spenta.
-  bool get muto => audio.senzaGuida;
+  /// La voce di guida (manovre, messaggi del viaggio) è spenta: per scelta,
+  /// o perché si è in sosta ([inSosta]) e il telefono è in tasca.
+  bool get muto => audio.senzaGuida || inSosta;
 
   /// Con il ricalcolo automatico spento: perché converrebbe ricalcolare. Si
   /// mostra una scheda con «Ricalcola» e «No».
@@ -411,7 +413,7 @@ class GestoreGuida extends ChangeNotifier {
     versioneTraccia++;
   }
 
-  void avvia() {
+  void avvia({ViaggioInCorso? ripreso}) {
     final p = pronto;
     if (p == null || attiva) return;
     attiva = true;
@@ -449,8 +451,31 @@ class GestoreGuida extends ChangeNotifier {
     _energiaDiCasa = null;
     _viaggioN++;
     _inCarica = null;
+    _ultimaLetturaAuto = null;
+    _stimaPrima = null;
+    _rifaiDopoLaRicarica = false;
+    inSosta = false;
+    _velociInSosta = 0;
     ricaricheInViaggio.clear();
     daChiedere = null;
+    _ultimoSalvataggio = null;
+    // Un viaggio ripreso: quello che aveva già contato resta nel conto.
+    if (ripreso case final v?) {
+      _partitoAlle = v.partitoAlle;
+      _metriPrima = v.metri;
+      _euroPedaggioPrima = v.euroPedaggio;
+      _pedaggioPrimaStimato = v.pedaggioStimato;
+      _batteriaInizio = v.batteriaInizio ?? _batteriaInizio;
+      _kmMisurati = v.kmMisurati;
+      _whMisurati = v.whMisurati;
+      ricaricheInViaggio.addAll(v.ricariche);
+      daChiedere = v.daChiedere;
+      // L'ultima batteria detta dall'auto prima della chiusura: se adesso è
+      // più alta, in sosta si è ricaricato ([_seguiLeRicariche]).
+      if (v.batteria case final b?) {
+        _ultimaLetturaAuto = (soc: b, energia: null, letta: v.salvatoAlle, metri: v.metri);
+      }
+    }
     unawaited(_prendiLEnergiaDiCasa());
     _nuovoPiano(p);
     auto.addListener(_datiAuto);
@@ -473,6 +498,8 @@ class GestoreGuida extends ChangeNotifier {
     _forseChiediDati();
     _evento('partenza');
     _racconta();
+    if (ripreso != null) _seguiLeRicariche();
+    _salvaIlViaggio();
     notifyListeners();
   }
 
@@ -480,6 +507,10 @@ class GestoreGuida extends ChangeNotifier {
   /// all'arrivo, dove la frase che si sta dicendo è proprio «Sei arrivato.».
   Future<void> ferma({bool zittisci = true}) async {
     attiva = false;
+    // Finito (arrivati, «Fine», un'altra meta): non c'è più niente da riprendere.
+    _dimenticaIlViaggio();
+    inSosta = false;
+    _velociInSosta = 0;
     proposta = null;
     traccia.clear();
     versioneTraccia++;
@@ -511,6 +542,161 @@ class GestoreGuida extends ChangeNotifier {
     if (zittisci) await voce.zitta();
     _racconta(inViaggio: false);
     notifyListeners();
+  }
+
+  /* ─── La sosta ────────────────────────────────────────────────────────────
+   *
+   * Dal campo: «se mi fermo all'autogrill scompare il percorso alla
+   * ripartenza, e anche il pedaggio», e con lui la ricarica fatta lì: «non
+   * riconosce se mi sono fermato a una sosta precedente e non fa inserire il
+   * costo della ricarica».
+   *
+   * Spenta l'auto, Android Auto chiude la sua sessione, e chiudendola dice
+   * «ferma la navigazione» come quando lo chiede chi guida: il viaggio si
+   * annullava. Ora la sessione che finisce non lo annulla più (lato Kotlin,
+   * `SchermoNavigazione`): il viaggio resta, in **sosta**. In sosta il
+   * telefono è in tasca: la voce tace, le posizioni (chi cammina verso il
+   * bar) non muovono la guida e non fanno ricalcolare niente; la batteria si
+   * guarda lo stesso, per vedere la ricarica ([_seguiLeRicariche]).
+   *
+   * Si riparte quando lo schermo dell'auto torna ([riprendi], dal ponte), o
+   * quando si va di nuovo in macchina senza di lui: due letture del GPS
+   * sopra [velocitaDiRipresaKmh]. */
+
+  /// In sosta: il viaggio c'è ma l'auto è spenta. Vedi sopra.
+  var inSosta = false;
+
+  /// Sopra questa velocità, per due letture, non si è più a piedi.
+  static const velocitaDiRipresaKmh = 25.0;
+  var _velociInSosta = 0;
+
+  /// L'auto si è spenta (la sessione di Android Auto è finita) a viaggio
+  /// aperto: da qui si è in sosta.
+  void sospendi() {
+    if (!attiva || inSosta) return;
+    inSosta = true;
+    _velociInSosta = 0;
+    // Senza posizioni non si stima più lungo il percorso.
+    _svegliaStima?.cancel();
+    _svegliaStima = null;
+    _stima.dimentica();
+    _sonno.dimentica();
+    _metriDelPuntoFermo = null;
+    _dormiva = false;
+    _velocitaMs = null;
+    _velocitaGps = null;
+    unawaited(voce.zitta());
+    _salvaIlViaggio();
+    notifyListeners();
+  }
+
+  /* ─── Il viaggio salvato ──────────────────────────────────────────────────
+   *
+   * Una sosta dura, e intanto Android può chiudere l'app: il viaggio si
+   * salva ([ViaggioInCorso]) alla partenza, ogni minuto di strada, entrando
+   * in sosta e a ogni ricarica; all'avvio dell'app, e quando torna lo
+   * schermo dell'auto, se ce n'è uno ancora buono lo si riprende da dove si
+   * è ([riprendiIlViaggioSalvato]). «Fine» e l'arrivo lo cancellano. */
+
+  DateTime? _ultimoSalvataggio;
+
+  /// Il pedaggio pagato fin qui: quello delle guide di prima più la parte
+  /// già fatta di questa.
+  ({double euro, bool stimato}) get _pedaggioPagato {
+    final g = _guida, fatti = avanzamento?.percorsiM ?? 0;
+    if (g == null) return (euro: _euroPedaggioPrima, stimato: _pedaggioPrimaStimato);
+    final tariffa = viaggio.opzioni.tariffaPedaggio;
+    final tutto = tariffa.stima(g.percorso);
+    final pagato = math.max(0.0, tutto.euro - tariffa.stima(g.percorso, daM: fatti).euro);
+    return (euro: _euroPedaggioPrima + pagato, stimato: _pedaggioPrimaStimato || (pagato > 0 && tutto.stimato));
+  }
+
+  void _salvaIlViaggio() {
+    final a = archivio, d = viaggio.destinazione;
+    if (a == null || !attiva || d == null) return;
+    final ora = _ora();
+    _ultimoSalvataggio = ora;
+    final pedaggio = _pedaggioPagato;
+    final v = ViaggioInCorso(
+      destinazione: d,
+      tappe: List.of(viaggio.tappe),
+      distributore: viaggio.tappa,
+      obbligate: List.of(viaggio.obbligate),
+      partitoAlle: _partitoAlle ?? ora,
+      salvatoAlle: ora,
+      metri: _metriPrima + (avanzamento?.percorsiM ?? 0),
+      euroPedaggio: pedaggio.euro,
+      pedaggioStimato: pedaggio.stimato,
+      batteriaInizio: _batteriaInizio,
+      batteria: _ultimaLetturaAuto?.soc,
+      ricariche: List.of(ricaricheInViaggio),
+      daChiedere: daChiedere,
+      kmMisurati: _kmMisurati,
+      whMisurati: _whMisurati,
+      inSosta: inSosta,
+    );
+    unawaited(a.salvaViaggioInCorso(v.aJson()).catchError((Object _) {}));
+  }
+
+  void _dimenticaIlViaggio() {
+    _ultimoSalvataggio = null;
+    final a = archivio;
+    if (a != null) unawaited(a.salvaViaggioInCorso(null).catchError((Object _) {}));
+  }
+
+  var _riprendendo = false;
+
+  /// Riprende il viaggio salvato, se ce n'è uno ancora buono e non se ne sta
+  /// facendo un altro: si ricalcola da dove si è e la guida riparte, col
+  /// conto di prima. `true` se è ripartita.
+  Future<bool> riprendiIlViaggioSalvato() async {
+    final a = archivio;
+    if (a == null || _riprendendo || attiva || riepilogo != null || viaggio.stato is! NessunViaggio) return false;
+    _riprendendo = true;
+    try {
+      final v = ViaggioInCorso.daJson(await a.viaggioInCorso());
+      if (v == null) return false;
+      final qui = await viaggio.posizione();
+      if (!v.vale(_ora(), qui: qui)) {
+        await a.salvaViaggioInCorso(null);
+        return false;
+      }
+      // Nel frattempo si è scelta un'altra meta: vale quella.
+      if (attiva || viaggio.stato is! NessunViaggio) return false;
+      await viaggio.riprendi(v.destinazione, tappe: v.tappe, distributore: v.distributore, obbligate: v.obbligate);
+      if (viaggio.stato is! ViaggioPronto || viaggio.destinazione?.posizione != v.destinazione.posizione) {
+        // Non si è potuto calcolare (niente rete, niente GPS): resta salvato,
+        // e si riprova quando torna lo schermo dell'auto.
+        if (viaggio.stato is ErroreViaggio) viaggio.annulla();
+        return false;
+      }
+      avvia(ripreso: v);
+      if (attiva && !muto) unawaited(voce.parla('Riprendo il viaggio verso ${v.destinazione.nome}.'));
+      return attiva;
+    } catch (e) {
+      debugPrint('viaggio salvato: $e');
+      return false;
+    } finally {
+      _riprendendo = false;
+    }
+  }
+
+  /// Si riparte: lo schermo dell'auto è tornato, o si è di nuovo in marcia.
+  /// Se in sosta si è ricaricato, le soste si rifanno da qui.
+  void riprendi() {
+    if (!inSosta) return;
+    inSosta = false;
+    _velociInSosta = 0;
+    // Il traffico è quello di prima della sosta: si rilegge alla prima posizione.
+    _ultimoTraffico = DateTime(0);
+    notifyListeners();
+    if (!attiva) return;
+    if (_rifaiDopoLaRicarica) {
+      _rifaiPerLaRicarica();
+    } else {
+      // La batteria è cambiata in sosta (il clima acceso): il piano si riguarda.
+      _datiAuto();
+    }
   }
 
   /// L'ora della guida (nelle prove, quella finta).
@@ -870,6 +1056,14 @@ class GestoreGuida extends ChangeNotifier {
   }
 
   Future<void> _posizione(Punto qui, {bool stimata = false}) async {
+    if (inSosta) {
+      // In sosta chi si muove è a piedi: la guida resta dov'era. Di nuovo in
+      // marcia (senza lo schermo dell'auto) si riparte da sé.
+      final v = qui is PuntoInMoto ? qui.velocitaMs : null;
+      _velociInSosta = !stimata && v != null && v * 3.6 >= velocitaDiRipresaKmh ? _velociInSosta + 1 : 0;
+      if (_velociInSosta < 2) return;
+      riprendi();
+    }
     if (!stimata) {
       final g = _guida, ora = _ora();
       final kmh = _leggiIlTachimetro(ora);
@@ -937,6 +1131,10 @@ class GestoreGuida extends ChangeNotifier {
       }
     }
     _allungaTraccia(qui);
+    // Il viaggio si salva ogni minuto di strada: vedi [ViaggioInCorso].
+    if (_ultimoSalvataggio == null || ora.difference(_ultimoSalvataggio!) >= const Duration(minutes: 1)) {
+      _salvaIlViaggio();
+    }
     if (pronto case final p?) _consuma(p, a.percorsiM / 1000);
     _controllaLimite(a.limiteKmh, _velocitaKmh(qui));
     // Arrivati al distributore: da qui si prosegue verso la meta.
@@ -1368,10 +1566,45 @@ class GestoreGuida extends ChangeNotifier {
     return e.euroAlKwh == null ? SenzaPrezzoVero.senzaTariffa : null;
   }
 
+  /// L'ultima lettura vera dell'auto: la batteria, l'energia, quando l'auto
+  /// l'ha misurata e a quanti metri del viaggio (di tutte le guide).
+  ({double soc, double? energia, DateTime letta, double metri})? _ultimaLetturaAuto;
+
+  /// L'ultima stima fra due letture: dove sarebbe la batteria senza ricarica.
+  double? _stimaPrima;
+
+  /// Di quanti punti deve salire la batteria, da una lettura all'altra,
+  /// perché sia una ricarica anche se l'auto non dice «in carica».
+  static const puntiPerUnaRicarica = 5.0;
+
+  /// E in non più strada di così: il recupero di una lunga discesa dà
+  /// qualche punto in decine di chilometri, non cinque in pochi.
+  static const stradaSenzaRicaricaM = 5000.0;
+
+  /// Una ricarica è finita e davanti c'erano ancora soste: vanno rifatte.
+  var _rifaiDopoLaRicarica = false;
+
   /// A ogni lettura dell'auto: comincia, segue e chiude le ricariche.
+  ///
+  /// Le dice l'auto («in carica», da quanto a quanto). Ma non tutte lo
+  /// dicono, e spenta l'auto può non dire niente fino alla ripartenza: «non
+  /// riconosce se mi sono fermato a una sosta». Allora vale la batteria:
+  /// salita di almeno [puntiPerUnaRicarica] punti da una lettura alla
+  /// successiva, in sosta o in pochi chilometri, è una ricarica.
   void _seguiLeRicariche() {
     final s = auto.stato;
-    if (!attiva || s == null || !_dallAuto(s.sorgente)) return;
+    if (!attiva || s == null) return;
+    if (!_dallAuto(s.sorgente)) {
+      if (s.sorgente == TipoSorgente.stima) _stimaPrima = s.batteria;
+      return;
+    }
+    final fatti = _metriPrima + (avanzamento?.percorsiM ?? 0);
+    final prima = _ultimaLetturaAuto, stima = _stimaPrima;
+    // Una lettura più vecchia dell'ultima (un'altra fonte, rimasta indietro)
+    // non dice niente di nuovo.
+    if (prima != null && s.letto.isBefore(prima.letta)) return;
+    _ultimaLetturaAuto = (soc: s.batteria, energia: s.energiaKwh, letta: s.letto, metri: fatti);
+    _stimaPrima = null;
     final c = _inCarica;
     if (s.inCarica == true) {
       _inCarica = (
@@ -1383,37 +1616,105 @@ class GestoreGuida extends ChangeNotifier {
       );
       return;
     }
-    if (c == null) return;
-    _inCarica = null;
-    final dallEnergia = c.energiaDa != null && c.energiaA != null ? c.energiaA! - c.energiaDa! : null;
+    if (c != null) {
+      _inCarica = null;
+      _ricaricaFatta(
+        socDa: c.socDa,
+        socA: c.socA,
+        energiaDa: c.energiaDa,
+        energiaA: c.energiaA,
+        percorsiM: c.percorsiM,
+      );
+      return;
+    }
+    if (prima == null || !s.letto.isAfter(prima.letta)) return;
+    if (s.batteria - prima.soc < puntiPerUnaRicarica) return;
+    if (!inSosta && fatti - prima.metri > stradaSenzaRicaricaM) return;
+    // Da dove si era davvero: fra le due letture la batteria è scesa ancora.
+    final da = stima != null && stima < prima.soc ? stima : prima.soc;
+    _ricaricaFatta(
+      socDa: da,
+      socA: s.batteria,
+      // L'energia in kWh vale solo se la lettura di prima è proprio quella
+      // dell'arrivo alla sosta.
+      energiaDa: da == prima.soc ? prima.energia : null,
+      energiaA: s.energiaKwh,
+      percorsiM: avanzamento?.percorsiM ?? 0,
+    );
+  }
+
+  /// Una ricarica finita: va nel conto del viaggio, si chiede quanto si è
+  /// speso, e la sosta che sostituisce non è più da fare.
+  void _ricaricaFatta({
+    required double socDa,
+    required double socA,
+    required double? energiaDa,
+    required double? energiaA,
+    required double percorsiM,
+  }) {
+    final dallEnergia = energiaDa != null && energiaA != null ? energiaA - energiaDa : null;
     final kwh = dallEnergia != null && dallEnergia > 0
         ? dallEnergia
-        : (c.socA - c.socDa) / 100 * auto.veicolo.capacitaUtileKwh;
+        : (socA - socDa) / 100 * auto.veicolo.capacitaUtileKwh;
     if (kwh < 1) return;
-    final (nome, stima) = _laColonninaA(c.percorsiM, kwh);
+    final (nome, stima, id) = _laColonninaA(percorsiM, kwh);
     ricaricheInViaggio.add(RicaricaInViaggio(dove: nome, kwh: kwh, euroStimati: stima));
     daChiedere = ricaricheInViaggio.length - 1;
+    // «Non riconosce se mi sono fermato a una sosta precedente»: la sosta
+    // scelta a mano dove si è caricato è fatta; e se si è caricato altrove,
+    // prima, la prossima scelta a mano non è più obbligata. Quali servono
+    // ancora lo dice il piano rifatto con la batteria di adesso.
+    final davanti = prossimaSosta?.$1;
+    final inProgramma = id != null && (pronto?.viaggio.piano?.soste.any((x) => x.colonnina.id == id) ?? false);
+    if (id != null) viaggio.obbligate.remove(id);
+    if (!inProgramma && davanti != null) viaggio.obbligate.remove(davanti.colonnina.id);
+    if (davanti != null) {
+      _rifaiDopoLaRicarica = true;
+      if (!inSosta) _rifaiPerLaRicarica();
+    }
+    _salvaIlViaggio();
     _rifaiIlRiepilogo();
     notifyListeners();
   }
 
+  /// Dopo una ricarica le soste si rifanno da dove si è, con la batteria di
+  /// adesso; col ricalcolo automatico spento lo si propone.
+  void _rifaiPerLaRicarica() {
+    final p = pronto;
+    if (!attiva || p == null || p.soloPercorso) {
+      _rifaiDopoLaRicarica = false;
+      return;
+    }
+    // Un ricalcolo è in corso: si rifà alla lettura dopo ([_datiAuto]).
+    if (ricalcolando) return;
+    _rifaiDopoLaRicarica = false;
+    if (viaggio.opzioni.ricalcoloAutomatico) {
+      unawaited(_ricalcola(perConsumo: true, dopoRicarica: true));
+    } else if (proposta == null) {
+      _ultimoRicalcolo = _ora();
+      proposta = 'Hai ricaricato: ricalcolo le soste?';
+      notifyListeners();
+    }
+  }
+
   /// La colonnina del viaggio dove si è caricato (entro mezzo chilometro sul
-  /// percorso), e il prezzo dalla sua tariffa se il gestore la dice.
-  (String, double?) _laColonninaA(double percorsiM, double kwh) {
+  /// percorso): il nome, il prezzo dalla sua tariffa se il gestore la dice, e
+  /// il suo id; altrove, «Ricarica per strada».
+  (String, double?, String?) _laColonninaA(double percorsiM, double kwh) {
     final p = pronto;
     ColonninaSulPercorso? vicina;
     for (final c in p?.viaggio.colonnine ?? const <ColonninaSulPercorso>[]) {
       final quanto = (c.distanzaM - percorsiM).abs();
       if (quanto <= 500 && (vicina == null || quanto < (vicina.distanzaM - percorsiM).abs())) vicina = c;
     }
-    if (vicina == null) return ('Ricarica per strada', null);
+    if (vicina == null) return ('Ricarica per strada', null, null);
     final corrente = vicina.potenzaKw >= 150 ? Corrente.hpc : (vicina.potenzaKw >= 50 ? Corrente.dc : Corrente.ac);
     final t = vicina.dettaglio?.prezzi?.perCorrente[corrente];
     final energia = t?.energia;
-    if (energia == null) return (vicina.nome, null);
+    if (energia == null) return (vicina.nome, null, vicina.id);
     final avvio = t?.avvio;
     final euro = kwh * (energia.da + energia.a) / 2 + (avvio == null ? 0.0 : (avvio.da + avvio.a) / 2);
-    return (vicina.nome, euro);
+    return (vicina.nome, euro, vicina.id);
   }
 
   /// «Quanto hai speso?»: la risposta di chi guida per la ricarica [i].
@@ -1421,6 +1722,7 @@ class GestoreGuida extends ChangeNotifier {
     if (i < 0 || i >= ricaricheInViaggio.length || euro < 0) return;
     ricaricheInViaggio[i] = ricaricheInViaggio[i].pagata(euro);
     if (daChiedere == i) daChiedere = null;
+    _salvaIlViaggio();
     _rifaiIlRiepilogo();
     notifyListeners();
   }
@@ -1428,6 +1730,7 @@ class GestoreGuida extends ChangeNotifier {
   /// «Dopo»: la domanda si chiude, la stima resta.
   void nonOra() {
     daChiedere = null;
+    _salvaIlViaggio();
     notifyListeners();
   }
 
@@ -1575,7 +1878,8 @@ class GestoreGuida extends ChangeNotifier {
     final misura = _misuratore?.registra(
       batteria: s.batteria,
       metri: metri,
-      inCarica: s.inCarica == true,
+      // In sosta la batteria che sale è una ricarica, anche se l'auto non lo dice.
+      inCarica: s.inCarica == true || inSosta,
       energiaKwh: s.energiaKwh,
     );
     if (misura != null) {
@@ -1583,7 +1887,9 @@ class GestoreGuida extends ChangeNotifier {
       _whMisurati += misura.realeWh;
       unawaited(consumo?.registra(misura));
     }
-    if (s.inCarica == true || ricalcolando) return;
+    if (s.inCarica == true || ricalcolando || inSosta) return;
+    // Una ricarica appena vista: le soste si rifanno adesso, senza aspettare.
+    if (_rifaiDopoLaRicarica) return _rifaiPerLaRicarica();
     if (_ora().difference(_ultimoRicalcolo) < intervalloRicalcolo) return;
     final scarto = (ora.valore - _prevista(p, metri / 1000)).abs();
     final fattoreCambiato = ((consumo?.imparato.fattore ?? 1) - _fattorePiano).abs() > 0.05;
@@ -1599,6 +1905,12 @@ class GestoreGuida extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// Cosa si dice quando le soste cambiano.
+  static const _soste = (
+    perConsumo: 'Ho aggiornato le soste in base al consumo reale.',
+    dopoRicarica: 'Hai ricaricato: ho aggiornato le soste.',
+  );
 
   /// «Ricalcola», dal bottone o dalla scheda: da dove si è, con la batteria
   /// di adesso.
@@ -1902,7 +2214,7 @@ class GestoreGuida extends ChangeNotifier {
     return (arrivo + pr.risparmio / capacita * 100).clamp(0.0, 100.0);
   }
 
-  Future<void> _ricalcola({bool perConsumo = false, bool detto = false}) async {
+  Future<void> _ricalcola({bool perConsumo = false, bool detto = false, bool dopoRicarica = false}) async {
     final d = viaggio.destinazione;
     if (d == null) return;
     // La strada proposta partiva dalla strada di prima: non vale più.
@@ -1945,7 +2257,7 @@ class GestoreGuida extends ChangeNotifier {
           _nuovoPiano(p);
           final dopo = p.viaggio.piano?.soste.map((s) => s.colonnina.id).toList();
           if (perConsumo && !detto && !listEquals(prima, dopo) && !muto) {
-            unawaited(voce.parla('Ho aggiornato le soste in base al consumo reale.'));
+            unawaited(voce.parla(dopoRicarica ? _soste.dopoRicarica : _soste.perConsumo));
           }
         }
         return;
@@ -1960,7 +2272,7 @@ class GestoreGuida extends ChangeNotifier {
         _nuovoPiano(p);
         final dopo = p.viaggio.piano?.soste.map((s) => s.colonnina.id).toList();
         if (perConsumo && !detto && !listEquals(prima, dopo) && !muto) {
-          unawaited(voce.parla('Ho aggiornato le soste in base al consumo reale.'));
+          unawaited(voce.parla(dopoRicarica ? _soste.dopoRicarica : _soste.perConsumo));
         }
       }
     } catch (e) {

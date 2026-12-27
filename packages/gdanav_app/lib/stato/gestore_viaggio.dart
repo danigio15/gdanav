@@ -429,6 +429,24 @@ class GestoreViaggio extends ChangeNotifier {
     return pianifica(tutte.last, conScelte: tappe.isEmpty);
   }
 
+  /// Un viaggio lasciato a metà che si riprende (`ViaggioInCorso`): la meta
+  /// con le sue tappe, il distributore e le soste scelte, da dove si è.
+  Future<void> riprendi(
+    Luogo destinazione, {
+    List<Luogo> tappe = const [],
+    Luogo? distributore,
+    Iterable<String> obbligate = const [],
+  }) {
+    this.obbligate
+      ..clear()
+      ..addAll(obbligate);
+    tappa = distributore;
+    this.tappe
+      ..clear()
+      ..addAll(tappe);
+    return pianifica(destinazione);
+  }
+
   /// Quanto ci vuole da [da] (o da dove si è) passando per [per], senza
   /// toccare il viaggio aperto: per i viaggi pianificati. Con TomTom i tempi
   /// sono quelli del traffico di adesso. `null` se non si può calcolare.
@@ -718,6 +736,33 @@ class GestoreViaggio extends ChangeNotifier {
     final d = destinazione;
     if (d == null) return;
     obbligate.remove(idColonnina);
+    await pianifica(d);
+  }
+
+  /// Dove ci si può fermare al posto di [sosta]: le colonnine lì attorno a
+  /// cui si arriva, lei compresa. Vuoto se il viaggio ([di], o quello di
+  /// adesso) non è pronto.
+  List<AlternativaSosta> alternative(Sosta sosta, {ViaggioPronto? di}) {
+    final s = di ?? stato;
+    final piano = s is ViaggioPronto ? s.viaggio.piano : null;
+    if (s is! ViaggioPronto || piano == null) return const [];
+    return alternativeAllaSosta(
+      piano: piano,
+      sosta: sosta,
+      colonnine: s.viaggio.colonnine,
+      minimoSosta: (_preferenze ?? const PreferenzeRicarica()).minimoSosta,
+    );
+  }
+
+  /// «Cambia sosta»: ci si ferma ad [a] e non più a [da], e si ricalcola.
+  /// «Nel calcolo percorso mi deve far scegliere a me l'autogrill per la
+  /// sosta.»
+  Future<void> cambiaSosta(String da, String a) async {
+    final d = destinazione;
+    if (d == null || da == a) return;
+    obbligate
+      ..remove(da)
+      ..add(a);
     await pianifica(d);
   }
 

@@ -259,7 +259,13 @@ object PonteAuto {
      * «quando c'è il calcolo percorso questo non esce su Android Auto».
      * [id] cambia con un viaggio nuovo: le risposte valgono per quello.
      */
-    data class Strade(val id: String, val meta: String, val scelta: Int, val voci: List<VoceStrada>)
+    data class Strade(
+        val id: String,
+        val meta: String,
+        val scelta: Int,
+        val voci: List<VoceStrada>,
+        val soste: List<SosteInAuto.Sosta> = emptyList(),
+    )
 
     @Volatile var strade: Strade? = null
 
@@ -275,6 +281,12 @@ object PonteAuto {
     data class Termica(val id: String? = null, val titolo: String? = null, val primaria: Boolean = false)
 
     @Volatile var termica = Termica()
+
+    /**
+     * La ricarica fatta in viaggio di cui il telefono chiede la spesa
+     * («Quanto hai speso?», [SchermoSpesa]); `null`, niente da chiedere.
+     */
+    @Volatile var ricarica: SpesaInAuto.Ricarica? = null
 
     /** Un tasto sotto un avviso di casa: [id] torna al telefono. */
     data class TastoCasa(val id: String, val etichetta: String, val principale: Boolean)
@@ -420,6 +432,7 @@ object PonteAuto {
             "luoghi" -> {
                 luoghi = (call.argument<List<Map<String, Any?>>>("elenco") ?: emptyList()).mapNotNull(::luogo)
             }
+            "ricarica" -> ricarica = SpesaInAuto.leggi(call.arguments)
             "arrivo" -> {
                 val titolo = call.argument<String>("titolo")
                 arrivo = titolo?.let {
@@ -434,7 +447,17 @@ object PonteAuto {
             "strade" -> strade = (call.arguments as? Map<*, *>)?.let { m ->
                 val id = m["id"] as? String ?: return@let null
                 val voci = vociStrade(m["voci"])
-                if (voci.isEmpty()) null else Strade(id, m["meta"] as? String ?: "", (m["scelta"] as? Number)?.toInt() ?: 0, voci)
+                if (voci.isEmpty()) {
+                    null
+                } else {
+                    Strade(
+                        id,
+                        m["meta"] as? String ?: "",
+                        (m["scelta"] as? Number)?.toInt() ?: 0,
+                        voci,
+                        SosteInAuto.leggi(m["soste"]),
+                    )
+                }
             }
             "messaggio" -> {
                 messaggio = call.argument<String>("testo")
@@ -682,6 +705,13 @@ object PonteAuto {
 
     /** «Avvia» sulle strade: si parte con quella scelta. */
     fun avvia(id: String, indice: Int) = chiedi("avvia", mapOf("id" to id, "indice" to indice))
+
+    /**
+     * «Cambia sosta» ([SchermoSoste]): ci si ferma alla colonnina [a] e non
+     * più a [da]; il telefono ricalcola e rimanda le strade.
+     */
+    fun cambiaSosta(id: String, da: String, a: String) =
+        chiedi("cambia_sosta", mapOf("id" to id, "da" to da, "a" to a))
 
     /** Le strade come le manda il telefono (`voci`), prima di partire e in guida. */
     private fun vociStrade(voci: Any?): List<VoceStrada> = (voci as? List<*>).orEmpty().mapNotNull { v ->
@@ -1028,6 +1058,28 @@ object PonteAuto {
 
     /** L'auto ha chiesto di finire la guida (tasto sullo schermo o assistente). */
     fun fermaDallAuto() = principale.post { canale?.invokeMethod("ferma", null) }
+
+    /**
+     * La sessione dell'auto è finita (auto spenta, cavo staccato): il viaggio
+     * resta, in sosta. Non è [fermaDallAuto]: vedi
+     * `SchermoNavigazione.onStopNavigation`. Se intanto ne è già partita
+     * un'altra (l'auto che si ricollega) lo schermo c'è: niente sosta.
+     */
+    fun sessioneFinita() = principale.post { if (!inAutoAdesso) canale?.invokeMethod("sessione_finita", null) }
+
+    /** «Quanto hai speso?»: l'importo scritto sull'auto per la ricarica [i]. */
+    fun pagaRicarica(i: Int, euro: Double) {
+        ricarica = null
+        avvisa()
+        chiedi("paga_ricarica", mapOf("i" to i, "euro" to euro))
+    }
+
+    /** «Dopo»: la domanda si chiude, la stima resta. */
+    fun ricaricaDopo() {
+        ricarica = null
+        avvisa()
+        chiedi("ricarica_dopo", null)
+    }
 
     // --- La scena 3D sull'auto (Scena3dAuto) ------------------------------
 

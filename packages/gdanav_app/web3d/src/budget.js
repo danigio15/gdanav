@@ -221,3 +221,77 @@ export function tessereAvanti(lonlat, s, da, fino, { passoM = 150, margineM = 25
   }
   return out;
 }
+
+/**
+ * Le tessere davanti a chi guida senza percorso: quella sotto l'auto e quelle
+ * a uno e due chilometri nel verso di marcia ([cos], [sin] in metri della
+ * scena: est e nord). [lonLat] porta un punto della scena in gradi.
+ *
+ * «Improvvisamente non si vede più la strada.» Senza un percorso le tessere
+ * le scaricava solo MapLibre, quando le inquadrava: una andata male (la rete
+ * che manca per un momento) non si richiedeva più finché non usciva e
+ * rientrava nell'inquadratura, e sotto l'auto restava il suolo vuoto.
+ */
+export function tessereDavanti(lonLat, x, y, cos, sin, { passi = [0, 1000, 2000], z = 14 } = {}) {
+  const out = [];
+  const n = 2 ** z;
+  for (const d of passi) {
+    const [lon, lat] = lonLat(x + cos * d, y + sin * d);
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    const k = chiave(z, Math.floor(mercX(lon) * n), Math.floor(mercY(lat) * n));
+    if (!out.includes(k)) out.push(k);
+  }
+  return out;
+}
+
+/** Dopo quanto si riprova una tessera andata male: subito quella che serve adesso, con calma le lontane. */
+export const RIPROVA_SOTTO_MS = 4000;
+export const RIPROVA_VICINE_MS = 12000;
+export const RIPROVA_LONTANE_MS = 30000;
+
+/**
+ * Quali tessere cominciare a scaricare adesso, nell'ordine: prima le [vicine]
+ * (quelle che la scena costruisce, dalla più vicina all'auto), poi la
+ * [scorta] (quelle più avanti sul percorso, da tenere per quando la rete
+ * manca). Non più di [insieme] alla volta, contando quelle già in corso; una
+ * andata male aspetta, poco se è una delle prime due (sotto l'auto o subito
+ * dopo: senza di lei la strada non si vede), di più le altre.
+ */
+export function daScaricare(vicine, scorta, { ha, inCorso, fallite, ora, insieme = 3 }) {
+  const out = [];
+  let liberi = insieme - inCorso.size;
+  const prova = (k, attesa) => {
+    if (liberi <= 0 || ha(k) || inCorso.has(k) || out.includes(k)) return;
+    const quando = fallite.get(k);
+    if (quando !== undefined && ora - quando < attesa) return;
+    out.push(k);
+    liberi--;
+  };
+  vicine.forEach((k, i) => prova(k, i < 2 ? RIPROVA_SOTTO_MS : RIPROVA_VICINE_MS));
+  for (const k of scorta) prova(k, RIPROVA_LONTANE_MS);
+  return out;
+}
+
+/**
+ * I tratti del percorso, in metri dalla partenza, dove la scena 3D non c'è:
+ * fra [da] e [a], a passi di [passo], dove [dentro] (il punto è in una
+ * tessera che si disegna) dice di no. Un buco più corto di [minimo] non
+ * conta (il bordo fra due tessere). I confini stanno su una griglia fissa,
+ * così andando avanti i tratti non cambiano a ogni metro.
+ */
+export function buchiDelPercorso(puntoA, dentro, da, a, { passo = 40, minimo = 200 } = {}) {
+  const out = [];
+  let inizio = null;
+  const chiudi = (fine) => {
+    if (inizio !== null && fine - inizio >= minimo) out.push([inizio, fine]);
+    inizio = null;
+  };
+  const primo = Math.floor(da / passo) * passo;
+  for (let v = Math.max(0, primo); v <= a; v += passo) {
+    const [x, y] = puntoA(v);
+    if (dentro(x, y)) chiudi(v);
+    else inizio ??= v;
+  }
+  chiudi(Math.min(a, Math.ceil(a / passo) * passo));
+  return out;
+}

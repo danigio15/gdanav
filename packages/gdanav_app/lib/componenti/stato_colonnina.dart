@@ -93,3 +93,11 @@ class BadgePotenza extends StatelessWidget {
     );
   }
 }
+
+/// Una colonnina fra cui scegliere, in una riga: «Al km 118 · 150 kW ·
+/// 2 libere su 4». La stessa sul telefono e sull'auto.
+String rigaAlternativa(AlternativaSosta a) {
+  final c = a.colonnina;
+  final stato = c.disponibilita.nota ? ' · ${testoDisponibilita(c.disponibilita)}' : '';
+  return 'Al km ${(c.distanzaM / 1000).round()} · ${c.potenzaKw.round()} kW$stato';
+}

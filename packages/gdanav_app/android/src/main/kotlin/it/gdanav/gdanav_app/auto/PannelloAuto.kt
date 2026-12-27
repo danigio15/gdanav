@@ -429,40 +429,69 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
             }
         }
         val larghezzaRiga = larghezzaDi(pezzi.size, pezzi.sumOf { it.first.toDouble() }.toFloat())
-        // La sosta di ricarica; in autostrada, senza sosta, la prossima area
-        // di servizio.
-        val sosta = c.sostaNome?.let { nome ->
-            listOfNotNull(
-                "⚡ $nome",
-                c.sostaKm?.let { "${it.roundToInt()} km" },
-                c.sostaBatteria?.let { "arrivi col ${it.roundToInt()}%" },
-            ).joinToString(" · ")
-        } ?: c.areaTesto
+        // La sosta di ricarica programmata, su due righe: sopra, grande,
+        // fra quanti chilometri («a nessuna parte mi dice fra quanti km c'è
+        // la sosta programmata»: stava in fondo a una riga piccola e grigia,
+        // dopo il nome, e guidando non si leggeva); sotto, piccolo, dove.
+        val sostaTitolo = c.sostaNome?.let {
+            c.sostaKm?.let { km -> "⚡ Sosta fra ${distanza(km.coerceAtLeast(0.0) * 1000)}" } ?: "⚡ Sosta"
+        }
+        val sostaArrivo = if (sostaTitolo == null) null else c.sostaBatteria?.let { "arrivi col ${it.roundToInt()}%" }
+        // In autostrada, senza una sosta, la prossima area di servizio: una
+        // riga sola, piccola come prima.
+        val sosta = if (sostaTitolo == null) c.areaTesto else c.sostaNome
+        val titoloPaint = font(20f, colore = Color.rgb(134, 239, 172))
+        val arrivoPaint = font(14f, grassetto = false, colore = muto)
+        val larghezzaTitolo = sostaTitolo?.let { t ->
+            titoloPaint.measureText(t) + (sostaArrivo?.let { arrivoPaint.measureText(it) + dp(10f) } ?: 0f)
+        } ?: 0f
         // Larga quanto la riga (e il pedaggio sopra, se c'è), mai più dello
         // spazio libero; la sosta, se è più lunga, si accorcia.
         val sopraPaint = font(14f, colore = ambra)
         val larghezzaSopra = pedaggioSopra?.let { sopraPaint.measureText(it) } ?: 0f
-        val w = (maxOf(if (pezzi.isEmpty()) sosta?.let { piccolo.measureText(it) } ?: dp(220f) else larghezzaRiga, larghezzaSopra) + p * 2)
-            .coerceAtMost(a.width() - margine * 2)
-        // Solo la sosta (in guida il resto sta nella scheda dell'arrivo): una
-        // riga sola, senza quella vuota sotto.
+        val larghezzaTesta = when {
+            sostaTitolo == null -> larghezzaSopra
+            pedaggioSopra != null -> larghezzaTitolo + dp(14f) + larghezzaSopra
+            else -> larghezzaTitolo
+        }
+        val w = (maxOf(
+            if (pezzi.isEmpty()) sosta?.let { piccolo.measureText(it) } ?: dp(220f) else larghezzaRiga,
+            larghezzaTesta,
+        ) + p * 2).coerceAtMost(a.width() - margine * 2)
+        // Solo la sosta (in guida il resto sta nella scheda dell'arrivo):
+        // senza la riga vuota sotto.
         val hRiga = if (pezzi.isEmpty()) dp(10f) else dp(54f)
+        val hTitolo = if (sostaTitolo != null) dp(26f) else 0f
         val hSosta = if (sosta != null || pedaggioSopra != null) dp(24f) else 0f
-        val h = hRiga + hSosta
+        val h = hRiga + hTitolo + hSosta
 
         // Dove: in basso a sinistra, sopra la capsula del tachimetro.
         val x = a.left + margine
         val basso = tachimetro?.let { it.top - dp(8f) } ?: (a.bottom - margine)
         val box = RectF(x, basso - h, x + w, basso)
         canvas.drawRoundRect(box, dp(18f), dp(18f), sfondoScheda)
-        // La riga di sopra: la sosta a sinistra e il pedaggio a destra, o il
-        // pedaggio da solo a sinistra.
-        val ySopra = box.top + dp(19f)
-        pedaggioSopra?.let {
+        // In testa, se c'è una sosta programmata: «Sosta fra 121 km», grande
+        // e verde, e accanto con quanta batteria ci si arriva; il pedaggio,
+        // se non sta nella riga, a destra.
+        sostaTitolo?.let { t ->
+            val yTitolo = box.top + dp(27f)
+            val spazioTitolo = w - p * 2 - if (pedaggioSopra != null) larghezzaSopra + dp(14f) else 0f
+            val scritto = taglia(titoloPaint, t, spazioTitolo)
+            canvas.drawText(scritto, box.left + p, yTitolo, titoloPaint)
+            val dopo = box.left + p + titoloPaint.measureText(scritto) + dp(10f)
+            sostaArrivo?.let {
+                if (dopo + arrivoPaint.measureText(it) <= box.left + p + spazioTitolo) canvas.drawText(it, dopo, yTitolo, arrivoPaint)
+            }
+            pedaggioSopra?.let { canvas.drawText(it, box.right - p - larghezzaSopra, yTitolo, sopraPaint) }
+        }
+        // La riga piccola: il nome della sosta, o la prossima area di
+        // servizio; senza una sosta, il pedaggio a destra o da solo.
+        val ySopra = box.top + hTitolo + dp(19f)
+        if (sostaTitolo == null) pedaggioSopra?.let {
             canvas.drawText(it, if (sosta != null) box.right - p - larghezzaSopra else box.left + p, ySopra, sopraPaint)
         }
         sosta?.let {
-            val resta = w - p * 2 - if (pedaggioSopra != null) larghezzaSopra + dp(12f) else 0f
+            val resta = w - p * 2 - if (sostaTitolo == null && pedaggioSopra != null) larghezzaSopra + dp(12f) else 0f
             val t = taglia(piccolo, it, resta)
             canvas.drawText(t, box.left + p, ySopra, piccolo)
         }

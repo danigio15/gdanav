@@ -114,6 +114,7 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
         sincronizzaNavigazione()
         mostraAvvisoCasa()
         avvisaPermessoMusica()
+        chiediLaSpesa()
         // Il modello si rifà solo se cambia quello che mostra: l'auto concede
         // pochi aggiornamenti.
         val ora = firma()
@@ -310,6 +311,22 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
         screenManager.push(SchermoStrade(carContext))
     }
 
+    /** Le domande sulla spesa già aperte ([SchermoSpesa]), vedi [SpesaInAuto.chiave]. */
+    private val speseChieste = mutableSetOf<String>()
+
+    /**
+     * Finita una ricarica in viaggio, da fermi: «Quanto hai speso?» sopra la
+     * mappa, una volta; e una sopra il riepilogo dell'arrivo, se manca ancora.
+     */
+    private fun chiediLaSpesa() {
+        val r = PonteAuto.ricarica ?: return
+        val davanti = screenManager.top
+        val allArrivo = davanti is SchermoRiepilogoArrivo
+        if (!SpesaInAuto.daAprire(r, speseChieste, PonteAuto.daFermi(), davanti === this || allArrivo, allArrivo)) return
+        speseChieste.add(SpesaInAuto.chiave(r, allArrivo))
+        screenManager.push(SchermoSpesa(carContext, r))
+    }
+
     /** La proposta dell'auto termica già aperta ([SchermoTermica]). */
     private var termicaMostrata: String? = null
 
@@ -374,8 +391,19 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
             }
         }
         navigazione.setNavigationManagerCallback(object : NavigationManagerCallback {
+            /* Lo chiede Android Auto: un'altra app che naviga, «interrompi
+             * la navigazione» all'assistente. Ma la libreria lo chiama da sé
+             * anche quando la sessione finisce (auto spenta, cavo staccato),
+             * se si stava navigando: e lì il viaggio si annullava. «Se mi
+             * fermo all'autogrill scompare il percorso alla ripartenza, e
+             * anche il pedaggio», e con lui la ricarica fatta lì. A sessione
+             * finita non è una richiesta: il viaggio resta, in sosta
+             * ([onDestroy], `PonteAuto.sessioneFinita`). Si guarda un giro
+             * dopo, quando la fine della sessione è arrivata a tutti. */
             override fun onStopNavigation() {
-                PonteAuto.fermaDallAuto()
+                filo.post {
+                    if (lifecycle.currentState != Lifecycle.State.DESTROYED) PonteAuto.fermaDallAuto()
+                }
             }
 
             // La prova di guida (NF-7): il revisore la accende da fermo, e il
@@ -464,6 +492,8 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
         MusicaInAuto.fineSessione()
         // Finita la sessione in auto finisce anche la prova di guida.
         PonteAuto.fineProva()
+        // E il viaggio, se c'è, va in sosta: non si annulla (vedi onStopNavigation).
+        PonteAuto.sessioneFinita()
         if (navigando) navigazione.navigationEnded()
         navigando = false
     }
