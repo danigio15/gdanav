@@ -57,6 +57,14 @@ export const STRATI_SOSTITUITI = [
  * quel pezzo (la scrive `principale.js`).
  */
 export const SORGENTE_OLTRE = 'gdanav-3d-oltre';
+/**
+ * La strada di ripiego: una striscia d'asfalto piatta sotto il percorso, dove
+ * la scena 3D non c'è (la scrive `scriviRipiego` in `principale.js`).
+ */
+export const SORGENTE_RIPIEGO = 'gdanav-3d-ripiego';
+/** Larga come una carreggiata: undici metri, in pixel allo zoom 14 e al 22 (alle nostre latitudini). */
+const LARGO_RIPIEGO = ['interpolate', ['exponential', 2], ['zoom'], 14, 3.2, 22, 818];
+
 const STRATI_OLTRE = ['percorso-alone', 'percorso-bordo', 'percorso', 'code', 'percorso-frecce'];
 const LARGO_OLTRE = 0.32;
 
@@ -116,6 +124,17 @@ export function adattaStile(stile, { notte = false, corsie = false } = {}) {
     }
     if (l.id === 'luoghi' && l.layout) l.layout['text-pitch-alignment'] = 'viewport';
     layers.push(l);
+    // Sotto il primo strato del percorso che continua oltre il 3D.
+    if (STRATI_OLTRE.includes(l.id) && l.source === 'gdanav-percorso' && !layers.some((x) => x.id === 'strada-ripiego')) {
+      layers.push({
+        id: 'strada-ripiego',
+        type: 'line',
+        source: SORGENTE_RIPIEGO,
+        minzoom: ZOOM_3D,
+        layout: { 'line-cap': 'butt', 'line-join': 'round' },
+        paint: { 'line-color': t.asfaltoGrande, 'line-width': LARGO_RIPIEGO },
+      });
+    }
     if (STRATI_OLTRE.includes(l.id) && (l.source === 'gdanav-percorso' || l.source === 'gdanav-code')) {
       const oltre = JSON.parse(JSON.stringify(l));
       oltre.id = `${l.id}-oltre`;
@@ -134,6 +153,7 @@ export function adattaStile(stile, { notte = false, corsie = false } = {}) {
   }
   if (s.sources?.['gdanav-percorso']) {
     s.sources[SORGENTE_OLTRE] = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
+    s.sources[SORGENTE_RIPIEGO] = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
   }
   // Nella vista «Corsie» la telecamera è bassa e vicina (zoom fino a 20,6,
   // inclinata): MapLibre chiedeva a TomTom le tessere del traffico fino allo

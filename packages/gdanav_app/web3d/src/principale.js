@@ -7,7 +7,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import * as THREE from 'three';
 import codiceLavoratore from 'gdanav:lavoratore';
-import { BUDGET, daDisegnare, pianoTessere, tessereAvanti } from './budget.js';
+import { BUDGET, buchiDelPercorso, daDisegnare, daScaricare, pianoTessere, tessereAvanti, tessereDavanti } from './budget.js';
 import { intervalloPerLaSonda, livelloDiCarico, rapportoPixel, resocontoDelRitmo, RESOCONTO_MS, Ritmo, valutaPrestazioni, valutaWebgl } from './capacita.js';
 import { chiave as chiaveTessera, codaDi, daChiave, mercPerMetro, latDaMerc, lonDaMerc, marginiAiLati, semaforoDiUnAltroPiano, zoomPerLoSpazio } from './geo.js';
 import { senzaMaschereDeiNascosti } from './maschere.js';
@@ -36,7 +36,7 @@ import {
 } from './percorso.js';
 import { BIT_OMBRA, BIT_OMBRA_PONTE, Scena } from './scena.js';
 import { dallaScorta, nellaScorta } from './scorte.js';
-import { SORGENTE_OLTRE, STRATO_3D, ZOOM_3D, adattaStile, filtroNomi } from './stile3d.js';
+import { SORGENTE_OLTRE, SORGENTE_RIPIEGO, STRATO_3D, ZOOM_3D, adattaStile, filtroNomi } from './stile3d.js';
 import { tavolozza } from './tavolozza.js';
 import { asfaltoDelleCorsie, corsiaDellAuto, corsieLungoIlPercorso, zoomCorsie, zoomCorsieInAuto, ZOOM_DI_PARTENZA_IN_AUTO, IndiceCorsie, preparaCorsie, riquadroCorsie, riquadroLonLat, tessereConCorsieVere } from './corsie.js';
 import { PASSO_TINTA_M, PASSO_TRAFFICO_M, codeLungoIlPercorso, trafficoSulleVie, trattiDelPercorso, uniscIlFlusso } from './traffico.js';
@@ -178,6 +178,8 @@ const S = {
   /** Quelle che si stanno scaricando, e quelle andate male: `chiave → ms`. */
   scaricando: new Set(),
   scaricoFallito: new Map(),
+  /** Le tessere più avanti sul percorso, scaricate per quando manca la rete (vedi `precarica`). */
+  scorta: new Set(),
   /** Gli edifici chiesti all'app prima di servire: `chiave → ms` (vedi [chiediEdificiPrima]). */
   edificiChiesti: new Map(),
   /** Gli edifici di Overture dall'app, per tessera: `{dati, quando}` (dati null: non ci sono). */
@@ -808,6 +810,8 @@ function alloStile() {
   // segnaposto di ogni navigatore): un cartello non la copre mai.
   if (!m.getLayer(STRATO_AUTO)) m.addLayer(stratoAuto());
   S.stileCaricato = true;
+  // Lo stile nuovo ha le sorgenti vuote: la strada di ripiego si riscrive.
+  ripiego.firma = null;
   for (const [id, dati] of S.sorgenti) scriviSorgente(id, sulSuolo(id, dati));
   aggiornaIo(true);
   const coda = S.coda;
@@ -1243,7 +1247,7 @@ function tieniGrezze() {
   if (S.grezze.size <= GREZZE_TENUTE) return;
   for (const k of [...S.grezze.keys()]) {
     if (S.grezze.size <= GREZZE_TENUTE) break;
-    if (!S.avanti.has(k)) S.grezze.delete(k);
+    if (!S.avanti.has(k) && !S.scorta.has(k)) S.grezze.delete(k);
   }
 }
 
@@ -1261,7 +1265,25 @@ const PRECARICA_M = 3000;
 const PRECARICA_S = 90;
 const PRECARICA_AL_PIU_M = 6000;
 const PRECARICA_INSIEME = 3;
-const RIPROVA_SCARICO_MS = 30000;
+/*
+ * «Improvvisamente non si vede più la strada.» In galleria, o dove il
+ * telefono non prende, le tessere davanti non arrivavano: finite quelle già
+ * scaricate (tre chilometri, sei in autostrada) la strada del 3D finiva, e
+ * restava la linea sottile del percorso sul suolo vuoto. Tre cose:
+ *  - la scorta: le tessere del percorso fino a [SCORTA_M] si scaricano prima
+ *    (solo scaricate: la scena le costruisce quando ci si arriva), così un
+ *    tratto senza rete lungo si passa con la strada;
+ *  - uno scarico che non risponde si lascia dopo [SCARICO_AL_PIU_MS] (prima
+ *    restava appeso, e con tre appesi non se ne chiedevano altri), e quello
+ *    che serve subito si riprova dopo pochi secondi, non dopo trenta;
+ *  - senza percorso, la tessera sotto l'auto e le due davanti si chiedono
+ *    anche da qui (vedi `tessereDavanti`), non solo quando MapLibre le
+ *    inquadra.
+ * E dove la scena proprio non c'è, sotto il percorso si stende una strada
+ * semplice (vedi [scriviRipiego]).
+ */
+const SCORTA_M = 15000;
+const SCARICO_AL_PIU_MS = 12000;
 
 function indirizzoTessere() {
   const src = S.mappa?.getSource?.('openmaptiles');
@@ -1272,25 +1294,38 @@ function indirizzoTessere() {
 function precarica() {
   const p = S.percorso;
   const s = S.auto?.s;
-  if (!p?.linea || !Number.isFinite(s)) {
+  let vicine = [];
+  let scorta = [];
+  if (p?.linea && Number.isFinite(s)) {
+    const fino = Math.min(PRECARICA_AL_PIU_M, Math.max(PRECARICA_M, (moto.velocita ?? 0) * PRECARICA_S));
+    vicine = tessereAvanti(p.lonlat, p.linea.s, s - 200, fino + 200);
+    const gia = new Set(vicine);
+    scorta = tessereAvanti(p.lonlat, p.linea.s, s + fino, SCORTA_M - fino, { margineM: 0 }).filter((k) => !gia.has(k));
+    S.avanti = gia;
+  } else {
     if (S.avanti.size) S.avanti = new Set();
-    return;
+    // Senza percorso: sotto l'auto e davanti, nel verso in cui va.
+    if (S.auto && S.origine && Number.isFinite(S.auto.dir)) {
+      vicine = tessereDavanti((x, y) => S.origine.lonLat(x, y), S.auto.x, S.auto.y, Math.cos(S.auto.dir), Math.sin(S.auto.dir));
+    }
   }
-  const fino = Math.min(PRECARICA_AL_PIU_M, Math.max(PRECARICA_M, (moto.velocita ?? 0) * PRECARICA_S));
-  const chiavi = tessereAvanti(p.lonlat, p.linea.s, s - 200, fino + 200);
-  S.avanti = new Set(chiavi);
+  S.scorta = new Set([...scorta, ...(S.avanti.size ? [] : vicine)]);
   const modello = indirizzoTessere();
   if (!modello || typeof fetch !== 'function') return;
-  const ora = performance.now();
+  const chiavi = daScaricare(vicine, scorta, {
+    ha: (k) => S.grezze.has(k),
+    inCorso: S.scaricando,
+    fallite: S.scaricoFallito,
+    ora: performance.now(),
+    insieme: PRECARICA_INSIEME,
+  });
   for (const k of chiavi) {
-    if (S.scaricando.size >= PRECARICA_INSIEME) break;
-    if (S.grezze.has(k) || S.scaricando.has(k)) continue;
-    const fallita = S.scaricoFallito.get(k);
-    if (fallita && ora - fallita < RIPROVA_SCARICO_MS) continue;
     const { z, x, y } = daChiave(k);
     const url = modello.replace('{z}', z).replace('{x}', x).replace('{y}', y);
     S.scaricando.add(k);
-    fetch(url)
+    const basta = typeof AbortController === 'function' ? new AbortController() : null;
+    const sveglia = basta ? setTimeout(() => basta.abort(), SCARICO_AL_PIU_MS) : null;
+    fetch(url, basta ? { signal: basta.signal } : undefined)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
       .then((b) => {
         S.scaricoFallito.delete(k);
@@ -1299,10 +1334,53 @@ function precarica() {
       })
       .catch(() => S.scaricoFallito.set(k, performance.now()))
       .finally(() => {
+        if (sveglia) clearTimeout(sveglia);
         S.scaricando.delete(k);
         pianificaPresto();
       });
   }
+}
+
+// Tornata la rete, quello che era andato male si richiede subito.
+window.addEventListener('online', () => {
+  S.scaricoFallito.clear();
+  pianificaPresto();
+});
+
+/*
+ * La strada di ripiego. Dove il percorso passa e la scena 3D non c'è (la
+ * tessera non è arrivata, o non si è costruita), le strade non le disegna
+ * nessuno: sopra lo zoom del 3D quelle piatte di MapLibre sono spente. Lì
+ * sotto il percorso si stende una striscia d'asfalto piatta (lo strato
+ * `strada-ripiego` in `stile3d.js`): chi guida vede sempre una strada sotto
+ * la linea. Compare solo se il buco dura più di [RIPIEGO_DOPO_MS] (all'avvio
+ * la scena ci mette un momento), e se ne va quando la scena arriva.
+ */
+const RIPIEGO_DOPO_MS = 1500;
+let ripiego = { firma: '', da: null };
+
+function scriviRipiego() {
+  const p = S.percorso;
+  const s = S.auto?.s;
+  let buchi = [];
+  if (p?.linea && Number.isFinite(s) && S.mappa.getZoom() >= ZOOM_3D) {
+    const quadri = [...(S.disegnate ?? [])].map((k) => S.costruite.get(k)).filter(Boolean);
+    const dentro = (x, y) => quadri.some((c) => Math.abs(x - c.cx) <= c.lato / 2 + 30 && Math.abs(y - c.cy) <= c.lato / 2 + 30);
+    const avanti = S.corsie ? FINESTRA_AVANTI_CORSIE : FINESTRA_AVANTI;
+    buchi = buchiDelPercorso((v) => p.linea.a(v), dentro, Math.max(0, s - FINESTRA_DIETRO), Math.min(p.linea.lunghezza, s + avanti));
+  }
+  const ora = performance.now();
+  if (!buchi.length) ripiego.da = null;
+  else ripiego.da ??= ora;
+  const mostra = buchi.length && ora - ripiego.da >= RIPIEGO_DOPO_MS ? buchi : [];
+  // Con la lunghezza del percorso davanti: un percorso nuovo è un'altra strada.
+  const firma = mostra.length ? `${Math.round(p.linea.lunghezza)}: ${mostra.map(([a, b]) => `${a}-${b}`).join(' ')}` : '';
+  if (firma === ripiego.firma) return;
+  ripiego.firma = firma;
+  scriviSorgente(SORGENTE_RIPIEGO, {
+    type: 'FeatureCollection',
+    features: mostra.map(([a, b]) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pezzoDi(p, a, b) } })),
+  });
 }
 
 /*
@@ -1418,6 +1496,7 @@ function pianifica() {
   }
   S.disegnate = disegno.si;
   for (const k of S.costruite.keys()) scena.mostraTessera(k, disegno.si.has(k));
+  scriviRipiego();
   if (lavoratore) chiediEdificiPrima(piano.richieste);
   if (S.lavoro || !lavoratore) return;
   let prossima = piano.richieste[0];

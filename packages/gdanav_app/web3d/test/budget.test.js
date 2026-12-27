@@ -140,3 +140,58 @@ test('le tessere che il percorso attraversa davanti, in ordine, con quella accan
   assert.ok(tessereAvanti(lonlat, s, 9000, 50000, { margineM: 0 }).every((c) => Number(c.split('/')[1]) <= Math.floor(mercX(9.1 + 10000 / gradoLon) * n)));
   assert.deepEqual(tessereAvanti([], [], 0, 1000), []);
 });
+
+// ─── «Improvvisamente non si vede più la strada» ─────────────────────────
+
+test('senza percorso si chiedono la tessera sotto l’auto e quelle davanti, una volta sola', async () => {
+  const { tessereDavanti } = await import('../src/budget.js');
+  // Una scena finta: un grado ogni centomila metri, dal punto (12, 42).
+  const lonLat = (x, y) => [12 + x / 100000, 42 + y / 100000];
+  const fermo = tessereDavanti(lonLat, 0, 0, 1, 0, { passi: [0, 10, 20] });
+  assert.equal(fermo.length, 1, 'tre punti nella stessa tessera: una chiave');
+  const est = tessereDavanti(lonLat, 0, 0, 1, 0);
+  assert.equal(est[0], fermo[0], 'la prima è quella sotto l’auto');
+  assert.ok(est.length >= 2, 'a due chilometri si è in un’altra tessera');
+  const [, x0] = est[0].split('/').map(Number);
+  const [, x1] = est.at(-1).split('/').map(Number);
+  assert.ok(x1 > x0, 'andando a est le tessere crescono in x');
+  assert.deepEqual(tessereDavanti(() => [NaN, NaN], 0, 0, 1, 0), [], 'senza un posto, niente');
+});
+
+test('gli scarichi: prima le vicine, poi la scorta, tre alla volta', async () => {
+  const { daScaricare } = await import('../src/budget.js');
+  const base = { ha: () => false, inCorso: new Set(), fallite: new Map(), ora: 100000 };
+  assert.deepEqual(daScaricare(['a', 'b'], ['c', 'd', 'e'], base), ['a', 'b', 'c']);
+  assert.deepEqual(daScaricare(['a', 'b'], ['c'], { ...base, ha: (k) => k === 'a' }), ['b', 'c'], 'quella che c’è non si richiede');
+  assert.deepEqual(daScaricare(['a', 'b', 'c'], ['d'], { ...base, inCorso: new Set(['a', 'x']) }), ['b'], 'due in corso: resta un posto');
+  assert.deepEqual(daScaricare(['a'], ['a', 'b'], base), ['a', 'b'], 'una chiave due volte si chiede una volta');
+});
+
+test('una tessera andata male: quella sotto l’auto si riprova dopo pochi secondi, le lontane dopo trenta', async () => {
+  const { daScaricare, RIPROVA_SOTTO_MS, RIPROVA_VICINE_MS, RIPROVA_LONTANE_MS } = await import('../src/budget.js');
+  const fallite = new Map([
+    ['sotto', 0],
+    ['terza', 0],
+    ['lontana', 0],
+  ]);
+  const chi = (ora) => daScaricare(['sotto', 'dopo', 'terza'], ['lontana'], { ha: (k) => k === 'dopo', inCorso: new Set(), fallite, ora });
+  assert.deepEqual(chi(RIPROVA_SOTTO_MS - 1), [], 'appena fallite, nessuna');
+  assert.deepEqual(chi(RIPROVA_SOTTO_MS), ['sotto']);
+  assert.deepEqual(chi(RIPROVA_VICINE_MS), ['sotto', 'terza']);
+  assert.deepEqual(chi(RIPROVA_LONTANE_MS), ['sotto', 'terza', 'lontana']);
+  assert.ok(RIPROVA_SOTTO_MS <= 5000, 'la strada sotto l’auto non aspetta mezzo minuto');
+});
+
+test('i buchi del percorso: dove la scena non c’è, e non il bordo fra due tessere', async () => {
+  const { buchiDelPercorso } = await import('../src/budget.js');
+  // Un percorso dritto verso est; la scena c'è fino a 1000 m e da 3000 m.
+  const puntoA = (v) => [v, 0];
+  const dentro = (x) => x <= 1000 || x >= 3000;
+  assert.deepEqual(buchiDelPercorso(puntoA, dentro, 0, 6000), [[1040, 3000]]);
+  assert.deepEqual(buchiDelPercorso(puntoA, () => true, 0, 6000), [], 'con la scena dappertutto, nessuno');
+  assert.deepEqual(buchiDelPercorso(puntoA, () => false, 500, 2000), [[480, 2000]], 'senza scena, tutto il tratto');
+  // Ottanta metri scoperti fra due tessere non sono un buco.
+  assert.deepEqual(buchiDelPercorso(puntoA, (x) => x < 1000 || x > 1080, 0, 3000), []);
+  // Andando avanti di dieci metri i confini non cambiano: stanno sulla griglia.
+  assert.deepEqual(buchiDelPercorso(puntoA, dentro, 10, 6000), buchiDelPercorso(puntoA, dentro, 30, 6000));
+});
