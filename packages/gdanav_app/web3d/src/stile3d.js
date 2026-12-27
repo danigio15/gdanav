@@ -78,6 +78,18 @@ export function adattaStile(stile, { notte = false, corsie = false } = {}) {
   const t = tavolozza(notte, corsie);
   const s = JSON.parse(JSON.stringify(stile));
   const layers = [];
+  // La strada di ripiego, una volta sola (vedi [SORGENTE_RIPIEGO]).
+  const ripiego = () => {
+    if (!s.sources?.['gdanav-percorso'] || layers.some((x) => x.id === 'strada-ripiego')) return;
+    layers.push({
+      id: 'strada-ripiego',
+      type: 'line',
+      source: SORGENTE_RIPIEGO,
+      minzoom: ZOOM_3D,
+      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-color': t.asfaltoGrande, 'line-width': LARGO_RIPIEGO },
+    });
+  };
   for (const l of s.layers) {
     // In 3D niente nomi di negozi, bar e uffici: guidando sono rumore. Restano
     // i nomi delle strade, e i punti di GdANav (colonnine, distributori,
@@ -101,6 +113,9 @@ export function adattaStile(stile, { notte = false, corsie = false } = {}) {
       l.paint['text-halo-color'] = notte ? t.sfondo : '#FFFFFF';
     }
     if (l.id === 'nomi-strade') {
+      // Lo strato 3D si infila qui, prima dei nomi: la striscia gli sta
+      // subito sotto, che il nastro del percorso (che è del 3D) le passi sopra.
+      ripiego();
       // Né i ponti (i loro nomi li scrive il 3D sull'impalcato) né le
       // gallerie (il nome finirebbe sopra quello che le copre).
       l.filter = filtroNomi([], corsie);
@@ -124,17 +139,9 @@ export function adattaStile(stile, { notte = false, corsie = false } = {}) {
     }
     if (l.id === 'luoghi' && l.layout) l.layout['text-pitch-alignment'] = 'viewport';
     layers.push(l);
-    // Sotto il primo strato del percorso che continua oltre il 3D.
-    if (STRATI_OLTRE.includes(l.id) && l.source === 'gdanav-percorso' && !layers.some((x) => x.id === 'strada-ripiego')) {
-      layers.push({
-        id: 'strada-ripiego',
-        type: 'line',
-        source: SORGENTE_RIPIEGO,
-        minzoom: ZOOM_3D,
-        layout: { 'line-cap': 'butt', 'line-join': 'round' },
-        paint: { 'line-color': t.asfaltoGrande, 'line-width': LARGO_RIPIEGO },
-      });
-    }
+    // Senza i nomi delle strade lo strato 3D sta in cima: basta che la
+    // striscia venga prima del percorso.
+    if (STRATI_OLTRE.includes(l.id) && l.source === 'gdanav-percorso') ripiego();
     if (STRATI_OLTRE.includes(l.id) && (l.source === 'gdanav-percorso' || l.source === 'gdanav-code')) {
       const oltre = JSON.parse(JSON.stringify(l));
       oltre.id = `${l.id}-oltre`;
