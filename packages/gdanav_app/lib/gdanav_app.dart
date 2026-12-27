@@ -296,6 +296,9 @@ Future<GdanavApp> preparaGdanav({
   if (dimostrazione != null || await haPosizione()) posizione.avvia();
   // Le segnalazioni servono anche con l'app aperta solo sull'auto.
   segnalazioni.avvia();
+  // Un viaggio lasciato a metà (l'app chiusa da Android durante una sosta)
+  // si riprende da dove si è: vedi `ViaggioInCorso`. Non nella dimostrazione.
+  if (dimostrazione == null) unawaited(guida.riprendiIlViaggioSalvato());
   // Lo schermo dell'auto: solo dove Android Auto è di GdANav.
   PonteAuto? ponteAuto;
   if (conLAuto) {

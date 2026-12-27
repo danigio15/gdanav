@@ -431,6 +431,13 @@ class Archivio {
 
   /// I viaggi pianificati di GdANav da sola, come JSON (dentro GdAHome
   /// stanno nella casa).
+  /// Il viaggio che si sta facendo (`ViaggioInCorso`), per ritrovarlo se
+  /// l'app viene chiusa durante una sosta; `null`, nessuno.
+  Future<String?> viaggioInCorso() => _p.read(key: 'viaggio_in_corso');
+
+  Future<void> salvaViaggioInCorso(String? json) =>
+      json == null ? _p.delete(key: 'viaggio_in_corso') : _p.write(key: 'viaggio_in_corso', value: json);
+
   Future<String?> viaggiPianificati() => _p.read(key: _viaggiPianificati);
 
   Future<void> salvaViaggiPianificati(String testo) => _p.write(key: _viaggiPianificati, value: testo);

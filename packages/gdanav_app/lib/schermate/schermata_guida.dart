@@ -351,6 +351,8 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                       onSi: () => _avvisi!.rispondi(s, true),
                       onNo: () => _avvisi!.rispondi(s, false),
                     ),
+                  // L'auto è spenta a viaggio aperto: si aspetta la ripartenza.
+                  if (g.inSosta) InSosta(onRiprendi: g.riprendi),
                   if (g.proposta case final testo?) _Proposta(testo: testo, onSi: g.ricalcolaOra, onNo: g.lasciaCosi),
                   // Finita una ricarica per strada: quanto si è speso.
                   if (g.daChiedere case final i? when i < g.ricaricheInViaggio.length)
@@ -1233,6 +1235,46 @@ class _Proposta extends StatelessWidget {
               FilledButton(onPressed: onSi, child: const Text('Ricalcola')),
               const SizedBox(width: 6),
               OutlinedButton(onPressed: onNo, child: const Text('No')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Il viaggio in sosta: l'auto è spenta (all'autogrill, alla colonnina) e il
+/// percorso aspetta. Riparte da sé con l'auto; «Riprendi» per chi continua
+/// col telefono.
+class InSosta extends StatelessWidget {
+  const InSosta({super.key = const Key('in-sosta'), required this.onRiprendi});
+
+  final VoidCallback onRiprendi;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Vetro(
+        raggio: 20,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+          child: Row(
+            children: [
+              const Icon(Icons.local_parking),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('In sosta', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    Text('Il viaggio riparte quando riparti.', style: t.bodySmall),
+                  ],
+                ),
+              ),
+              FilledButton(onPressed: onRiprendi, child: const Text('Riprendi')),
             ],
           ),
         ),

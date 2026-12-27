@@ -429,6 +429,24 @@ class GestoreViaggio extends ChangeNotifier {
     return pianifica(tutte.last, conScelte: tappe.isEmpty);
   }
 
+  /// Un viaggio lasciato a metà che si riprende (`ViaggioInCorso`): la meta
+  /// con le sue tappe, il distributore e le soste scelte, da dove si è.
+  Future<void> riprendi(
+    Luogo destinazione, {
+    List<Luogo> tappe = const [],
+    Luogo? distributore,
+    Iterable<String> obbligate = const [],
+  }) {
+    this.obbligate
+      ..clear()
+      ..addAll(obbligate);
+    tappa = distributore;
+    this.tappe
+      ..clear()
+      ..addAll(tappe);
+    return pianifica(destinazione);
+  }
+
   /// Quanto ci vuole da [da] (o da dove si è) passando per [per], senza
   /// toccare il viaggio aperto: per i viaggi pianificati. Con TomTom i tempi
   /// sono quelli del traffico di adesso. `null` se non si può calcolare.
