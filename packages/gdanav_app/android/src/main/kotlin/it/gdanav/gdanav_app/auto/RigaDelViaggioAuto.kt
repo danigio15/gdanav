@@ -89,8 +89,8 @@ object RigaDelViaggioAuto {
      * più corta; vuota se non c'è niente da dire.
      *
      * - larga: «9 min + 5 min di traffico · 🔋 41% · arrivo 38% · 155 km · ☀ 21° · ~1,05 € pedaggio · ⛽ Colle Est 12 km»
-     * - stretta: «🔋 41% → 38% · 155 km · ⛽ 12 km · ☀ 21° · ~1,05 €»
-     * - più stretta: «41%→38% · 155 km · ⛽ 12 km · 21° · ~1,05 €»
+     * - stretta: «🔋 41% → 38% · 155 km · ⛽ area a 12 km · ☀ 21° · ~1,05 €»
+     * - più stretta: «41%→38% · 155 km · ⛽ area 12 km · 21° · ~1,05 €»
      * - la più corta: «41%→38% 155km ⛽12km 21° ~1,05€»
      *
      * [pedaggioLungo] è quello della scheda («~1,05 € pedaggio»),
@@ -198,13 +198,22 @@ object RigaDelViaggioAuto {
             autonomiaKm?.let { pezzo(Tratto("$circa${it.roundToInt()}${spazio}km")) }
         }
         // La prossima area di servizio: col nome nella riga lunga, in fondo,
-        // «⛽ GPL Colle Est 12 km»; nelle altre il simbolo e i km, «⛽ 12 km»,
+        // «⛽ GPL Colle Est 12 km»; nelle altre il simbolo, «area» e i km,
         // subito dopo la batteria. Lì la scheda è stretta e Android Auto
         // taglia la coda coi puntini: si perdono il meteo e il pedaggio, non
         // l'area, che è stata chiesta apposta.
+        //
+        // Dal campo, con la foto della scheda: «che significa il flash? non si
+        // capisce nulla». «⚡ 36 km» da solo non dice se è una sosta da fare,
+        // una colonnina o i km che restano: senza il nome ci vuole la parola,
+        // «⚡ area a 36 km». Solo nella più corta di tutte resta «⚡36km».
         fun prossimaArea() = area?.let { a ->
-            val nome = a.nome.takeIf { conParole && it.isNotBlank() }?.let { " $it" } ?: ""
-            val testo = "${a.simbolo}$nome ${a.distanza}"
+            val testo = when {
+                conParole -> "${a.simbolo}${a.nome.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""} ${a.distanza}"
+                compatta -> "${a.simbolo} ${a.distanza}"
+                conSimboli -> "${a.simbolo} area a ${a.distanza}"
+                else -> "${a.simbolo} area ${a.distanza}"
+            }
             pezzo(Tratto(if (compatta) testo.replace(" ", "").replace(NBSP, "") else testo.replace(" ", NBSP)))
         }
         if (!conParole) prossimaArea()
@@ -212,13 +221,31 @@ object RigaDelViaggioAuto {
             val sole = meteoEmoji?.takeIf { conSimboli && it.isNotEmpty() }?.let { "$it$NBSP" } ?: ""
             pezzo(Tratto("$sole${m.roundToInt()}°"))
         }
-        val costo = if (conParole) pedaggioLungo else pedaggioBreve ?: pedaggioLungo?.removeSuffix(" pedaggio")
+        val costo = if (conParole) pedaggioLungo else pedaggioBreve ?: pedaggioLungo?.let(::pedaggioCorto)
         if (!costo.isNullOrEmpty()) {
-            pezzo(Tratto(if (compatta) costo.replace(" ", "").replace(NBSP, "") else costo, Colore.AMBRA))
+            // Come gli altri pezzi, dentro non si va a capo: «Con pedaggio»
+            // spezzato lasciava «Con» in fondo alla riga e «pedaggio» sotto,
+            // dove la scheda non arriva.
+            val scritto = when {
+                compatta -> costo.replace(" ", "").replace(NBSP, "")
+                conParole -> costo
+                else -> costo.replace(" ", NBSP)
+            }
+            pezzo(Tratto(scritto, Colore.AMBRA))
         }
         if (conParole) prossimaArea()
         return tratti
     }
+
+    /**
+     * Il pedaggio per le righe corte, quando l'auto non ha detto il suo breve:
+     * «~1,05 € pedaggio» → «~1,05 €». Senza prezzo la riga lunga dice «Con
+     * pedaggio» o «Con vignetta»: lì togliere « pedaggio» lasciava un «Con»
+     * arancione da solo, che non vuol dire niente (dal campo, con la foto:
+     * «⚡ 36 km · Con»). Resta la parola: «pedaggio», «vignetta».
+     */
+    fun pedaggioCorto(lungo: String): String =
+        if (lungo.startsWith("Con ")) lungo.removePrefix("Con ") else lungo.removeSuffix(" pedaggio")
 
     /**
      * Lo spazio che non va a capo: «Guarda il meteo», il sole restava in
