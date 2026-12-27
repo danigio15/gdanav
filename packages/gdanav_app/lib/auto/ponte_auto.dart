@@ -10,7 +10,7 @@ import '../componenti/icona_manovra.dart' show bandieraArrivoPng, puntaManovraPn
 import '../componenti/icone_punti.dart';
 import '../componenti/icone_segnalazioni.dart';
 import '../componenti/itinerario.dart' show VoceStrada, nomeStrada, numeroStrada, vociStrade;
-import '../componenti/stato_colonnina.dart' show testoDisponibilita;
+import '../componenti/stato_colonnina.dart' show rigaAlternativa, testoDisponibilita;
 import '../componenti/scena_svincolo.dart';
 import '../componenti/vista_svincolo.dart';
 import '../componenti/ztl.dart';
@@ -329,6 +329,19 @@ class PonteAuto {
         }
         guida.avvia();
         return guida.attiva;
+      // «Cambia sosta» sulle strade dell'auto: ci si ferma alla colonnina
+      // scelta e non più a quella del piano, e il viaggio si ricalcola (le
+      // strade tornano col piano nuovo). La risposta dice solo se si è
+      // cominciato: il ricalcolo dura secondi.
+      case 'cambia_sosta':
+        final pronto = viaggio.stato;
+        final da = a['da'], verso = a['a'];
+        if (a['id'] != _idStrade || pronto is! ViaggioPronto || guida.attiva) return false;
+        if (da is! String || verso is! String || da == verso) return false;
+        final sosta = pronto.viaggio.piano?.soste.where((s) => s.colonnina.id == da).firstOrNull;
+        if (sosta == null || !viaggio.alternative(sosta).any((x) => x.colonnina.id == verso)) return false;
+        unawaited(viaggio.cambiaSosta(da, verso));
+        return true;
       // Il tasto «percorsi» in guida: le strade da dove si è, e poi quella
       // toccata (vedi [percorsiInGuida]).
       case 'percorsi_in_guida':
@@ -920,6 +933,7 @@ class PonteAuto {
       'lat': p.destinazione.posizione.lat,
       'lon': p.destinazione.posizione.lon,
       'scelta': p.scelte.length > 1 ? p.scelta : 0,
+      'soste': sosteDaScegliere(p),
       'voci': [
         for (final x in voci)
           _voceStrada(
@@ -930,6 +944,33 @@ class PonteAuto {
           ),
       ],
     };
+  }
+
+  /// «Nel calcolo percorso mi deve far scegliere a me l'autogrill per la
+  /// sosta»: per ogni sosta del piano, le colonnine lì attorno a cui si
+  /// arriva, con la batteria all'arrivo. L'auto le elenca dal tasto «Cambia
+  /// sosta» delle strade. Solo le soste che hanno un'alternativa.
+  List<Map<String, Object?>> sosteDaScegliere(ViaggioPronto p) {
+    final soste = p.soloPercorso ? const <Sosta>[] : p.viaggio.piano?.soste ?? const <Sosta>[];
+    return [
+      for (final (i, s) in soste.indexed)
+        if (viaggio.alternative(s, di: p) case final scelte when scelte.length > 1)
+          {
+            'id': s.colonnina.id,
+            'numero': i + 1,
+            'nome': s.colonnina.nome,
+            'scelte': [
+              for (final x in scelte)
+                {
+                  'id': x.colonnina.id,
+                  'nome': x.colonnina.nome,
+                  'riga': rigaAlternativa(x),
+                  'arrivo': x.batteriaArrivo.round(),
+                  'programmata': x.programmata,
+                },
+            ],
+          },
+    ];
   }
 
   /// Una strada come la legge l'auto: la stessa riga prima di partire e in

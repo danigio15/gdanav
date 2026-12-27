@@ -259,7 +259,13 @@ object PonteAuto {
      * «quando c'è il calcolo percorso questo non esce su Android Auto».
      * [id] cambia con un viaggio nuovo: le risposte valgono per quello.
      */
-    data class Strade(val id: String, val meta: String, val scelta: Int, val voci: List<VoceStrada>)
+    data class Strade(
+        val id: String,
+        val meta: String,
+        val scelta: Int,
+        val voci: List<VoceStrada>,
+        val soste: List<SosteInAuto.Sosta> = emptyList(),
+    )
 
     @Volatile var strade: Strade? = null
 
@@ -434,7 +440,17 @@ object PonteAuto {
             "strade" -> strade = (call.arguments as? Map<*, *>)?.let { m ->
                 val id = m["id"] as? String ?: return@let null
                 val voci = vociStrade(m["voci"])
-                if (voci.isEmpty()) null else Strade(id, m["meta"] as? String ?: "", (m["scelta"] as? Number)?.toInt() ?: 0, voci)
+                if (voci.isEmpty()) {
+                    null
+                } else {
+                    Strade(
+                        id,
+                        m["meta"] as? String ?: "",
+                        (m["scelta"] as? Number)?.toInt() ?: 0,
+                        voci,
+                        SosteInAuto.leggi(m["soste"]),
+                    )
+                }
             }
             "messaggio" -> {
                 messaggio = call.argument<String>("testo")
@@ -682,6 +698,13 @@ object PonteAuto {
 
     /** «Avvia» sulle strade: si parte con quella scelta. */
     fun avvia(id: String, indice: Int) = chiedi("avvia", mapOf("id" to id, "indice" to indice))
+
+    /**
+     * «Cambia sosta» ([SchermoSoste]): ci si ferma alla colonnina [a] e non
+     * più a [da]; il telefono ricalcola e rimanda le strade.
+     */
+    fun cambiaSosta(id: String, da: String, a: String) =
+        chiedi("cambia_sosta", mapOf("id" to id, "da" to da, "a" to a))
 
     /** Le strade come le manda il telefono (`voci`), prima di partire e in guida. */
     private fun vociStrade(voci: Any?): List<VoceStrada> = (voci as? List<*>).orEmpty().mapNotNull { v ->

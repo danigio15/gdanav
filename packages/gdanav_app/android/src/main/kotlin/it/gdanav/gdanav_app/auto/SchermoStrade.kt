@@ -7,6 +7,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
+import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
 import androidx.car.app.model.DurationSpan
 import androidx.car.app.model.ForegroundCarColorSpan
@@ -28,6 +29,10 @@ import androidx.lifecycle.LifecycleOwner
  * vedeva solo la linea. Toccando una strada la si sceglie anche sul
  * telefono; «Avvia» parte con quella. Indietro chiude il viaggio, come
  * «Fine». Partiti (dall'auto o dal telefono), la schermata se ne va da sé.
+ *
+ * Con una sosta di ricarica nel piano, in alto c'è «Cambia sosta»
+ * ([SchermoSoste]): scelta un'altra colonnina il telefono ricalcola, questa
+ * schermata se ne va e torna col piano nuovo.
  */
 class SchermoStrade(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
     private val id: String? = PonteAuto.strade?.id
@@ -93,12 +98,20 @@ class SchermoStrade(carContext: CarContext) : Screen(carContext), DefaultLifecyc
         val avvia = Action.Builder()
             .setTitle("Avvia")
             .setOnClickListener { PonteAuto.avvia(s.id, mostrate?.scelta ?: s.scelta) }
-        return RoutePreviewNavigationTemplate.Builder()
+        val modello = RoutePreviewNavigationTemplate.Builder()
             .setTitle(s.meta.ifEmpty { "Strade" })
             .setHeaderAction(Action.BACK)
             .setItemList(lista.build())
             .setNavigateAction(avvia.build())
-            .build()
+        // «Nel calcolo percorso mi deve far scegliere a me l'autogrill per la
+        // sosta»: con una sosta di ricarica nel piano, il tasto per cambiarla.
+        if (s.soste.isNotEmpty()) {
+            val cambia = Action.Builder()
+                .setTitle("Cambia sosta")
+                .setOnClickListener { screenManager.push(SchermoSoste(carContext, s.id)) }
+            modello.setActionStrip(ActionStrip.Builder().addAction(cambia.build()).build())
+        }
+        return modello.build()
     }
 }
 

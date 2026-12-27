@@ -1173,12 +1173,25 @@ class _Fondo extends StatelessWidget {
                     children: [
                       Icon(Icons.ev_station, color: ColoriGdanav.di(context).libera),
                       const SizedBox(width: 10),
+                      // «A nessuna parte mi dice fra quanti km c'è la sosta
+                      // programmata»: i km stavano in fondo, dopo il nome, e
+                      // un nome lungo li tagliava via. Adesso vengono prima,
+                      // in grassetto, e a tagliarsi è il nome.
+                      Text(
+                        'Sosta tra ${distanzaBreve(sosta.$2)}',
+                        key: const Key('sosta-tra'),
+                        style: t.titleSmall?.copyWith(
+                          color: ColoriGdanav.di(context).libera,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Sosta: ${sosta.$1.colonnina.nome} tra ${distanzaBreve(sosta.$2)}',
+                          sosta.$1.colonnina.nome,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: t.bodyMedium,
+                          style: t.bodyMedium?.copyWith(color: muto),
                         ),
                       ),
                     ],

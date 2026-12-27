@@ -721,6 +721,33 @@ class GestoreViaggio extends ChangeNotifier {
     await pianifica(d);
   }
 
+  /// Dove ci si può fermare al posto di [sosta]: le colonnine lì attorno a
+  /// cui si arriva, lei compresa. Vuoto se il viaggio ([di], o quello di
+  /// adesso) non è pronto.
+  List<AlternativaSosta> alternative(Sosta sosta, {ViaggioPronto? di}) {
+    final s = di ?? stato;
+    final piano = s is ViaggioPronto ? s.viaggio.piano : null;
+    if (s is! ViaggioPronto || piano == null) return const [];
+    return alternativeAllaSosta(
+      piano: piano,
+      sosta: sosta,
+      colonnine: s.viaggio.colonnine,
+      minimoSosta: (_preferenze ?? const PreferenzeRicarica()).minimoSosta,
+    );
+  }
+
+  /// «Cambia sosta»: ci si ferma ad [a] e non più a [da], e si ricalcola.
+  /// «Nel calcolo percorso mi deve far scegliere a me l'autogrill per la
+  /// sosta.»
+  Future<void> cambiaSosta(String da, String a) async {
+    final d = destinazione;
+    if (d == null || da == a) return;
+    obbligate
+      ..remove(da)
+      ..add(a);
+    await pianifica(d);
+  }
+
   /// La strada proposta in guida, e presa: il viaggio si rifà su quella da
   /// dove si è, soste comprese. In guida ([inGuida]) il viaggio di prima
   /// resta finché non arriva il nuovo: vedi [pianifica].

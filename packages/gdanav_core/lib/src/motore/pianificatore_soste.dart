@@ -391,3 +391,87 @@ class _Progressivo {
     return serie[i - 1] + t * (serie[i] - serie[i - 1]);
   }
 }
+
+/// Una colonnina fra cui scegliere al posto di una sosta del piano.
+class AlternativaSosta {
+  const AlternativaSosta({required this.colonnina, required this.batteriaArrivo, this.programmata = false});
+
+  final ColonninaSulPercorso colonnina;
+
+  /// Con quanta batteria ci si arriva, fermandosi lì e non alla sosta del
+  /// piano.
+  final double batteriaArrivo;
+
+  /// È quella che il piano ha già scelto.
+  final bool programmata;
+}
+
+/// Dove ci si può fermare al posto di [sosta]: «nel calcolo percorso mi deve
+/// far scegliere a me l'autogrill per la sosta».
+///
+/// Sono le colonnine fra la sosta di prima (o la partenza) e quella dopo (o
+/// l'arrivo) a cui si arriva con almeno [minimoSosta] di batteria, senza le
+/// guaste; le [quante] più vicine alla sosta del piano, lei compresa, in
+/// ordine di strada. La batteria all'arrivo si legge dal grafico del piano:
+/// prima della sosta è quella del grafico; dopo, quella del grafico meno la
+/// ricarica che lì non si è fatta.
+///
+/// Se poi da quella scelta si arrivi a destinazione senza un'altra sosta lo
+/// dice il ricalcolo, che la prende come sosta obbligata.
+List<AlternativaSosta> alternativeAllaSosta({
+  required PianoViaggio piano,
+  required Sosta sosta,
+  required List<ColonninaSulPercorso> colonnine,
+  double minimoSosta = 10,
+  int quante = 6,
+}) {
+  final i = piano.soste.indexWhere((s) => s.colonnina.id == sosta.colonnina.id);
+  if (i < 0 || quante <= 0) return const [];
+  // Il grafico a pezzi: a ogni sosta la batteria sale di colpo, e lì
+  // comincia un pezzo nuovo.
+  final pezzi = <List<PuntoBatteria>>[[]];
+  for (final p in piano.profiloBatteria) {
+    final ultimo = pezzi.last.lastOrNull;
+    if (ultimo != null && p.km == ultimo.km && p.batteria > ultimo.batteria) {
+      pezzi.add([p]);
+    } else {
+      pezzi.last.add(p);
+    }
+  }
+  if (pezzi.length != piano.soste.length + 1) return const [];
+  double? batteriaA(List<PuntoBatteria> pezzo, double km) {
+    if (pezzo.isEmpty || km < pezzo.first.km || km > pezzo.last.km) return null;
+    for (var n = 1; n < pezzo.length; n++) {
+      final a = pezzo[n - 1], b = pezzo[n];
+      if (km > b.km) continue;
+      if (b.km == a.km) return b.batteria;
+      return a.batteria + (b.batteria - a.batteria) * (km - a.km) / (b.km - a.km);
+    }
+    return pezzo.last.batteria;
+  }
+
+  final quiM = sosta.colonnina.distanzaM;
+  final daM = i == 0 ? 0.0 : piano.soste[i - 1].colonnina.distanzaM;
+  final aM = i + 1 < piano.soste.length ? piano.soste[i + 1].colonnina.distanzaM : double.infinity;
+  final ricaricata = sosta.batteriaPartenza - sosta.batteriaArrivo;
+  // Le stesse che ha visto il piano: fra due nello stesso posto, la migliore.
+  final viste = PianificatoreSoste.candidate(colonnine.where((c) => c.distanzaM >= 0).toList());
+  final fuori = <AlternativaSosta>[
+    AlternativaSosta(colonnina: sosta.colonnina, batteriaArrivo: sosta.batteriaArrivo, programmata: true),
+  ];
+  for (final c in viste) {
+    if (c.id == sosta.colonnina.id || c.distanzaM <= daM || c.distanzaM >= aM) continue;
+    if (c.disponibilita.guasta) continue;
+    final km = c.distanzaM / 1000;
+    final batteria = c.distanzaM <= quiM
+        ? batteriaA(pezzi[i], km)
+        : switch (batteriaA(pezzi[i + 1], km)) {
+            final b? => b - ricaricata,
+            null => null,
+          };
+    if (batteria == null || batteria < minimoSosta) continue;
+    fuori.add(AlternativaSosta(colonnina: c, batteriaArrivo: batteria));
+  }
+  fuori.sort((a, b) => (a.colonnina.distanzaM - quiM).abs().compareTo((b.colonnina.distanzaM - quiM).abs()));
+  return fuori.take(quante).toList()..sort((a, b) => a.colonnina.distanzaM.compareTo(b.colonnina.distanzaM));
+}

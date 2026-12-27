@@ -605,6 +605,10 @@ class _Pronta extends StatelessWidget {
                         numero: i + 1,
                         sosta: s,
                         onTap: () => mostraColonnina(context, gestore, s.colonnina.id),
+                        // Solo se c'è fra cosa scegliere.
+                        onCambia: gestore.alternative(s).length > 1
+                            ? () => scegliSosta(context, gestore, i + 1, s)
+                            : null,
                       ),
                 ],
                 if (altre.isNotEmpty) ...[
@@ -704,12 +708,77 @@ class _Riga extends StatelessWidget {
   );
 }
 
+/// «Cambia sosta»: le colonnine attorno a una sosta del piano a cui si
+/// arriva, con la batteria all'arrivo; toccandone una ci si ferma lì e il
+/// viaggio si ricalcola. «Nel calcolo percorso mi deve far scegliere a me
+/// l'autogrill per la sosta.»
+Future<void> scegliSosta(BuildContext context, GestoreViaggio gestore, int numero, Sosta sosta) async {
+  final scelte = gestore.alternative(sosta);
+  final scelta = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => _ScegliSosta(numero: numero, scelte: scelte),
+  );
+  if (scelta != null) await gestore.cambiaSosta(sosta.colonnina.id, scelta);
+}
+
+class _ScegliSosta extends StatelessWidget {
+  const _ScegliSosta({required this.numero, required this.scelte});
+
+  final int numero;
+  final List<AlternativaSosta> scelte;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final t = tema.textTheme;
+    final muto = tema.colorScheme.onSurfaceVariant;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          children: [
+            Text('Dove ti fermi? · sosta $numero', style: t.titleLarge),
+            Text('Scegli tu la colonnina: le soste dopo si ricalcolano.', style: t.bodyMedium?.copyWith(color: muto)),
+            const SizedBox(height: 8),
+            for (final a in scelte)
+              ListTile(
+                key: Key('scelta-sosta-${a.colonnina.id}'),
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  a.programmata ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                  color: a.programmata ? tema.colorScheme.primary : muto,
+                ),
+                title: Text(a.colonnina.nome, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(rigaAlternativa(a)),
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('${a.batteriaArrivo.round()}%', style: t.titleMedium),
+                    Text("all'arrivo", style: t.labelSmall?.copyWith(color: muto)),
+                  ],
+                ),
+                onTap: () => Navigator.of(context).pop(a.programmata ? null : a.colonnina.id),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SchedaSosta extends StatelessWidget {
-  const _SchedaSosta({required this.numero, required this.sosta, required this.onTap});
+  const _SchedaSosta({required this.numero, required this.sosta, required this.onTap, this.onCambia});
 
   final int numero;
   final Sosta sosta;
   final VoidCallback onTap;
+
+  /// «Cambia sosta»; `null` se lì attorno non ce ne sono altre.
+  final VoidCallback? onCambia;
 
   @override
   Widget build(BuildContext context) {
@@ -762,6 +831,16 @@ class _SchedaSosta extends StatelessWidget {
                             ),
                         ],
                       ),
+                      if (onCambia != null)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            key: Key('cambia-sosta-$numero'),
+                            onPressed: onCambia,
+                            icon: const Icon(Icons.swap_horiz),
+                            label: const Text('Cambia sosta'),
+                          ),
+                        ),
                     ],
                   ),
                 ),
