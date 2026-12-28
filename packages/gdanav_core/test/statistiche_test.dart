@@ -102,4 +102,38 @@ void main() {
     ]);
     expect(StatisticheViaggio.kmh(s.mediaKmh), '120');
   });
+
+  test('una sosta senza prezzo suo ha lo stesso la sua riga: il totale torna', () {
+    // «Nord» non ha tariffa né spesa scritta: nel conto sta al prezzo delle
+    // opzioni, e nel dettaglio le tocca quello che resta delle soste.
+    final s = StatisticheViaggio(
+      finQui: RiepilogoViaggio(
+        destinazione: 'Nord',
+        durata: const Duration(hours: 3),
+        metri: 300000,
+        elettrica: true,
+        kwh: 52,
+        consumoStimato: false,
+        energia: const CostoDellEnergia(
+          kwhDaCasa: 10,
+          euroCasa: 1.5,
+          origine: PrezzoDiPartenza.ricarica,
+          kwhDalleSoste: 42,
+          euroSoste: 27,
+          sosteStimate: true,
+        ),
+        soste: const [
+          RicaricaInViaggio(dove: 'Colle Est', kwh: 30, euroPagati: 21),
+          RicaricaInViaggio(dove: 'Nord', kwh: 12),
+        ],
+      ),
+      restantiM: 148000,
+    );
+    expect(s.costi, [
+      ('Energia alla partenza', '~1,50 €'),
+      ('Ricarica · Colle Est', '21,00 €'),
+      ('Ricarica · Nord', '~6,00 €'),
+      ('Totale', '~28,50 €'),
+    ]);
+  });
 }

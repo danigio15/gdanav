@@ -90,6 +90,12 @@ class StatisticheViaggio {
     final r = finQui;
     final energia = r.euroEnergia, casello = r.euroPedaggio;
     final conto = r.energia;
+    // Una sosta senza tariffa e senza spesa scritta non ha un prezzo suo, ma
+    // nel conto c'è (al prezzo delle opzioni): le tocca quello che resta
+    // delle soste, in proporzione ai kWh. Se no il totale non tornerebbe.
+    final senzaPrezzo = r.soste.where((s) => s.euro == null);
+    final kwhSenzaPrezzo = senzaPrezzo.fold<double>(0, (t, s) => t + s.kwh);
+    final resto = conto == null ? 0.0 : conto.euroSoste - r.soste.fold<double>(0, (t, s) => t + (s.euro ?? 0));
     return [
       if (casello != null) ('Pedaggio', r.pedaggio!.prezzo),
       // Elettrica col conto vero: la batteria con cui si è partiti, poi le
@@ -97,7 +103,10 @@ class StatisticheViaggio {
       if (r.elettrica && conto != null) ...[
         if (conto.kwhDaCasa > 0) ('Energia alla partenza', '~${euroItaliani(conto.euroCasa)}'),
         for (final s in r.soste)
-          if (s.euro case final e?) ('Ricarica · ${s.dove}', '${s.stimata ? '~' : ''}${euroItaliani(e)}'),
+          if (s.euro case final e?)
+            ('Ricarica · ${s.dove}', '${s.stimata ? '~' : ''}${euroItaliani(e)}')
+          else if (resto > 0.005 && kwhSenzaPrezzo > 0)
+            ('Ricarica · ${s.dove}', '~${euroItaliani(resto * s.kwh / kwhSenzaPrezzo)}'),
       ] else if (energia != null)
         (r.elettrica ? 'Energia' : 'Carburante', '~${euroItaliani(energia)}'),
       if (euroTotale case final t?) ('Totale', '~${euroItaliani(t)}'),

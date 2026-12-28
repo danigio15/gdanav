@@ -4,11 +4,15 @@ import androidx.car.app.CarContext
 import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
+import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.CarIcon
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Template
+import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import it.gdanav.gdanav_app.R
 
 /**
  * Le strade fra cui scegliere mentre si guida: il tasto «percorsi» accanto
@@ -32,6 +36,12 @@ import androidx.lifecycle.LifecycleOwner
  *
  * Un solo schermo sopra la mappa: dei cinque passi che Android Auto concede
  * ne usa due. I conti stanno in [PercorsiInGuida].
+ *
+ * In testa, due tasti per il viaggio in corso: le aree di servizio che
+ * restano ([SchermoAree]) e le statistiche ([SchermoStatistiche]). Sono gli
+ * stessi schermi che si aprono toccando i cartelli verdi e il tasto accanto
+ * al tachimetro: qui ci si arriva anche dove la mappa non si tocca (la
+ * manopola, le auto più vecchie).
  */
 class SchermoPercorsiInGuida(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
     /** L'elenco del telefono; `null` finché non risponde. */
@@ -110,8 +120,35 @@ class SchermoPercorsiInGuida(carContext: CarContext) : Screen(carContext), Defau
         }
     }
 
+    /** I tasti in testa: le aree di servizio (se ne restano) e le statistiche. */
+    private fun inTesta(): ActionStrip? {
+        val c = PonteAuto.cruscotto
+        val aree = c.aree.tutte.isNotEmpty()
+        val statistiche = c.statistiche != null
+        if (!aree && !statistiche) return null
+        val striscia = ActionStrip.Builder()
+        if (aree) {
+            striscia.addAction(
+                Action.Builder()
+                    .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.icona_distributore)).build())
+                    .setOnClickListener { screenManager.push(SchermoAree(carContext)) }
+                    .build(),
+            )
+        }
+        if (statistiche) {
+            striscia.addAction(
+                Action.Builder()
+                    .setTitle("Statistiche")
+                    .setOnClickListener { screenManager.push(SchermoStatistiche(carContext)) }
+                    .build(),
+            )
+        }
+        return striscia.build()
+    }
+
     override fun onGetTemplate(): Template {
         val modello = ListTemplate.Builder().setTitle("Percorsi").setHeaderAction(Action.BACK)
+        inTesta()?.let { modello.setActionStrip(it) }
         val e = elenco
         if (e == null || prendendo) return modello.setLoading(true).build()
         val lista = ItemList.Builder().setNoItemsMessage(e.messaggio ?: PercorsiInGuida.NESSUNA)

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gdanav_app/auto/ponte_auto.dart';
 import 'package:gdanav_app/componenti/cartelli_aree.dart';
 import 'package:gdanav_app/schermate/statistiche_viaggio.dart';
 import 'package:gdanav_app/stato/gestore_guida.dart';
@@ -99,6 +100,19 @@ void main() {
     expect(area.cartelli(1).map((a) => a.area.id), ['colle']);
     expect(area.mancano(area.davanti.first) / 1000, closeTo(4, 0.1));
 
+    // Lo schermo dell'auto riceve le stesse aree, già scritte: i due
+    // cartelli sopra la mappa e l'elenco di tutte.
+    final perAuto = PonteAuto.areePerAuto(area);
+    expect(perAuto['aree_rimaste'], 3);
+    expect(perAuto['aree_cartelli'], 2);
+    final inAuto = (perAuto['aree']! as List).cast<Map<String, Object?>>();
+    expect(inAuto.map((a) => a['nome']), ['Colle Est', 'Valle Est', 'Nord Est']);
+    expect(inAuto.first['distanza'], distanzaBreve(area.mancano(area.davanti.first)));
+    expect(inAuto.first['servizi'], ['ricarica', 'parcheggio', 'carburante', 'ristorante']);
+    expect(inAuto.first['carburanti'], 'GPL');
+    expect(inAuto[1]['servizi'], ['parcheggio', 'carburante', 'bar', 'bagni']);
+    expect(inAuto[1].containsKey('carburanti'), isFalse);
+
     await tester.pumpWidget(
       MaterialApp(
         theme: temaGdanav(Brightness.light),
@@ -152,6 +166,7 @@ void main() {
     expect(areeRimaste(1), '1 area di servizio rimasta sul percorso');
     await tester.runAsync(guida.ferma);
     expect(area.davanti, isEmpty);
+    expect(PonteAuto.areePerAuto(area), isEmpty, reason: 'finita la guida, sull\'auto niente cartelli');
   });
 
   testWidgets('le statistiche del viaggio: la strada, le velocità, la durata e i costi', (tester) async {
@@ -186,6 +201,18 @@ void main() {
     expect(s.restantiM, closeTo(guida.avanzamento!.restantiM, 0.1));
     expect(s.quota, greaterThan(0));
 
+    // Le stesse, scritte per lo schermo dell'auto.
+    final perAuto = PonteAuto.statistichePerAuto(s);
+    final (numero, unita) = s.distanza;
+    expect(perAuto['distanza'], '$numero $unita');
+    expect(perAuto['resta'], '${s.restante.$1} ${s.restante.$2}');
+    expect(perAuto['massima'], '130 km/h');
+    expect(perAuto['media'], '${StatisticheViaggio.kmh(s.mediaKmh)} km/h');
+    expect(perAuto['durata'], s.finQui.durataTesto);
+    expect(perAuto['costi'], [
+      for (final (cosa, quanto) in s.costi) [cosa, quanto],
+    ]);
+
     await tester.pumpWidget(
       MaterialApp(
         theme: temaGdanav(Brightness.light),
@@ -207,5 +234,54 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(guida.ferma);
     expect(guida.statistiche, isNull);
+  });
+
+  testWidgets('un cartello con tutto, stretto: le icone si stringono, e chi ascolta sente anche il parcheggio', (
+    tester,
+  ) async {
+    const area = AreaServizio(
+      id: 'tutto',
+      punto: Punto(42, 12),
+      nome: 'Valle dei Castagni Ovest',
+      servizi: {
+        Servizio.ricarica,
+        Servizio.benzina,
+        Servizio.gpl,
+        Servizio.metano,
+        Servizio.ristorante,
+        Servizio.bar,
+        Servizio.bagni,
+        Servizio.market,
+      },
+    );
+    final maniglia = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: temaGdanav(Brightness.light),
+        home: const Scaffold(
+          body: Center(
+            child: SizedBox(width: 230, child: CartelloArea(area: area, metri: 128000)),
+          ),
+        ),
+      ),
+    );
+    // Nessuna riga che esce dal cartello.
+    expect(tester.takeException(), isNull);
+    expect(find.byIcon(Icons.shopping_basket_rounded), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byType(CartelloArea)).label,
+      allOf(contains('parcheggio'), contains('ricarica'), contains('carburante GPL e Metano'), contains('market')),
+    );
+    maniglia.dispose();
+  });
+
+  testWidgets("le icone dei cartelli per lo schermo dell'auto: una per servizio, e le statistiche", (tester) async {
+    final icone = (await tester.runAsync(iconeCartelli))!;
+    expect(icone.keys, [for (final s in ServizioCartello.values) 'cartello-${s.name}', immagineStatistiche]);
+    // PNG veri, non vuoti.
+    for (final png in icone.values) {
+      expect(png.sublist(1, 4), [0x50, 0x4E, 0x47]);
+      expect(png.length, greaterThan(100));
+    }
   });
 }

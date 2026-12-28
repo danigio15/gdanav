@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:gdanav_core/gdanav_core.dart';
 
-import '../stato/prossima_area.dart' show ProssimaArea, nomeBreveArea, simboliServizi;
+import '../stato/prossima_area.dart'
+    show ProssimaArea, ServizioCartello, nomeBreveArea, serviziAParole, serviziCartello;
 
 /// Il cartello verde di un'area di servizio, come quelli dell'autostrada:
 /// sopra quello che c'è (la ricarica, il parcheggio, il distributore, il
@@ -26,15 +30,24 @@ class CartelloArea extends StatelessWidget {
   /// c'è sempre: è un'area di servizio. GPL e metano si dicono col nome:
   /// la benzina c'è quasi sempre, loro no.
   static List<(IconData, String?)> simboli(AreaServizio a) => [
-    if (a.servizi.contains(Servizio.ricarica)) (Icons.ev_station_rounded, null),
-    (Icons.local_parking_rounded, null),
-    if (a.carburante)
-      (Icons.local_gas_station_rounded, a.carburantiSpeciali.isEmpty ? null : a.carburantiSpeciali.join(' ')),
-    if (a.servizi.contains(Servizio.ristorante)) (Icons.restaurant_rounded, null),
-    if (a.servizi.contains(Servizio.bar)) (Icons.local_cafe_rounded, null),
-    if (a.servizi.contains(Servizio.bagni)) (Icons.wc_rounded, null),
-    if (a.servizi.contains(Servizio.market)) (Icons.shopping_basket_rounded, null),
+    for (final s in serviziCartello(a))
+      (
+        icone[s]!,
+        s == ServizioCartello.carburante && a.carburantiSpeciali.isNotEmpty ? a.carburantiSpeciali.join(' ') : null,
+      ),
   ];
+
+  /// L'icona di ogni servizio: le stesse sul telefono e sullo schermo
+  /// dell'auto ([iconeCartelli]).
+  static const icone = {
+    ServizioCartello.ricarica: Icons.ev_station_rounded,
+    ServizioCartello.parcheggio: Icons.local_parking_rounded,
+    ServizioCartello.carburante: Icons.local_gas_station_rounded,
+    ServizioCartello.ristorante: Icons.restaurant_rounded,
+    ServizioCartello.bar: Icons.local_cafe_rounded,
+    ServizioCartello.bagni: Icons.wc_rounded,
+    ServizioCartello.market: Icons.shopping_basket_rounded,
+  };
 
   /// I km in due pezzi, il numero grande e l'unità piccola: («28», «km»),
   /// («1,4», «km»), («600», «m»).
@@ -49,7 +62,7 @@ class CartelloArea extends StatelessWidget {
     final (numero, unita) = distanza(metri);
     final icona = grande ? 24.0 : 20.0;
     return Semantics(
-      label: '${area.titolo}, tra ${distanzaBreve(metri)}: ${simboliServizi(area)}',
+      label: '${area.titolo}, tra ${distanzaBreve(metri)}: ${serviziAParole(area)}',
       excludeSemantics: true,
       child: Container(
         decoration: BoxDecoration(color: verde, borderRadius: BorderRadius.circular(12)),
@@ -68,23 +81,30 @@ class CartelloArea extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      children: [
-                        for (final (simbolo, scritta) in simboli(area)) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: Icon(simbolo, size: icona, color: Colors.white),
-                          ),
-                          if (scritta != null)
+                    // Un'area con tutto, e GPL e metano, su un telefono
+                    // stretto: le icone si stringono, non escono.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final (simbolo, scritta) in simboli(area)) ...[
                             Padding(
                               padding: const EdgeInsets.only(right: 6),
-                              child: Text(
-                                scritta,
-                                style: t.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-                              ),
+                              child: Icon(simbolo, size: icona, color: Colors.white),
                             ),
+                            if (scritta != null)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Text(
+                                  scritta,
+                                  style: t.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                     SizedBox(height: grande ? 4 : 2),
                     Text(
@@ -225,3 +245,33 @@ Future<void> mostraAreeSulPercorso(BuildContext context, ProssimaArea area) => s
     ),
   ),
 );
+
+/// Il nome dell'icona delle statistiche del viaggio, fra quelle mandate
+/// all'auto.
+const immagineStatistiche = 'cartello-statistiche';
+
+/// Le icone bianche dei cartelli per lo schermo dell'auto, disegnate qui
+/// come sul telefono: «cartello-ricarica», «cartello-parcheggio»… e quella
+/// delle statistiche. PNG a [scala]× di [lato] punti, senza fondo: il verde
+/// del cartello lo mette l'auto.
+Future<Map<String, Uint8List>> iconeCartelli({double lato = 24, double scala = 3}) async {
+  Future<Uint8List> glifo(IconData icona) async {
+    final registro = ui.PictureRecorder();
+    final c = Canvas(registro)..scale(scala);
+    final testo = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icona.codePoint),
+        style: TextStyle(fontFamily: icona.fontFamily, package: icona.fontPackage, fontSize: lato, color: Colors.white),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    testo.paint(c, Offset((lato - testo.width) / 2, (lato - testo.height) / 2));
+    final img = await registro.endRecording().toImage((lato * scala).round(), (lato * scala).round());
+    return (await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+  }
+
+  return {
+    for (final MapEntry(:key, :value) in CartelloArea.icone.entries) 'cartello-${key.name}': await glifo(value),
+    immagineStatistiche: await glifo(Icons.query_stats_rounded),
+  };
+}

@@ -55,6 +55,16 @@ const _servizi = <(String, Set<Servizio>)>[
 void main() {
   setUp(_caratteri);
 
+  // Le icone bianche dei cartelli come le riceve lo schermo dell'auto: le
+  // usa la fotografia del pannello dell'auto (`PannelloAutoFoto.kt`).
+  testWidgets("le icone dei cartelli per lo schermo dell'auto", (tester) async {
+    final icone = (await tester.runAsync(iconeCartelli))!;
+    final dove = Directory('$_dove/icone-auto')..createSync(recursive: true);
+    for (final MapEntry(:key, :value) in icone.entries) {
+      File('${dove.path}/$key.png').writeAsBytesSync(value);
+    }
+  });
+
   for (final scuro in [false, true]) {
     final luce = scuro ? 'scuro' : 'chiaro';
 

@@ -10,6 +10,33 @@ import '../risorse.dart';
 import 'gestore_auto.dart';
 import 'gestore_guida.dart';
 
+/// Quello che c'è in un'area di servizio, come lo dicono i cartelli
+/// dell'autostrada e nel loro ordine. Lo stesso elenco fa i cartelli del
+/// telefono (`CartelloArea`) e quelli dello schermo dell'auto, che riceve i
+/// nomi e ci mette le stesse icone.
+enum ServizioCartello { ricarica, parcheggio, carburante, ristorante, bar, bagni, market }
+
+/// Quello che c'è sul cartello di [a], a parole, per chi lo ascolta:
+/// «ricarica, parcheggio, carburante GPL, ristorante».
+String serviziAParole(AreaServizio a) => [
+  for (final s in serviziCartello(a))
+    s == ServizioCartello.carburante && a.carburantiSpeciali.isNotEmpty
+        ? 'carburante ${a.carburantiSpeciali.join(' e ')}'
+        : s.name,
+].join(', ');
+
+/// I servizi di [a] da mettere sul cartello. Il parcheggio c'è sempre: è
+/// un'area di servizio.
+List<ServizioCartello> serviziCartello(AreaServizio a) => [
+  if (a.servizi.contains(Servizio.ricarica)) ServizioCartello.ricarica,
+  ServizioCartello.parcheggio,
+  if (a.carburante) ServizioCartello.carburante,
+  if (a.servizi.contains(Servizio.ristorante)) ServizioCartello.ristorante,
+  if (a.servizi.contains(Servizio.bar)) ServizioCartello.bar,
+  if (a.servizi.contains(Servizio.bagni)) ServizioCartello.bagni,
+  if (a.servizi.contains(Servizio.market)) ServizioCartello.market,
+];
+
 /// La prossima area di servizio (o di sosta) sul percorso, mentre si guida
 /// in autostrada o in superstrada: una riga sobria in guida, e la stessa
 /// sull'auto. Una per guida, condivisa fra il telefono e lo schermo
@@ -111,7 +138,9 @@ class ProssimaArea extends ChangeNotifier {
         nuova?.area.id != prossima?.area.id ||
         (m / 100).round() != (metri / 100).round() ||
         avanti.length != davanti.length ||
-        (avanti.isNotEmpty && avanti.first.area.id != davanti.first.area.id) ||
+        // Una qualunque, non solo la prima: dopo un ricalcolo le aree più
+        // avanti possono cambiare, e l'elenco aperto le deve seguire.
+        [for (var i = 0; i < avanti.length; i++) avanti[i].area.id != davanti[i].area.id].contains(true) ||
         (avanti.isNotEmpty && (fatti / 100).round() != (percorsiM / 100).round());
     davanti = avanti;
     percorsiM = fatti;
