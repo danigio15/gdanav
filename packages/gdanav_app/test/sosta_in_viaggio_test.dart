@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gdanav_app/auto/ponte_auto.dart';
@@ -303,6 +305,8 @@ void main() {
       ricariche: const [RicaricaInViaggio(dove: 'Area 60', kwh: 20, euroStimati: 12)],
       daChiedere: 0,
       inSosta: inSosta,
+      massimaKmh: 131.5,
+      secondiInMoto: 5400,
     );
     final letto = ViaggioInCorso.daJson(v(inSosta: true, fa: const Duration(minutes: 40)).aJson())!;
     expect(letto.destinazione.posizione, nord.posizione);
@@ -316,6 +320,17 @@ void main() {
     expect(letto.ricariche.single.kwh, 20);
     expect(letto.ricariche.single.euroStimati, 12);
     expect(letto.daChiedere, 0);
+    // Le statistiche del viaggio non ripartono da zero dopo la sosta.
+    expect(letto.massimaKmh, 131.5);
+    expect(letto.secondiInMoto, 5400);
+    // Un viaggio salvato prima delle statistiche: senza, non sbagliato.
+    final senza = (jsonDecode(v(inSosta: true, fa: Duration.zero).aJson()) as Map<String, dynamic>)
+      ..remove('massima')
+      ..remove('in_moto');
+    final vecchio = ViaggioInCorso.daJson(jsonEncode(senza));
+    expect(vecchio, isNotNull);
+    expect(vecchio?.massimaKmh, isNull);
+    expect(vecchio?.secondiInMoto, 0);
 
     // Una sosta: un pranzo, una ricarica lunga. Il giorno dopo no.
     expect(letto.vale(ora), isTrue);

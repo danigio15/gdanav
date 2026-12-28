@@ -282,6 +282,23 @@ AreaSulPercorso? prossimaArea(
   return null;
 }
 
+/// Le aree ancora davanti a chi ha fatto [percorsiM] metri, in ordine: non
+/// solo la prossima, tutte fino all'arrivo. Quella appena passata (più
+/// indietro di [passataM]) no. Con [vale], solo quelle che lo passano.
+///
+/// Dal campo, davanti al navigatore di serie dell'auto: «riusciamo a farlo
+/// così, le informazioni autogrill, e se clicchi ti fa vedere tutti quelli
+/// lungo il tragitto».
+List<AreaSulPercorso> areeDavanti(
+  List<AreaSulPercorso> lungo,
+  double percorsiM, {
+  bool Function(AreaServizio area)? vale,
+}) =>
+    [
+      for (final a in lungo)
+        if (a.metri - percorsiM >= passataM && (vale == null || vale(a.area))) a,
+    ];
+
 /// Che cosa si mette nell'auto: la corrente, un carburante, o tutti e due.
 ///
 /// Dal campo: «se ho auto elettrica mi devi dire le colonnine, non se ha GPL
