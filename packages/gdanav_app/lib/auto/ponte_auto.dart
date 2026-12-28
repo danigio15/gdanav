@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:gdanav_core/gdanav_core.dart';
 import 'package:geolocator/geolocator.dart' show Position;
 
+import '../componenti/cartelli_aree.dart' show iconeCartelli;
 import '../componenti/icona_manovra.dart' show bandieraArrivoPng, puntaManovraPng;
 import '../componenti/icone_punti.dart';
 import '../componenti/icone_segnalazioni.dart';
@@ -239,6 +240,8 @@ class PonteAuto {
           immagineBandieraArrivo: await bandieraArrivoPng(),
           // Le icone dei punti: categorie, distributori, colonnine.
           ...await iconePunti(),
+          // Le icone bianche dei cartelli delle aree di servizio.
+          ...await iconeCartelli(),
         },
       });
     } catch (_) {
@@ -1676,6 +1679,49 @@ class PonteAuto {
   /// di un secondo e mezzo anche in autostrada.
   static const pistaIndietroM = 40.0, pistaAvantiM = 300.0;
 
+  /// Quante aree di servizio si mandano all'auto: più di così l'elenco
+  /// dell'auto non le mostra, e il messaggio parte a ogni posizione.
+  static const areeInAuto = 12;
+
+  /// Le aree di servizio che restano, per i cartelli e l'elenco dell'auto:
+  /// `aree` (nome breve, quanto manca, i servizi nell'ordine dei cartelli, e
+  /// GPL o metano), `aree_rimaste` (quante sono in tutto) e `aree_cartelli`
+  /// (quante tenerne sopra la mappa adesso). Niente se non ne restano.
+  static Map<String, Object?> areePerAuto(ProssimaArea area) => area.davanti.isEmpty
+      ? const {}
+      : {
+          'aree': [
+            for (final a in area.davanti.take(areeInAuto))
+              {
+                'nome': nomeBreveArea(a.area),
+                'distanza': distanzaBreve(area.mancano(a)),
+                'servizi': [for (final s in serviziCartello(a.area)) s.name],
+                if (a.area.carburantiSpeciali.isNotEmpty) 'carburanti': a.area.carburantiSpeciali.join(' '),
+              },
+          ],
+          'aree_rimaste': area.davanti.length,
+          'aree_cartelli': area.cartelli().length,
+        };
+
+  /// Le statistiche del viaggio come le scrive l'auto. La durata senza i
+  /// secondi («1 h 12 min»): in auto la schermata non si ridisegna ogni
+  /// secondo.
+  static Map<String, Object?> statistichePerAuto(StatisticheViaggio s) {
+    final (numero, unita) = s.distanza;
+    final (resta, restaUnita) = s.restante;
+    return {
+      'distanza': '$numero $unita',
+      'resta': '$resta $restaUnita',
+      'durata': s.finQui.durataTesto,
+      'massima': '${StatisticheViaggio.kmh(s.massimaKmh)} km/h',
+      'media': '${StatisticheViaggio.kmh(s.mediaKmh)} km/h',
+      'consumo': ?s.finQui.consumoTesto,
+      'costi': [
+        for (final (cosa, quanto) in s.costi) [cosa, quanto],
+      ],
+    };
+  }
+
   /// Quello che sta sopra la mappa dell'auto.
   void _cruscotto() {
     final s = auto?.stato;
@@ -1730,6 +1776,13 @@ class PonteAuto {
           'area_nome': nomeBreveArea(area.area),
           'area_distanza': distanzaBreve(_area!.metri),
         },
+      // I cartelli verdi delle aree di servizio, come sul telefono: tutte
+      // quelle che restano sul percorso (l'auto ne mette due sopra la mappa,
+      // e toccandole le elenca), e quante metterne in vista adesso.
+      if (p != null)
+        if (_area case final area?) ...areePerAuto(area),
+      // Le statistiche del viaggio, già scritte: toccando il tachimetro.
+      if (guida.statistiche case final s?) 'statistiche': statistichePerAuto(s),
     });
   }
 

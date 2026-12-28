@@ -379,6 +379,17 @@ class SchermoNavigazione(carContext: CarContext) : Screen(carContext), DefaultLi
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
         renderer.alCambio = { invalidate() }
         renderer.alTocco = { mostraTasti() }
+        // Toccati i cartelli verdi delle aree di servizio: l'elenco di tutte
+        // quelle che restano. Toccato il tasto accanto al tachimetro: le
+        // statistiche del viaggio. Una volta sola: non se ne impilano due.
+        renderer.alleAree = {
+            if (PonteAuto.guida != null && screenManager.top !is SchermoAree) screenManager.push(SchermoAree(carContext))
+        }
+        renderer.alleStatistiche = {
+            if (PonteAuto.cruscotto.statistiche != null && screenManager.top !is SchermoStatistiche) {
+                screenManager.push(SchermoStatistiche(carContext))
+            }
+        }
         // Tocco su un distributore, una colonnina o un ristorante: la scheda.
         // Toccandone un altro con la scheda aperta sopra la mappa, la scheda
         // cambia: non se ne impilano due.

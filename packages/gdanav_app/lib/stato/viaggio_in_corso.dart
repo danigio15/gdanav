@@ -29,6 +29,8 @@ class ViaggioInCorso {
     this.kmMisurati = 0,
     this.whMisurati = 0,
     this.inSosta = false,
+    this.massimaKmh,
+    this.secondiInMoto = 0,
   });
 
   final Luogo destinazione;
@@ -54,6 +56,12 @@ class ViaggioInCorso {
 
   /// Salvato in sosta (auto spenta), non in marcia.
   final bool inSosta;
+
+  /// Le statistiche del viaggio: la velocità più alta vista fin qui, e i
+  /// secondi passati in movimento (la media si fa su quelli). Dopo una sosta
+  /// non ripartono da zero.
+  final double? massimaKmh;
+  final int secondiInMoto;
 
   /// Per quanto si ritrova un viaggio lasciato in sosta: una ricarica, un
   /// pranzo. Dopo è un altro giorno.
@@ -92,6 +100,8 @@ class ViaggioInCorso {
     'km_misurati': kmMisurati,
     'wh_misurati': whMisurati,
     'in_sosta': inSosta,
+    'massima': ?massimaKmh,
+    'in_moto': secondiInMoto,
   });
 
   /// `null` se non c'è, o non si legge: un viaggio salvato male non si riprende.
@@ -134,6 +144,8 @@ class ViaggioInCorso {
         kmMisurati: (j['km_misurati'] as num?)?.toDouble() ?? 0,
         whMisurati: (j['wh_misurati'] as num?)?.toDouble() ?? 0,
         inSosta: j['in_sosta'] == true,
+        massimaKmh: (j['massima'] as num?)?.toDouble(),
+        secondiInMoto: (j['in_moto'] as num?)?.toInt() ?? 0,
       );
     } catch (_) {
       return null;

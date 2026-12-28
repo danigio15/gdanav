@@ -247,6 +247,8 @@ class RendererMappa(
         presentazione = p
         this.contenuto = contenuto
         mappaView = vista
+        sopra?.alleAree = { alleAree() }
+        sopra?.alleStatistiche = { alleStatistiche() }
         pannello = sopra
         freccia = segnaposto
         caricaSegnaposto(segnaposto)
@@ -509,6 +511,12 @@ class RendererMappa(
      * ([ComandiRapidiAuto.nascosti]).
      */
     var alTocco: () -> Unit = {}
+
+    /** Toccati i cartelli delle aree di servizio: l'elenco di tutte. */
+    var alleAree: () -> Unit = {}
+
+    /** Toccato il tasto delle statistiche accanto al tachimetro. */
+    var alleStatistiche: () -> Unit = {}
 
     /**
      * Un tocco sulla mappa (Android Auto dalla versione 5 dell'auto), in

@@ -433,6 +433,9 @@ class GestoreGuida extends ChangeNotifier {
     _metriPrima = 0;
     _euroPedaggioPrima = 0;
     _pedaggioPrimaStimato = false;
+    _massimaKmh = null;
+    _inMoto = Duration.zero;
+    _ultimoPassoAlle = null;
     // L'avanzamento rimasto è del viaggio di prima: fino alla prima posizione
     // la guida nuova non ne ha, e lo schermo e la mappa devono saperlo.
     avanzamento = null;
@@ -465,6 +468,8 @@ class GestoreGuida extends ChangeNotifier {
       _metriPrima = v.metri;
       _euroPedaggioPrima = v.euroPedaggio;
       _pedaggioPrimaStimato = v.pedaggioStimato;
+      _massimaKmh = v.massimaKmh;
+      _inMoto = Duration(seconds: v.secondiInMoto);
       _batteriaInizio = v.batteriaInizio ?? _batteriaInizio;
       _kmMisurati = v.kmMisurati;
       _whMisurati = v.whMisurati;
@@ -634,6 +639,8 @@ class GestoreGuida extends ChangeNotifier {
       kmMisurati: _kmMisurati,
       whMisurati: _whMisurati,
       inSosta: inSosta,
+      massimaKmh: _massimaKmh,
+      secondiInMoto: _inMoto.inSeconds,
     );
     unawaited(a.salvaViaggioInCorso(v.aJson()).catchError((Object _) {}));
   }
@@ -768,6 +775,51 @@ class GestoreGuida extends ChangeNotifier {
     if (_ora().difference(da) < oltrePer) return;
     _limiteDetto = true;
     annunciaAvviso('Attenzione, il limite è $limite.', quale: Avviso.limite);
+  }
+
+  /* ── Le statistiche del viaggio ──────────────────────────────────────────
+   *
+   * Dal campo, davanti al navigatore di serie dell'auto: «statistiche di
+   * viaggio così, aggiungendo i costi», «aggiungendo i km etc». La strada,
+   * la durata e i costi sono quelli del riepilogo dell'arrivo, fatto a metà
+   * viaggio; qui si tengono le due cose che il riepilogo non aveva: la
+   * velocità più alta e il tempo passato in movimento, per la media. */
+
+  double? _massimaKmh;
+  var _inMoto = Duration.zero;
+  DateTime? _ultimoPassoAlle;
+
+  /// Fra due letture più lontane di così non si sa cosa è successo (il GPS
+  /// taceva, l'app dormiva): quel tempo non si conta in movimento.
+  static const passoAlPiu = Duration(seconds: 10);
+
+  /// Una velocità più alta di così non è di un'auto: è un salto del GPS.
+  static const massimaCredibileKmh = 250.0;
+
+  /// In galleria la posizione è [stimata]: l'auto va, e quel tempo è in
+  /// movimento come l'altro (se no la media, coi metri che crescono, verrebbe
+  /// più alta del vero); ma una velocità stimata non fa la massima.
+  void _contaLaVelocita(double? kmh, DateTime ora, {bool stimata = false}) {
+    final prima = _ultimoPassoAlle;
+    _ultimoPassoAlle = ora;
+    final buona = kmh != null && !kmh.isNaN && kmh >= 0 && kmh <= massimaCredibileKmh;
+    if (!buona && !stimata) return;
+    if (buona && !stimata && kmh > (_massimaKmh ?? 0)) _massimaKmh = kmh;
+    if (prima == null || (buona && kmh < fermoKmh)) return;
+    final passo = ora.difference(prima);
+    if (!passo.isNegative && passo <= passoAlPiu) _inMoto += passo;
+  }
+
+  /// Le statistiche del viaggio adesso; `null` senza una guida in corso.
+  StatisticheViaggio? get statistiche {
+    final p = pronto, a = avanzamento;
+    if (!attiva || p == null || a == null) return null;
+    return StatisticheViaggio(
+      finQui: _ilRiepilogo(p, a, finQui: true),
+      restantiM: a.restantiM,
+      massimaKmh: _massimaKmh,
+      inMoto: _inMoto,
+    );
   }
 
   /// Quanto si va: il tachimetro dell'auto se lo dice, se no il GPS.
@@ -1137,6 +1189,7 @@ class GestoreGuida extends ChangeNotifier {
     }
     if (pronto case final p?) _consuma(p, a.percorsiM / 1000);
     _controllaLimite(a.limiteKmh, _velocitaKmh(qui));
+    _contaLaVelocita(_velocitaKmh(qui), ora, stimata: stimata);
     // Arrivati al distributore: da qui si prosegue verso la meta.
     // Arrivati a una tappa (o al distributore): da qui si prosegue.
     viaggio.tappeFatte(qui);
@@ -1739,17 +1792,19 @@ class GestoreGuida extends ChangeNotifier {
     if (riepilogo != null && arrivo != null) riepilogo = _ilRiepilogo(arrivo.$1, arrivo.$2);
   }
 
-  RiepilogoViaggio _ilRiepilogo(ViaggioPronto p, Avanzamento a) {
+  RiepilogoViaggio _ilRiepilogo(ViaggioPronto p, Avanzamento a, {bool finQui = false}) {
     final metri = _metriPrima + a.percorsiM;
     final elettrica = auto.elettrica && !p.termica;
     final o = viaggio.opzioni;
     // Il pedaggio della strada **fatta**: quello pagato sulle guide di prima
     // ([_cambiaGuida]) più quello dell'ultima, per intero (si è arrivati).
+    // A metà viaggio ([finQui], per le statistiche) solo quello già pagato.
     final ultimo = o.tariffaPedaggio.stima(p.viaggio.percorso);
-    final pedaggio = _euroPedaggioPrima + ultimo.euro;
+    final pagato = finQui ? _pedaggioPagato : null;
+    final pedaggio = pagato?.euro ?? _euroPedaggioPrima + ultimo.euro;
     // Stimato solo se una parte è a km: un prezzo di listino (la Tangenziale
     // di Napoli) si scrive senza «~».
-    final pedaggioStimato = _pedaggioPrimaStimato || (ultimo.euro > 0 && ultimo.stimato);
+    final pedaggioStimato = pagato?.stimato ?? (_pedaggioPrimaStimato || (ultimo.euro > 0 && ultimo.stimato));
     final consumo = elettrica ? _kwhDelViaggio(p, metri) : null;
     final inizio = _batteriaInizio;
     final energia = consumo == null

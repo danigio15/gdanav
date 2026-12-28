@@ -7,7 +7,7 @@ import 'package:gdanav_core/gdanav_core.dart';
 import '../componenti/avvisi_in_guida.dart';
 import '../componenti/avviso_di_casa.dart';
 import '../componenti/mini_lettore.dart';
-import '../componenti/prossima_area.dart';
+import '../componenti/cartelli_aree.dart';
 import '../stato/gestore_casa_in_guida.dart';
 import '../componenti/itinerario.dart' show BadgePedaggio;
 import '../componenti/riga_del_viaggio.dart';
@@ -42,6 +42,7 @@ import 'schermata_principale.dart' show CostruisciMappa;
 import 'distributori.dart';
 import 'scheda_punto.dart';
 import 'segnala.dart';
+import 'statistiche_viaggio.dart';
 
 /// La guida: la mappa ti segue inclinata, in alto la prossima manovra, in
 /// basso arrivo, chilometri e la prossima sosta.
@@ -516,7 +517,13 @@ class _SchermataGuidaState extends State<SchermataGuida> {
                     ?proposta,
                     // La musica, se c'è: sopra la barra dell'arrivo.
                     if (proposta == null) ?musica,
-                    _Fondo(guida: g, onFine: _fine),
+                    _Fondo(
+                      guida: g,
+                      onFine: _fine,
+                      // Con un avviso, una proposta o la musica aperti lo
+                      // schermo è già pieno: un cartello solo.
+                      pieno: avvisi.isNotEmpty || casa != null || proposta != null || musica != null,
+                    ),
                   ],
                 );
               },
@@ -1001,7 +1008,13 @@ class _Banner extends StatelessWidget {
 }
 
 class _Fondo extends StatelessWidget {
-  const _Fondo({required this.guida, required this.onFine, this.compatto = false, this.ridotto = false});
+  const _Fondo({
+    required this.guida,
+    required this.onFine,
+    this.compatto = false,
+    this.ridotto = false,
+    this.pieno = false,
+  });
   final GestoreGuida guida;
   final VoidCallback onFine;
 
@@ -1011,6 +1024,10 @@ class _Fondo extends StatelessWidget {
   /// Solo la prima riga (arrivo, strada, tasti): di traverso col popup dello
   /// svincolo aperto non ci sta altro.
   final bool ridotto;
+
+  /// In piedi, con un avviso, una proposta o la musica aperti: lo schermo è
+  /// già pieno, e delle aree di servizio si mostra un cartello solo.
+  final bool pieno;
 
   /// I pezzi della riga del viaggio, con gli stessi dati che vanno all'auto
   /// (`PonteAuto._cruscotto`).
@@ -1060,72 +1077,99 @@ class _Fondo extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: 10,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                arrivo == null ? '' : orario(arrivo),
-                                style: t.headlineSmall?.copyWith(
-                                  color: traffico >= 1 ? coloreTraffico : ColoriGdanav.di(context).libera,
+                      // Toccando l'arrivo e i km che restano si aprono le
+                      // statistiche del viaggio: la strada fatta, le
+                      // velocità, la durata e i costi fin qui.
+                      child: InkWell(
+                        key: const Key('apri-statistiche'),
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: guida.statistiche == null ? null : () => mostraStatisticheViaggio(context, guida),
+                        // Il segno che qui dietro ci sono le statistiche sta
+                        // sopra, in un angolo, e non nel testo: il pannello
+                        // non deve crescere di una riga per un'icona (lo
+                        // schermo, con un avviso aperto, è già pieno).
+                        child: Stack(
+                          children: [
+                            if (guida.statistiche != null)
+                              Positioned(
+                                top: 6,
+                                right: 2,
+                                child: Icon(
+                                  Icons.query_stats_rounded,
+                                  key: const Key('segno-statistiche'),
+                                  size: 18,
+                                  color: muto,
                                 ),
                               ),
-                              if (traffico >= 1)
-                                Row(
-                                  key: const Key('traffico-restante'),
-                                  mainAxisSize: MainAxisSize.min,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 10,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    Icon(Icons.traffic_rounded, size: 17, color: coloreTraffico),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        testoRitardoTraffico(traffico),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: t.titleSmall?.copyWith(
-                                          color: coloreTraffico,
-                                          fontWeight: FontWeight.w800,
-                                        ),
+                                    Text(
+                                      arrivo == null ? '' : orario(arrivo),
+                                      style: t.headlineSmall?.copyWith(
+                                        color: traffico >= 1 ? coloreTraffico : ColoriGdanav.di(context).libera,
                                       ),
                                     ),
-                                  ],
-                                ),
-                            ],
-                          ),
-                          // Il pedaggio che resta, accanto ai km che restano; se
-                          // non ci sta (i tasti a destra), subito sotto.
-                          Wrap(
-                            key: const Key('restanti'),
-                            spacing: 10,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                '${durata(restante)} · ${distanzaBreve(restantiM)}',
-                                style: t.titleSmall?.copyWith(color: muto),
-                              ),
-                              if (pedaggio != null && !pedaggio.senzaPedaggi)
-                                Row(
-                                  key: const Key('pedaggio-restante'),
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.toll_rounded, size: 17, color: ambra),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        pedaggio.breve,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: t.titleSmall?.copyWith(color: ambra, fontWeight: FontWeight.w800),
+                                    if (traffico >= 1)
+                                      Row(
+                                        key: const Key('traffico-restante'),
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.traffic_rounded, size: 17, color: coloreTraffico),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              testoRitardoTraffico(traffico),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: t.titleSmall?.copyWith(
+                                                color: coloreTraffico,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
                                   ],
                                 ),
-                            ],
-                          ),
-                        ],
+                                // Il pedaggio che resta, accanto ai km che restano; se
+                                // non ci sta (i tasti a destra), subito sotto.
+                                Wrap(
+                                  key: const Key('restanti'),
+                                  spacing: 10,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      '${durata(restante)} · ${distanzaBreve(restantiM)}',
+                                      style: t.titleSmall?.copyWith(color: muto),
+                                    ),
+                                    if (pedaggio != null && !pedaggio.senzaPedaggi)
+                                      Row(
+                                        key: const Key('pedaggio-restante'),
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.toll_rounded, size: 17, color: ambra),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              pedaggio.breve,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: t.titleSmall?.copyWith(color: ambra, fontWeight: FontWeight.w800),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     IconButton.filledTonal(
@@ -1162,12 +1206,15 @@ class _Fondo extends StatelessWidget {
                     ),
                   ),
                 ],
-                // In autostrada, la prossima area di servizio dove l'auto
-                // trova la sua energia: dentro le info del viaggio, come
-                // sull'auto. Con una sosta di ricarica davanti, la sosta.
-                if (area.prossima case final p? when sosta == null && !ridotto) ...[
-                  Divider(height: divisore),
-                  RigaAreaDelViaggio(area: p.area, metri: area.metri, alimentazione: area.alimentazione),
+                // Le prossime aree di servizio, sui cartelli verdi come
+                // quelli dell'autostrada: «riusciamo a farlo così, le
+                // informazioni autogrill, e se clicchi ti fa vedere tutti
+                // quelli lungo il tragitto». Dentro le info del viaggio, dove
+                // stava la riga della prossima area. Due cartelli; uno dove
+                // lo schermo è basso, o sotto c'è già la sosta di ricarica.
+                if (!ridotto && area.cartelli().isNotEmpty) ...[
+                  SizedBox(height: divisore / 2),
+                  CartelliAree(area: area, quanti: compatto || pieno || sosta != null ? 1 : 2),
                 ],
                 if (sosta != null && !ridotto) ...[
                   Divider(height: divisore),

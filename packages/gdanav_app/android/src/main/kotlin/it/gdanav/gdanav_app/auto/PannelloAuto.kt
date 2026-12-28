@@ -138,12 +138,41 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
         // c'è qualche coda.
         val occupaStriscia = PonteAuto.guida?.takeIf { it.striscia.isNotEmpty() }?.let { striscia(canvas, a, margine, it) }
         val nellaScheda = PonteAuto.pedaggioNellaStima && PonteAuto.guida != null
-        val riquadroBarra = barra(
-            canvas,
-            a,
-            tachimetro,
-            if (nellaScheda) c.copy(batteria = null, meteoTemperatura = null, pedaggio = null) else c,
-        )
+        // Accanto al tachimetro, in guida, il tasto delle statistiche del
+        // viaggio: solo dove i tocchi sulla mappa arrivano.
+        riquadroStatistiche = tachimetro?.takeIf { c.statistiche != null && MusicaInAuto.api5 }?.let { tastoStatistiche(canvas, a, it) }
+        // I cartelli verdi delle aree di servizio prendono il posto della
+        // riga piccola nella barra. Stanno in basso a sinistra coi dati del
+        // viaggio, sopra la scheda dell'arrivo ([postoNellaColonna]); dove
+        // quella colonna non c'è (a mezzo schermo) sopra il tachimetro
+        // ([postoSopraIlTachimetro]). Dove non ci stanno resta la riga, e
+        // l'elenco di tutte si apre toccando la barra.
+        val nellaBarra = if (nellaScheda) c.copy(batteria = null, meteoTemperatura = null, pedaggio = null) else c
+        val senzaArea = nellaBarra.copy(areaTesto = null)
+        val sopraIlTachimetro = tachimetro?.let { it.top - dp(8f) } ?: (a.bottom - margine)
+        val posto = if (c.aree.inVista > 0 && a.height() >= dp(ALTEZZA_PER_I_CARTELLI_DP)) {
+            postoNellaColonna(a, c.aree) ?: postoSopraIlTachimetro(
+                a,
+                alto = (riquadroAvviso?.bottom ?: (alto - margine)) + margine,
+                basso = sopraIlTachimetro - altezzaDellaBarra(senzaArea),
+                aree = c.aree,
+                conSosta = c.sostaNome != null,
+            )
+        } else {
+            null
+        }
+        val riquadroBarra = barra(canvas, a, tachimetro, if (posto != null) senzaArea else nellaBarra)
+        riquadriCartelli = when {
+            posto != null -> cartelliAree(
+                canvas,
+                posto.basso ?: riquadroBarra?.let { it.top - dp(8f) } ?: sopraIlTachimetro,
+                posto,
+                c.aree,
+            )
+            // La riga piccola della prossima area: si tocca la barra.
+            riquadroBarra != null && c.sostaNome == null && c.areaTesto != null && c.aree.tutte.isNotEmpty() -> listOf(riquadroBarra)
+            else -> emptyList()
+        }
 
         // La musica, come in Waze: il lettore in alto a destra, in guida e a
         // mappa libera. Per ultimo: sa dove sta tutto il resto, e non lo
@@ -156,8 +185,207 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
             sottoIlCartello,
             riquadroAvviso,
             occupaStriscia.orEmpty(),
-            listOfNotNull(tachimetro, riquadroBarra),
+            listOfNotNull(tachimetro, riquadroBarra, riquadroStatistiche) + riquadriCartelli,
         )
+    }
+
+    /** Dove stanno i cartelli delle aree e il tasto delle statistiche: per i tocchi. */
+    private var riquadriCartelli: List<RectF> = emptyList()
+    private var riquadroStatistiche: RectF? = null
+
+    /** Toccati i cartelli delle aree di servizio. */
+    var alleAree: () -> Unit = {}
+
+    /** Toccato il tasto delle statistiche. */
+    var alleStatistiche: () -> Unit = {}
+
+    private val verdeCartello = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(11, 110, 58) }
+    private val immagine = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    /**
+     * I cartelli verdi delle prossime aree di servizio, come quelli
+     * dell'autostrada e come sul telefono (`CartelloArea`): sopra quello che
+     * c'è, sotto il nome, a destra quanto manca. Uno sopra l'altro, il più
+     * vicino in alto, fino a [basso]; dove, quanti e larghi quanto lo dice
+     * [posto]. Toccandoli si apre l'elenco di tutte ([alleAree]).
+     * Restituisce dove stanno.
+     */
+    private fun cartelliAree(canvas: Canvas, basso: Float, posto: PostoCartelli, aree: AreeInAuto.Aree): List<RectF> {
+        val h = dp(ALTO_CARTELLO_DP)
+        val passo = dp(PASSO_CARTELLI_DP)
+        var y = basso - posto.quanti * h - (posto.quanti - 1) * passo
+        return aree.tutte.take(posto.quanti).map { c ->
+            val box = RectF(posto.x, y, posto.x + posto.larghezza, y + h)
+            cartelloArea(canvas, box, c)
+            y += h + passo
+            box
+        }
+    }
+
+    /**
+     * Quanti cartelli, da dove e larghi quanto; [basso] dove finiscono, se
+     * si sa già (`null`: sopra la barra dei dati, che si disegna dopo).
+     */
+    private class PostoCartelli(val quanti: Int, val x: Float, val larghezza: Float, val basso: Float? = null)
+
+    /**
+     * Il posto dei cartelli coi dati del viaggio: in basso a sinistra, nella
+     * colonna delle schede di Android Auto, appoggiati sopra la scheda
+     * dell'arrivo (tempo, km, batteria) e larghi come lei.
+     *
+     * Dal campo: «i cartelli autogrill devono andare nel cartello in basso
+     * a sinistra con i dati viaggio», come sul navigatore di serie, che li
+     * mette nella colonna di sinistra sotto i dati del viaggio. Dentro la
+     * scheda non si può: è di Android Auto, e ci entra solo una riga di
+     * testo. Ma fra la scheda della manovra, in alto, e quella dell'arrivo,
+     * in basso, la colonna è mappa libera, e lì disegniamo noi.
+     *
+     * Android Auto non dice dove stanno le sue schede: dice solo l'area
+     * libera, che comincia dove finisce la colonna. Quanto è alta la scheda
+     * dell'arrivo si stima largo ([SCHEDA_ARRIVO]): meglio un filo di mappa
+     * fra i cartelli e la scheda che i cartelli finiti sotto. In alto ci si
+     * ferma dove può arrivare la scheda della manovra ([SCHEDA_MANOVRA]).
+     *
+     * `null` se la colonna non c'è (a mezzo schermo le schede stanno sopra
+     * la mappa) o è troppo stretta, o se non ce ne sta nemmeno uno.
+     */
+    private fun postoNellaColonna(a: Rect, aree: AreeInAuto.Aree): PostoCartelli? {
+        val destra = a.left - dp(DALLA_COLONNA_DP)
+        val larghezza = min(dp(CARTELLO_IN_COLONNA_DP), destra - dp(10f))
+        if (larghezza < dp(CARTELLO_STRETTO_DP)) return null
+        val h = dp(ALTO_CARTELLO_DP)
+        val passo = dp(PASSO_CARTELLI_DP)
+        val basso = a.bottom - max(a.height() * SCHEDA_ARRIVO, dp(SCHEDA_ARRIVO_DP))
+        val alto = a.top + a.height() * SCHEDA_MANOVRA
+        // La sosta programmata sta sopra il tachimetro, non qui: due cartelli anche con lei.
+        val quanti = AreeInAuto.daMostrare(aree, ((basso - alto + passo) / (h + passo)).toInt(), conSosta = false)
+        return if (quanti > 0) PostoCartelli(quanti, destra - larghezza, larghezza, basso) else null
+    }
+
+    /**
+     * Il posto per i cartelli dove la colonna delle schede non c'è: fra
+     * [alto] e [basso], a sinistra dell'area libera, sopra la barra dei dati
+     * e il tachimetro. Quanti ([AreeInAuto.daMostrare]) e larghi quanto. Mai
+     * sopra la freccia dell'auto ([frecciaDellAuto]): se la coprirebbero si
+     * fanno più stretti, a sinistra della freccia, e se stretti non bastano
+     * se ne toglie uno. `null`: nessuno.
+     */
+    private fun postoSopraIlTachimetro(a: Rect, alto: Float, basso: Float, aree: AreeInAuto.Aree, conSosta: Boolean): PostoCartelli? {
+        val margine = dp(10f)
+        val h = dp(ALTO_CARTELLO_DP)
+        val passo = dp(PASSO_CARTELLI_DP)
+        val x = a.left + margine
+        val piena = min(dp(300f), a.width() - margine * 2)
+        if (piena < dp(CARTELLO_STRETTO_DP)) return null
+        val freccia = frecciaDellAuto(a)
+        var quanti = AreeInAuto.daMostrare(aree, ((basso - alto + passo) / (h + passo)).toInt(), conSosta)
+        while (quanti > 0) {
+            val cima = basso - quanti * h - (quanti - 1) * passo
+            if (freccia == null || !RectF.intersects(RectF(x, cima, x + piena, basso), freccia)) return PostoCartelli(quanti, x, piena)
+            val stretta = freccia.left - dp(8f) - x
+            if (stretta >= dp(CARTELLO_STRETTO_DP)) return PostoCartelli(quanti, x, stretta)
+            quanti--
+        }
+        return null
+    }
+
+    /**
+     * Dove la mappa tiene la freccia dell'auto in guida, con un po' d'aria
+     * intorno: in larghezza al centro dell'area stabile, in altezza a due
+     * terzi di quella libera (`RendererMappa`: il margine sopra è il 30%).
+     * `null` senza una guida.
+     */
+    private fun frecciaDellAuto(a: Rect): RectF? {
+        if (PonteAuto.guida == null) return null
+        val tutta = Rect(0, 0, width, height)
+        val centro = areaStabile?.let { Rect(it) }?.takeIf { it.intersect(tutta) && !it.isEmpty } ?: a
+        val cx = (centro.left + centro.right) / 2f
+        val cy = a.top + a.height() * 0.65f
+        val r = dp(36f)
+        return RectF(cx - r, cy - r, cx + r, cy + r)
+    }
+
+    /**
+     * Quanto è alta, al più, la [barra] dei dati con questo cruscotto, col
+     * suo distacco: per sapere prima di disegnarla dove finiscono i
+     * cartelli. Zero se non c'è.
+     */
+    private fun altezzaDellaBarra(c: PonteAuto.Cruscotto): Float {
+        val conRiga = c.batteria != null || c.meteoTemperatura != null || c.pedaggio != null
+        if (!conRiga && c.sostaNome == null && c.areaTesto == null) return 0f
+        val riga = if (conRiga) 54f else 10f
+        val titolo = if (c.sostaNome != null) 26f else 0f
+        val sopra = if (c.sostaNome != null || c.areaTesto != null || c.pedaggio != null) 24f else 0f
+        return dp(riga + titolo + sopra + 8f)
+    }
+
+    private fun cartelloArea(canvas: Canvas, box: RectF, c: AreeInAuto.Cartello) {
+        canvas.drawRoundRect(box, dp(12f), dp(12f), verdeCartello)
+        // Il filetto bianco dei cartelli.
+        bordo.color = Color.argb(191, 255, 255, 255)
+        bordo.strokeWidth = dp(1.4f)
+        val dentro = RectF(box).apply { inset(dp(3f), dp(3f)) }
+        canvas.drawRoundRect(dentro, dp(9.5f), dp(9.5f), bordo)
+        val p = dp(13f)
+        // A destra quanto manca: il numero grande, l'unità piccola.
+        val (quanto, unita) = AreeInAuto.inDue(c.distanza)
+        val grande = font(27f)
+        val piccola = font(13f)
+        val largoNumero = grande.measureText(quanto)
+        val largoKm = largoNumero + if (unita.isEmpty()) 0f else dp(4f) + piccola.measureText(unita)
+        val xKm = box.right - p - largoKm
+        val yKm = box.centerY() + dp(10f)
+        canvas.drawText(quanto, xKm, yKm, grande)
+        if (unita.isNotEmpty()) canvas.drawText(unita, xKm + largoNumero + dp(4f), yKm, piccola)
+        // In alto quello che c'è, con le icone del telefono: finché ci stanno.
+        val fine = xKm - dp(10f)
+        val lato = dp(22f)
+        val yIcone = box.top + dp(9f)
+        var x = box.left + p
+        for (s in c.servizi) {
+            val disegno = PonteAuto.immagini[AreeInAuto.immagine(s)] ?: continue
+            if (x + lato > fine) break
+            canvas.drawBitmap(disegno, null, RectF(x, yIcone, x + lato, yIcone + lato), immagine)
+            x += lato + dp(5f)
+            // GPL e metano si dicono col nome, accanto alla pompa.
+            if (s == "carburante") c.carburanti?.let { t ->
+                val f = font(12f)
+                val largo = f.measureText(t)
+                if (x + largo <= fine) {
+                    canvas.drawText(t, x - dp(1f), yIcone + lato * 0.74f, f)
+                    x += largo + dp(5f)
+                }
+            }
+        }
+        val nome = font(15f)
+        canvas.drawText(taglia(nome, c.nome, fine - (box.left + p)), box.left + p, box.bottom - dp(11f), nome)
+    }
+
+    /**
+     * Il tasto delle statistiche del viaggio, tondo, a destra del
+     * [tachimetro]: toccandolo si aprono ([alleStatistiche]). Restituisce
+     * dove sta, o `null` se non c'è posto.
+     */
+    private fun tastoStatistiche(canvas: Canvas, a: Rect, tachimetro: RectF): RectF? {
+        val r = tachimetro.height() * 0.4f
+        val cx = tachimetro.right + dp(8f) + r
+        val cy = tachimetro.centerY()
+        if (cx + r > a.right - dp(10f)) return null
+        canvas.drawCircle(cx, cy, r, sfondoScheda)
+        val disegno = PonteAuto.immagini[AreeInAuto.IMMAGINE_STATISTICHE]
+        if (disegno != null) {
+            val m = r * 0.58f
+            canvas.drawBitmap(disegno, null, RectF(cx - m, cy - m, cx + m, cy + m), immagine)
+        } else {
+            // Senza l'icona del telefono: tre barre.
+            pieno.color = Color.WHITE
+            val largo = r * 0.22f
+            for ((i, alta) in listOf(0.45f, 0.9f, 0.65f).withIndex()) {
+                val x = cx + (i - 1) * largo * 1.7f
+                canvas.drawRect(RectF(x - largo / 2, cy + r * 0.45f - r * alta, x + largo / 2, cy + r * 0.45f), pieno)
+            }
+        }
+        return RectF(cx - r, cy - r, cx + r, cy + r)
     }
 
     /**
@@ -906,7 +1134,7 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
      */
     fun tocco(x: Float, y: Float, larghezza: Int, altezza: Int): Boolean {
         val zona = sulLettore(x, y, larghezza, altezza)
-        if (zona == Zona.FUORI) return false
+        if (zona == Zona.FUORI) return toccoSulViaggio(x, y, larghezza, altezza)
         val b = LettoreTelefono.brano
         when (zona) {
             Zona.PRECEDENTE -> if (b?.puoPrecedente != false) {
@@ -931,6 +1159,30 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
             else -> {}
         }
         return true
+    }
+
+    /**
+     * Un tocco fuori dal lettore: sui cartelli delle aree di servizio apre
+     * l'elenco di tutte, sul tasto accanto al tachimetro le statistiche del
+     * viaggio. `true` se era per loro. Un poco più larghi del disegno: si
+     * tocca guidando.
+     */
+    private fun toccoSulViaggio(x: Float, y: Float, larghezza: Int, altezza: Int): Boolean {
+        val vx = if (larghezza > 0 && width > 0 && larghezza != width) x * width / larghezza else x
+        val vy = if (altezza > 0 && height > 0 && altezza != height) y * height / altezza else y
+        val largo = dp(6f)
+        fun dentro(r: RectF) = vx >= r.left - largo && vx <= r.right + largo && vy >= r.top - largo && vy <= r.bottom + largo
+        return when {
+            riquadriCartelli.any { dentro(it) } -> {
+                alleAree()
+                true
+            }
+            riquadroStatistiche?.let { dentro(it) } == true -> {
+                alleStatistiche()
+                true
+            }
+            else -> false
+        }
     }
 
     private fun accendi(zona: Zona) {
@@ -962,5 +1214,27 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
          * manovra, più i margini): il lettore le sta a destra.
          */
         const val COLONNA_AVVISO_DP = 400f
+
+        /** Sotto quest'altezza dell'area libera non c'è posto per un cartello: resta la riga nella barra. */
+        const val ALTEZZA_PER_I_CARTELLI_DP = 250f
+
+        /** Un cartello delle aree di servizio: quanto è alto, il distacco fra due, e il più stretto che si legge. */
+        const val ALTO_CARTELLO_DP = 62f
+        const val PASSO_CARTELLI_DP = 6f
+        const val CARTELLO_STRETTO_DP = 200f
+
+        /** Nella colonna delle schede: quanto è largo un cartello, e quanto sta staccato dall'area libera. */
+        const val CARTELLO_IN_COLONNA_DP = 330f
+        const val DALLA_COLONNA_DP = 14f
+
+        /**
+         * Quanta parte dell'altezza prende, in basso, la scheda dell'arrivo
+         * di Android Auto (e mai meno di tanti punti), e fin dove arriva,
+         * dall'alto, quella della manovra: stime larghe, perché Android Auto
+         * non lo dice. I cartelli stanno in mezzo.
+         */
+        const val SCHEDA_ARRIVO = 0.30f
+        const val SCHEDA_ARRIVO_DP = 130f
+        const val SCHEDA_MANOVRA = 0.40f
     }
 }

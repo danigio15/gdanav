@@ -157,6 +157,10 @@ object PonteAuto {
         val meteoDove: String? = null,
         /** Il pedaggio che resta, breve: «~12,40 €». */
         val pedaggio: String? = null,
+        /** Le aree di servizio che restano sul percorso: i cartelli verdi e l'elenco. */
+        val aree: AreeInAuto.Aree = AreeInAuto.Aree(),
+        /** Le statistiche del viaggio fin qui; `null` senza una guida. */
+        val statistiche: StatisticheInAuto.Statistiche? = null,
     )
 
     @Volatile var cruscotto = Cruscotto()
@@ -493,6 +497,12 @@ object PonteAuto {
                 meteoEmoji = call.argument<String>("meteo_emoji"),
                 meteoDove = call.argument<String>("meteo_dove"),
                 pedaggio = call.argument<String>("pedaggio"),
+                aree = AreeInAuto.leggi(
+                    call.argument<Any?>("aree"),
+                    call.argument<Any?>("aree_rimaste"),
+                    call.argument<Any?>("aree_cartelli"),
+                ),
+                statistiche = StatisticheInAuto.leggi(call.argument<Any?>("statistiche")),
             )
             "avviso" -> avviso = Avviso(
                 titolo = call.argument<String>("titolo"),

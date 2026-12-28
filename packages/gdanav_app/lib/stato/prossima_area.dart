@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,33 @@ import 'package:gdanav_core/gdanav_core.dart';
 import '../risorse.dart';
 import 'gestore_auto.dart';
 import 'gestore_guida.dart';
+
+/// Quello che c'è in un'area di servizio, come lo dicono i cartelli
+/// dell'autostrada e nel loro ordine. Lo stesso elenco fa i cartelli del
+/// telefono (`CartelloArea`) e quelli dello schermo dell'auto, che riceve i
+/// nomi e ci mette le stesse icone.
+enum ServizioCartello { ricarica, parcheggio, carburante, ristorante, bar, bagni, market }
+
+/// Quello che c'è sul cartello di [a], a parole, per chi lo ascolta:
+/// «ricarica, parcheggio, carburante GPL, ristorante».
+String serviziAParole(AreaServizio a) => [
+  for (final s in serviziCartello(a))
+    s == ServizioCartello.carburante && a.carburantiSpeciali.isNotEmpty
+        ? 'carburante ${a.carburantiSpeciali.join(' e ')}'
+        : s.name,
+].join(', ');
+
+/// I servizi di [a] da mettere sul cartello. Il parcheggio c'è sempre: è
+/// un'area di servizio.
+List<ServizioCartello> serviziCartello(AreaServizio a) => [
+  if (a.servizi.contains(Servizio.ricarica)) ServizioCartello.ricarica,
+  ServizioCartello.parcheggio,
+  if (a.carburante) ServizioCartello.carburante,
+  if (a.servizi.contains(Servizio.ristorante)) ServizioCartello.ristorante,
+  if (a.servizi.contains(Servizio.bar)) ServizioCartello.bar,
+  if (a.servizi.contains(Servizio.bagni)) ServizioCartello.bagni,
+  if (a.servizi.contains(Servizio.market)) ServizioCartello.market,
+];
 
 /// La prossima area di servizio (o di sosta) sul percorso, mentre si guida
 /// in autostrada o in superstrada: una riga sobria in guida, e la stessa
@@ -49,6 +77,28 @@ class ProssimaArea extends ChangeNotifier {
   AreaSulPercorso? prossima;
   double metri = 0;
 
+  /// Le aree di servizio ancora davanti sul percorso, in ordine, fino
+  /// all'arrivo: quelle dei cartelli verdi, e dell'elenco che si apre
+  /// toccandoli. Tutte, non solo quelle dove l'auto trova la sua energia:
+  /// il cartello dice cosa c'è, come quello vero. Le aree di sosta (un
+  /// parcheggio e basta) no.
+  ///
+  /// Dal campo, davanti al navigatore di serie dell'auto: «riusciamo a farlo
+  /// così, le informazioni autogrill, e se clicchi ti fa vedere tutti quelli
+  /// lungo il tragitto».
+  List<AreaSulPercorso> davanti = const [];
+
+  /// La strada fatta sul percorso, per dire quanto manca a ognuna.
+  double percorsiM = 0;
+
+  /// Quanti metri mancano a un'area di [davanti].
+  double mancano(AreaSulPercorso a) => math.max(0, a.metri - percorsiM);
+
+  /// Le prime [quante] davanti, se la prima è entro [entroM]: i cartelli da
+  /// tenere in vista. Più in là non c'è niente da decidere.
+  List<AreaSulPercorso> cartelli([int quante = 2]) =>
+      davanti.isEmpty || mancano(davanti.first) > entroM ? const [] : davanti.take(quante).toList();
+
   /// Con che cosa va l'auto scelta in «La tua auto».
   Alimentazione get alimentazione => alimentazioneDi(guida.auto);
 
@@ -77,9 +127,24 @@ class ProssimaArea extends ChangeNotifier {
         if (nuova != null) m = nuova.metri - a.percorsiM;
       }
     }
+    // I cartelli: tutte le aree di servizio davanti, su ogni strada.
+    final fatti = a?.percorsiM ?? 0;
+    final avanti = a != null && punti != null
+        ? areeDavanti(_lungo, fatti, vale: (area) => !area.sosta)
+        : const <AreaSulPercorso>[];
     // Si ridisegna solo quando cambia quello che si legge: l'area, o i km
     // (al decimo).
-    if (nuova?.area.id != prossima?.area.id || (m / 100).round() != (metri / 100).round()) {
+    final cambia =
+        nuova?.area.id != prossima?.area.id ||
+        (m / 100).round() != (metri / 100).round() ||
+        avanti.length != davanti.length ||
+        // Una qualunque, non solo la prima: dopo un ricalcolo le aree più
+        // avanti possono cambiare, e l'elenco aperto le deve seguire.
+        [for (var i = 0; i < avanti.length; i++) avanti[i].area.id != davanti[i].area.id].contains(true) ||
+        (avanti.isNotEmpty && (fatti / 100).round() != (percorsiM / 100).round());
+    davanti = avanti;
+    percorsiM = fatti;
+    if (cambia) {
       prossima = nuova;
       metri = m;
       notifyListeners();

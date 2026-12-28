@@ -39,6 +39,13 @@ void main() {
     // Troppo lontana: niente.
     expect(prossimaArea(lungo, 0, entroM: 5000), isNull);
     expect(prossimaArea(lungo, linea.cumulate[41]), isNull);
+
+    // «Se clicchi ti fa vedere tutti quelli lungo il tragitto»: tutte quelle
+    // davanti, non solo la prossima; passata un'area, non c'è più.
+    expect(areeDavanti(lungo, 3000).map((a) => a.area.id), ['nostra', 'ponte', 'sosta']);
+    expect(areeDavanti(lungo, 3000, vale: (a) => !a.sosta).map((a) => a.area.id), ['nostra', 'ponte']);
+    expect(areeDavanti(lungo, linea.cumulate[12] + 200).map((a) => a.area.id), ['ponte', 'sosta']);
+    expect(areeDavanti(lungo, linea.cumulate[41]), isEmpty);
   });
 
   test('solo su strade a carreggiate separate', () {
