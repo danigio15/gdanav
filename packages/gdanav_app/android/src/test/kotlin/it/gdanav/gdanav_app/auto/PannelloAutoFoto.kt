@@ -125,12 +125,18 @@ class PannelloAutoFoto {
         val arrivo: RectF? = null,
     )
 
-    /** Uno schermo grande e largo: le schede di Android Auto in una colonna a sinistra. */
+    /**
+     * Uno schermo grande e largo: le schede di Android Auto in una colonna
+     * a sinistra. Le misure sono quelle prese sullo schermo di un'auto vera
+     * (dopo «allinea cartello autogrill»): la scheda dei dati del viaggio è
+     * larga 400 punti, finisce 18 punti prima dell'area libera ed è alta,
+     * con due righe di dati, un quinto abbondante dell'area libera.
+     */
     private val grande = Schermo(
-        1920, 1088, 1.2f,
-        libera = Rect(870, 0, 1920, 1088),
-        manovra = RectF(200f, 20f, 775f, 250f),
-        arrivo = RectF(290f, 800f, 850f, 1074f),
+        1920, 1056, 1.5f,
+        libera = Rect(935, 0, 1920, 1056),
+        manovra = RectF(308f, 20f, 908f, 250f),
+        arrivo = RectF(308f, 830f, 908f, 1050f),
     )
 
     /** Lo schermo più comune, 1280×720 a 240 punti: la stessa colonna, più stretta. */
@@ -246,6 +252,21 @@ class PannelloAutoFoto {
         assertTrue("vicini alla scheda dei dati", s.arrivo.top - v.maxOf { it.second } < 60 * s.densita)
     }
 
+    /**
+     * A filo della scheda dei dati del viaggio: larghi come lei, dallo
+     * stesso bordo allo stesso bordo, e appoggiati sopra con un filo di
+     * mappa. Dal campo: «allinea cartello autogrill» — erano più stretti
+     * della scheda, spostati a destra e staccati.
+     */
+    private fun aFiloDellaScheda(s: Schermo, v: List<Pair<Int, Int>>) {
+        val scheda = s.arrivo!!
+        val filo = 6 * s.densita
+        assertEquals("il bordo sinistro è quello della scheda", scheda.left, v.minOf { it.first }.toFloat(), filo)
+        assertEquals("il bordo destro è quello della scheda", scheda.right, v.maxOf { it.first }.toFloat(), filo)
+        val stacco = scheda.top - v.maxOf { it.second }
+        assertTrue("appoggiati sopra la scheda: staccati di $stacco", stacco > 0 && stacco < 20 * s.densita)
+    }
+
     private fun alti(v: List<Pair<Int, Int>>) = v.maxOf { it.second } - v.minOf { it.second }
 
     /** Tocca in fila alla riga [y]: `true` se qualche punto apre le statistiche. */
@@ -260,6 +281,7 @@ class PannelloAutoFoto {
             salva(d, "cartelli-${if (scuro) "scuro" else "chiaro"}")
             val v = verdi(d.immagine)
             nellaColonna(grande, v)
+            aFiloDellaScheda(grande, v)
             assertTrue("sono due, uno sopra l'altro: alti ${alti(v)}", alti(v) > cartello(grande) * 1.8f && alti(v) < cartello(grande) * 2.3f)
 
             var aperte = 0

@@ -241,10 +241,15 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
      * in basso, la colonna è mappa libera, e lì disegniamo noi.
      *
      * Android Auto non dice dove stanno le sue schede: dice solo l'area
-     * libera, che comincia dove finisce la colonna. Quanto è alta la scheda
-     * dell'arrivo si stima largo ([SCHEDA_ARRIVO]): meglio un filo di mappa
-     * fra i cartelli e la scheda che i cartelli finiti sotto. In alto ci si
-     * ferma dove può arrivare la scheda della manovra ([SCHEDA_MANOVRA]).
+     * libera, che comincia dove finisce la colonna. Dove sta la scheda
+     * dell'arrivo lo si è misurato sullo schermo di un'auto vera, dopo
+     * «allinea cartello autogrill»: i cartelli erano più stretti della
+     * scheda e staccati di un bel pezzo. Ora sono larghi come lei
+     * ([CARTELLO_IN_COLONNA_DP]), finiscono a destra dove finisce lei
+     * ([DALLA_COLONNA_DP]) e le stanno appoggiati sopra ([SCHEDA_ARRIVO]),
+     * con un filo di mappa in mezzo: meglio quello che i cartelli finiti
+     * sotto. In alto ci si ferma dove può arrivare la scheda della manovra
+     * ([SCHEDA_MANOVRA]).
      *
      * `null` se la colonna non c'è (a mezzo schermo le schede stanno sopra
      * la mappa) o è troppo stretta, o se non ce ne sta nemmeno uno.
@@ -1223,17 +1228,25 @@ class PannelloAuto(context: Context, private val densita: Float) : View(context)
         const val PASSO_CARTELLI_DP = 6f
         const val CARTELLO_STRETTO_DP = 200f
 
-        /** Nella colonna delle schede: quanto è largo un cartello, e quanto sta staccato dall'area libera. */
-        const val CARTELLO_IN_COLONNA_DP = 330f
-        const val DALLA_COLONNA_DP = 14f
+        /**
+         * Nella colonna delle schede: quanto è largo un cartello, e quanto
+         * sta staccato dall'area libera. Sono la larghezza della scheda
+         * dell'arrivo di Android Auto e il suo distacco dalla mappa libera,
+         * misurati sullo schermo di un'auto: il cartello le sta sopra a filo.
+         */
+        const val CARTELLO_IN_COLONNA_DP = 400f
+        const val DALLA_COLONNA_DP = 18f
 
         /**
          * Quanta parte dell'altezza prende, in basso, la scheda dell'arrivo
-         * di Android Auto (e mai meno di tanti punti), e fin dove arriva,
-         * dall'alto, quella della manovra: stime larghe, perché Android Auto
-         * non lo dice. I cartelli stanno in mezzo.
+         * di Android Auto col suo distacco dai cartelli (e mai meno di tanti
+         * punti), e fin dove arriva, dall'alto, quella della manovra.
+         * Android Auto non lo dice: la prima è misurata sullo schermo di
+         * un'auto (la scheda, con due righe di dati del viaggio, è alta un
+         * quinto abbondante dell'area libera), la seconda è una stima larga.
+         * I cartelli stanno in mezzo.
          */
-        const val SCHEDA_ARRIVO = 0.30f
+        const val SCHEDA_ARRIVO = 0.23f
         const val SCHEDA_ARRIVO_DP = 130f
         const val SCHEDA_MANOVRA = 0.40f
     }
